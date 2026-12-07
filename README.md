@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📘 Application Explainer
+<img src=".claude-plugin/icon.png" alt="Application Explainer icon" width="96">
+
+# Application Explainer
 
 **Turn any application repo into a searchable, self-contained Product & Engineering Guide, with every claim checked
 against the code.**
