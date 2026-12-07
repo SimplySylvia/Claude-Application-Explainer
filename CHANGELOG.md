@@ -3,6 +3,13 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## Unreleased
+
+### Repo
+
+- The plugin has an icon: `.claude-plugin/icon.png`, a guide with a check mark, rendered from
+  `docs/images/icon.svg`. The README header shows it in place of the book emoji.
+
 ## 1.6.1 (2026-10-14)
 
 ### Skill
