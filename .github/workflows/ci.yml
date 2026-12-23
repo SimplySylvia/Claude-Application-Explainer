@@ -45,6 +45,21 @@ jobs:
             exit 1
           }
 
+  panel:
+    name: Plugin is valid and the panel's tests pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate the plugin
+        run: claude plugin validate .
+      - name: Panel tests
+        run: claude plugin test .
+
   version:
     name: Version bumped when the skill changes
     if: github.event_name == 'pull_request'
