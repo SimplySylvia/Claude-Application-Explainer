@@ -9,4 +9,4 @@ done = '  res.status(201).json({ id: rows[0].id });'
 text = text.replace(done, '  ' + done + '\n  } catch (err) {\n    next(err);\n  }')
 open(path, 'w').write(text)
 PY
-git -C app -c user.name=t -c user.email=t@example.com commit -qam "Answer 500 when an order fails"
+git -C app -c commit.gpgsign=false -c user.name=t -c user.email=t@example.com commit -qam "Answer 500 when an order fails"
