@@ -162,11 +162,13 @@ class KeepTest(TempDirCase):
 
     def test_settings_that_change_twice_in_a_second_are_read_again(self):
         path = os.path.join(self.guide, 'guide_config.py')
+        text, first, second = read(path), 'a' * 40, 'b' * 40
+        write(path, f"{text}\nSOURCE_COMMIT = '{first}'\n")
         py_compile.compile(path)
-        then, now = os.stat(path).st_mtime, 'f' * 40
-        write(path, re.sub(r"SOURCE_COMMIT = '\w+'", f"SOURCE_COMMIT = '{now}'", read(path)))
+        then = os.stat(path).st_mtime
+        write(path, f"{text}\nSOURCE_COMMIT = '{second}'\n")
         os.utime(path, (then, then))
-        self.assertEqual(settings(self.guide).SOURCE_COMMIT, now)
+        self.assertEqual(settings(self.guide).SOURCE_COMMIT, second)
 
     def test_the_hook_leaves_alone_what_it_should(self):
         self.break_it()
