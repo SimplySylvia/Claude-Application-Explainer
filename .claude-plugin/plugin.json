@@ -1,6 +1,6 @@
 {
   "name": "engram",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Guides to your code that keep up with it. Build internal, self-contained HTML guides verified against the code: a Product & Engineering Guide for any application repo (product overview, features, site map, architecture diagrams, tech stack, environments, local dev, testing, glossary, search, optional screenshots), or a smaller topic guide to one technology and how the app uses it, with links to the official docs for the version it pins, and a hub page that links all of an app's guides with shared navigation and search. After each commit a script marks the statements it may have broken, and new wording goes in once you approve it. Called Application Explainer until 2.0.",
   "author": {
     "name": "Sylvia Hart"
