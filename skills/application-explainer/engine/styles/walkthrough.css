@@ -1,0 +1,28 @@
+/* A walkthrough: numbered steps down a line, stepped through with Previous and Next. */
+.walk .step { position: relative; padding-left: 48px; }
+.walk .step::before { content: ''; position: absolute; left: 15px; top: 36px; bottom: -32px; width: 1px; background: var(--border-strong); }
+.walk .step.last-step::before { display: none; }
+.walk .step.is-done::before { width: 2px; background: var(--fill-accent); }
+.walk .step h3.subsec-title { margin-left: -48px !important; }
+.walk .step .toggle { margin-left: 0; gap: 12px; }
+.walk .step .toggle .chev { display: none; }
+.walk .step.collapsed .toggle .chev { display: block; order: 2; }
+.walk .toggle-label { display: flex; align-items: center; gap: 16px; }
+.step-n { display: grid; place-items: center; flex: none; width: 32px; height: 32px; font: 650 14px/16px var(--font-sans); border: 1.5px solid var(--border-strong); border-radius: 50%; color: var(--text-secondary); background: var(--surface-2); }
+.step-sep { display: inline-block; width: 0; overflow: hidden; white-space: pre; margin-left: -16px; }
+.step.is-now .step-n { color: var(--on-accent); background: var(--fill-accent); border-color: transparent; box-shadow: var(--shadow-glow); }
+.step.is-done .step-n { border-color: var(--border-accent); }
+.walk .step { scroll-margin-top: calc(var(--bar-height) + 72px + var(--pinned, 0px)); }
+.walk-nav { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 14px; }
+.walk-nav output { min-width: 82px; text-align: center; font: 400 12.5px/16px var(--font-mono); letter-spacing: 0; color: var(--text-secondary); white-space: nowrap; }
+/* A short diagram stays in view while you step. */
+.walk.is-stepping .diagram.pins { position: sticky; top: calc(var(--bar-height) + 62px); z-index: 5; box-shadow: 0 -6px 0 6px var(--surface-0); }
+.walk .legend { margin-top: 4px; }
+@media (max-width: 760px) {
+  .walk .step { padding-left: 0; }
+  .walk .step::before { display: none; }
+  .walk .step h3.subsec-title { margin-left: 0 !important; }
+  .walk-nav { position: sticky; bottom: 12px; z-index: 6; justify-content: space-between; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); margin: 24px 0 0; padding: 8px; background: var(--scrim); border: 1px solid var(--border-float);
+    border-radius: 999px; box-shadow: var(--shadow-lv3); }
+  .walk-nav .btn { flex: 1; }
+}

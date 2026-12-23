@@ -1,0 +1,16 @@
+/* Glossary terms in the text, and the card that explains one where you're reading. */
+a.gl-term { color: inherit; text-decoration: underline dotted var(--brand-text); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: help; }
+a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-style: solid; }
+.gl-tip { position: fixed; z-index: calc(var(--z-fullpage) + 5); width: min(360px, calc(100vw - 16px)); padding: 12px 16px; font: 450 14px/20px var(--font-sans); color: var(--text-primary);
+  background: var(--glass), var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-lv3), 0 0 48px -18px var(--brand-to); }
+.gl-tip::before { content: ''; position: absolute; left: var(--arrow-x, 24px); top: -6px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg);
+  background: var(--surface-2); border-left: 1px solid var(--border-strong); border-top: 1px solid var(--border-strong); }
+.gl-tip.above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
+.gl-tip.side-right::before { left: -6px; margin-left: 0; top: var(--arrow-y, 24px); margin-top: -5px; transform: rotate(-45deg); }
+.gl-tip.side-left::before { left: auto; right: -6px; margin-left: 0; top: var(--arrow-y, 24px); margin-top: -5px; transform: rotate(135deg); }
+.gl-tip-head { display: grid; gap: 2px; margin-bottom: 4px; }
+.gl-tip-kicker { font: 650 11px/16px var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--brand-text); }
+.gl-tip-term { font: 600 17px/24px var(--font-sans); }
+.gl-tip-where { margin-top: 6px; color: var(--text-secondary); }
+.gl-tip-where:empty { display: none; }
+.gl-tip-link { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-weight: 600; }

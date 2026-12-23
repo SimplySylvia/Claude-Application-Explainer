@@ -1,0 +1,44 @@
+/* Search in the header: the box, its results, and stepping through matches on the page. */
+.doc-search { position: relative; flex: 0 1 272px; min-width: 160px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; color: var(--text-secondary);
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-full); }
+.doc-search:focus-within { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.doc-search > svg { width: 16px; height: 16px; flex: none; }
+.doc-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: 450 15px/24px var(--font-sans); }
+.doc-search input::placeholder { color: var(--text-muted); }
+.doc-search kbd { flex: none; }
+.search-open { display: none; }
+.doc-search-results { position: absolute; top: calc(100% + 10px); right: 0; width: min(560px, calc(100vw - 32px)); max-height: min(70vh, 640px); overflow-y: auto; color: var(--text-primary);
+  background: var(--glass), var(--surface-1); border: 1px solid var(--border-float); border-radius: var(--radius-md); box-shadow: var(--shadow-lv4); }
+.doc-search-count, .doc-search-empty { padding: 8px 16px; font: 500 12.5px/18px var(--font-sans); color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.doc-search-empty { padding: 20px 16px; border: 0; font-size: 14px; }
+.doc-search-hit { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 1px 12px; width: 100%; padding: 10px 16px; text-align: left; background: transparent; border: 0; }
+.doc-search-hit:hover { background: var(--surface-2); }
+.doc-search-hit.active { background: var(--bg-accent); box-shadow: inset 0 0 0 1px var(--border-accent); }
+.hit-kind { grid-row: 1 / 4; padding-top: 5px; font: 650 11px/16px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--text-secondary); }
+.hit-title { font: 600 16px/24px var(--font-sans); }
+.hit-crumb { font: 500 12.5px/18px var(--font-sans); color: var(--text-secondary); }
+.hit-snip { font: 450 14px/20px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
+.hit-crumb:empty, .hit-snip:empty { display: none; }
+.doc-search-hit mark, mark.find-hit { padding: 0 2px; margin: 0 -1px; font-weight: 650; color: var(--text-primary); background: var(--bg-mark); border-radius: 3px; }
+.find-bar { flex: none; display: flex; align-items: center; gap: 2px; margin-right: -8px; }
+.find-count { padding: 0 6px; font: 500 12.5px/16px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-search.find-none { border-color: var(--border-danger); }
+.doc-search.find-none .find-count { color: var(--text-danger); }
+.find-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--text-secondary); background: none; border: 0; border-radius: var(--radius-full); }
+.find-btn:hover { color: var(--text-primary); background: var(--surface-3); }
+.find-btn svg { width: 16px; height: 16px; }
+.doc-search.finding kbd { display: none; }
+mark.find-hit.find-current { color: var(--surface-0); background: var(--text-primary); box-shadow: 0 0 0 2px var(--text-primary), 0 0 0 4px var(--bg-mark); scroll-margin-top: 160px; }
+@keyframes search-flash { 0%, 40% { background: var(--bg-mark); } 100% { background: transparent; } }
+.search-flash { animation: search-flash 2.2s ease-out; scroll-margin-top: 140px; }
+@media (max-width: 1100px) { .doc-search kbd { display: none; } .doc-search { flex-basis: 200px; } }
+@media (max-width: 760px) {
+  .search-open { display: grid; }
+  .doc-search { position: absolute; inset: 8px; z-index: 2; height: auto; min-height: 44px; }
+  .doc-search:not(.is-open):not(.finding) { display: none; }
+  .doc-search input { font-size: 16px; }
+  .doc-search-results { left: -8px; right: auto; width: calc(100vw - 32px); max-height: calc(100vh - 120px); }
+  .find-btn { width: 44px; height: 44px; }
+  .doc-search-hit { grid-template-columns: minmax(0, 1fr); }
+  .hit-kind { grid-row: auto; padding: 0; }
+}

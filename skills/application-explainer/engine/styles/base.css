@@ -1,0 +1,81 @@
+/* What every page starts from, guide or hub: the ground, type, links, focus, buttons, tiles, step numbers and icons. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+:root {
+  --glass: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  --mat: radial-gradient(circle at 1px 1px, var(--mat-dot) 1px, transparent 1.5px) 0 0 / 24px 24px;
+  --bar-height: 58px;
+  --gutter: 24px;
+}
+body { margin: 0; background: var(--mat), var(--surface-0); color: var(--text-primary); font: 400 16px/26px var(--font-sans);
+  letter-spacing: .005em; -webkit-font-smoothing: antialiased; }
+b, strong { font-weight: 600; }
+a { color: var(--text-link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a[target="_blank"]::after { content: '\2197'; margin-left: 2px; font-size: .8em; text-decoration: none; display: inline-block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+code, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
+code { font-size: .92em; color: var(--text-code); background: var(--surface-2); border-radius: var(--radius-xs); padding: 1px 5px;
+  overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+a code { color: inherit; }
+kbd { font-size: 12px; line-height: 16px; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-xs); padding: 0 5px; }
+svg { fill: currentcolor; }
+.ln { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: -80px; z-index: 100; padding: 10px 16px; border-radius: var(--radius-full);
+  background: var(--fill-accent); color: var(--on-accent); font-weight: 600; }
+.skip:focus { top: 12px; }
+.eyebrow { font: 650 11px/16px var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* Which colour a kind is. --k is the colour, for icons, washes and dots. */
+.c-purple { --k: var(--color-purple); }
+.c-blue { --k: var(--color-blue); }
+.c-teal { --k: var(--color-teal); }
+.c-orange { --k: var(--color-orange); }
+.c-pink { --k: var(--color-pink); }
+.c-yellow { --k: var(--color-yellow); }
+.c-green { --k: var(--color-green); }
+.c-gray { --k: var(--color-gray); }
+
+/* A kind's icon on a wash of its own colour. */
+.tile-icon, .card-icon, .row-icon, .lg-badge, .gallery-icon { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px;
+  color: var(--k, var(--accent, var(--text-accent))); border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--k, var(--accent, var(--fill-accent))) 16%, var(--surface-2)); }
+.tile-icon svg, .row-icon svg, .lg-badge svg { width: 14px; height: 14px; }
+
+/* A number in a ring. The one that's open or current gets the plugin's own light. */
+.num-ring { display: inline-grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding: 0 5px; border: 1.5px solid transparent;
+  border-radius: var(--radius-full); font: 650 12px/16px var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--text-secondary);
+  background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(135deg, var(--border-strong), var(--border)) border-box; }
+[aria-current] > .num-ring, [aria-expanded="true"] > .num-ring { color: var(--text-primary); box-shadow: 0 0 14px -3px var(--brand-to);
+  background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(135deg, var(--brand-from), var(--brand-to)) border-box; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 14px; flex: none;
+  font: 600 14px/20px var(--font-sans); white-space: nowrap; text-decoration: none; color: var(--text-primary);
+  background: var(--glass), var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-full); box-shadow: inset 0 1px 0 var(--glass-edge); }
+.btn:hover { background: var(--glass), var(--surface-3); border-color: var(--border-strong); }
+.btn svg { width: 14px; height: 14px; flex: none; }
+.btn:disabled { color: var(--text-disabled); cursor: default; background: var(--surface-2); border-color: var(--border); }
+.btn-primary { color: var(--on-accent); border-color: transparent; box-shadow: var(--shadow-glow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hex-white) 28%, transparent), transparent 60%), var(--fill-accent); }
+.btn-primary:hover { border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hex-white) 42%, transparent), transparent 60%), var(--fill-accent); }
+.icon-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; color: var(--text-primary); text-decoration: none;
+  background: var(--glass), var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.icon-btn:hover { background: var(--glass), var(--surface-3); border-color: var(--border-strong); }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-sun { display: none; }
+[data-theme='dark'] .icon-sun { display: block; }
+[data-theme='dark'] .icon-moon { display: none; }
+
+@media (max-width: 760px) {
+  :root { --gutter: 16px; --bar-height: 62px; }
+  .btn { min-height: 44px; padding: 0 18px; }
+  .icon-btn { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

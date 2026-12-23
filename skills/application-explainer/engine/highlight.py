@@ -1,12 +1,15 @@
 """Build-time syntax highlighting for code blocks, so guides stay self-contained (no highlighter script or CDN).
 
-Sections write:   <pre class="code" data-lang="js" data-title="optional caption"><code>escaped code</code></pre>
-The build turns that into a figure with a language label, an optional title, a copy button, and <span class="tk-…">
-tokens. Highlighting is a small regex tokenizer per language: good enough to read, not a parser.
+Sections write:   <pre class="code" data-lang="js" data-title="server/app.js:4-8"><code>escaped code</code></pre>
+The build turns that into a figure with a language label, the title, a copy button, and <span class="tk-…"> tokens. A
+title that ends in line numbers marks a quote from the repo: its lines get those numbers. data-example marks code that
+was written for the guide, and data-mark="5,7-8" lights lines (repo line numbers for a quote, else counted from 1).
+Highlighting is a small regex tokenizer per language: good enough to read, not a parser.
 """
-import html, re
+import html
+import re
 
-# Token classes (styled in styles.css): com comment · str string · kw keyword · num number · lit true/false/null ·
+# Token classes (styled in styles/content.css): com comment · str string · kw keyword · num number · lit true/false/null ·
 # fn function or command · key object key / header / YAML key · var variable · tag JSX/HTML tag · attr flag/attribute/decorator
 _JS_KW = ('async await break case catch class const continue default delete do else export extends finally for from '
           'function if import in instanceof let new of return static super switch this throw try typeof var void while '
@@ -24,6 +27,20 @@ _FN = r'\b[A-Za-z_$][\w$]*(?=\s*\()'
 
 
 def _kw(words, flags=''):
+    """Build a pattern for a language's keywords.
+
+    Parameters
+    ----------
+    words : str
+        The keywords, separated by spaces.
+    flags : str, optional
+        Inline regex flags, such as ``i``.
+
+    Returns
+    -------
+    str
+        A regular expression.
+    """
     body = rf'\b(?:{"|".join(words.split())})\b'
     return f'(?{flags}:{body})' if flags else body
 
@@ -58,40 +75,161 @@ LABELS = {'js': 'JavaScript', 'jsx': 'JSX', 'ts': 'TypeScript', 'tsx': 'TSX', 'p
 _COMPILED = {lang: re.compile('|'.join(f'(?P<{name}>{rx})' for name, rx in rules), re.M) if rules else None
              for lang, rules in _LANGS.items()}
 
-BLOCK = re.compile(r'<pre class="code" data-lang="([\w+-]*)"(?: data-title="([^"]*)")?><code>(.*?)</code></pre>', re.S)
+BLOCK = re.compile(r'<pre class="code" data-lang="([\w+-]*)"([^>]*)><code>(.*?)</code></pre>', re.S)
+# Titles that already say it's an example: "Example (Express 4 docs)", "server/db.js (example change)".
+EXAMPLE = re.compile(r'^Example(?: \((.+)\))?$|^(.+?) \(example(?: change)?\)$')
+LINES = re.compile(r'^(.+?):(\d+)(?:[-–](\d+))?$')
 
 
 def known(lang):
-    return (ALIASES.get(lang, lang)) in _LANGS
+    """Tell whether a language can be highlighted.
+
+    Parameters
+    ----------
+    lang : str
+        A ``data-lang`` value.
+
+    Returns
+    -------
+    bool
+        True for a language here, or another name for one.
+    """
+    return ALIASES.get(lang, lang) in _LANGS
+
+
+def tokens(code, lang):
+    """Split code into tokens.
+
+    Parameters
+    ----------
+    code : str
+        Plain text.
+    lang : str
+        A ``data-lang`` value.
+
+    Yields
+    ------
+    tuple
+        ``(kind, text)``. The kind is None for text that isn't coloured.
+    """
+    rx, pos = _COMPILED.get(ALIASES.get(lang, lang)), 0
+    for m in rx.finditer(code) if rx else ():
+        if m.start() == m.end():
+            continue
+        yield None, code[pos:m.start()]
+        yield m.lastgroup, m.group()
+        pos = m.end()
+    yield None, code[pos:]
 
 
 def highlight(code, lang):
-    """Escaped HTML for code (plain text) with token spans for lang."""
-    rx = _COMPILED.get(ALIASES.get(lang, lang))
-    if rx is None:
-        return html.escape(code, quote=False)
-    out, pos = [], 0
-    for m in rx.finditer(code):
-        if m.start() == m.end():
-            continue
-        out.append(html.escape(code[pos:m.start()], quote=False))
-        out.append(f'<span class="tk-{m.lastgroup}">{html.escape(m.group(), quote=False)}</span>')
-        pos = m.end()
-    out.append(html.escape(code[pos:], quote=False))
+    """Colour code. A token that runs over several lines is closed and opened again on each.
+
+    Parameters
+    ----------
+    code : str
+        Plain text.
+    lang : str
+        A ``data-lang`` value.
+
+    Returns
+    -------
+    str
+        Escaped HTML with token spans.
+    """
+    out = []
+    for kind, text in tokens(code, lang):
+        text = html.escape(text, quote=False)
+        out.append('\n'.join(f'<span class="tk-{kind}">{t}</span>' if t else '' for t in text.split('\n')) if kind else text)
     return ''.join(out)
 
 
+def _marked(spec):
+    """Read a ``data-mark`` value.
+
+    Parameters
+    ----------
+    spec : str or None
+        Line numbers and ranges, such as ``5,7-8``.
+
+    Returns
+    -------
+    set of int
+        The lines.
+    """
+    out = set()
+    for a, b in re.findall(r'(\d+)(?:-(\d+))?', spec or ''):
+        out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
+def _figure(lang, attrs, body, warn):
+    """Render one code block.
+
+    Parameters
+    ----------
+    lang : str
+        Its language.
+    attrs : str
+        The rest of the ``<pre>`` tag's attributes.
+    body : str
+        The escaped code.
+    warn : callable
+        Called with a message for each problem.
+
+    Returns
+    -------
+    str
+        A ``<figure class="code-block">``.
+    """
+    if not known(lang):
+        warn(f'unknown code language {lang!r}: use one of {", ".join(sorted(set(_LANGS) | set(ALIASES)))}')
+    get = dict(re.findall(r'data-(\w+)="([^"]*)"', attrs)).get
+    title, example = get('title'), 'data-example' in attrs
+    said = EXAMPLE.match(title or '')
+    if said:
+        title, example = said.group(1) or said.group(2), True
+    code = html.unescape(body).strip('\n')
+    code = re.sub(r'(?m)^' + re.escape(min(re.findall(r'(?m)^[ \t]*(?=\S)', code) or [''], key=len)), '', code)
+    quote = None if example else LINES.match(title or '')
+    first = int(quote.group(2)) if quote else 1
+    lines, mark = highlight(code, lang).split('\n'), _marked(get('mark'))
+    # If lines were left out of the quote, numbering what's left would be wrong.
+    numbered = quote and int(quote.group(3) or first) - first + 1 == len(lines)
+
+    def number(n):
+        return f' data-n="{n}"' if numbered else ''
+
+    rows = ''.join(f'<span class="cl{" hot" if first + i in mark else ""}"{number(first + i)}>{t}'
+                   + ('\n' if i < len(lines) - 1 else '') + '</span>' for i, t in enumerate(lines))
+    where = ''
+    if quote:
+        last = quote.group(3)
+        where = (f'<span class="code-title">{quote.group(1)}</span>'
+                 f'<span class="code-lines">{"lines " + str(first) + "–" + last if last else "line " + str(first)}</span>')
+    elif title:
+        where = f'<span class="code-title">{title}</span>'
+    if example:
+        where += '<span class="code-example">Example</span>'
+    label = LABELS.get(lang) or LABELS.get(ALIASES.get(lang, lang), lang or 'Code')
+    return (f'<figure class="code-block{" example" if example else ""}"><figcaption><span class="code-lang">{label}</span>{where}'
+            f'<button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption>'
+            f'<pre><code class="lang-{ALIASES.get(lang, lang)}">{rows}</code></pre></figure>')
+
+
 def render_blocks(section_html, warn):
-    """Replace every <pre class="code"> block in a section with its highlighted figure."""
-    def one(m):
-        lang, title, body = m.group(1).lower(), m.group(2), m.group(3)
-        if not known(lang):
-            warn(f'unknown code language {lang!r}: use one of {", ".join(sorted(set(_LANGS) | set(ALIASES)))}')
-        code = html.unescape(body).strip('\n')
-        code = re.sub(r'(?m)^' + re.escape(min(re.findall(r'(?m)^[ \t]*(?=\S)', code) or [''], key=len)), '', code)
-        label = LABELS.get(lang) or LABELS.get(ALIASES.get(lang, lang), lang or 'Code')
-        title_html = f'<span class="code-title">{title}</span>' if title else ''
-        return (f'<figure class="code-block"><figcaption><span class="code-lang">{label}</span>{title_html}'
-                f'<button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption>'
-                f'<pre><code class="lang-{ALIASES.get(lang, lang)}">{highlight(code, lang)}</code></pre></figure>')
-    return BLOCK.sub(one, section_html)
+    """Replace every ``<pre class="code">`` block in a section with its highlighted figure.
+
+    Parameters
+    ----------
+    section_html : str
+        The section.
+    warn : callable
+        Called with a message for each problem.
+
+    Returns
+    -------
+    str
+        The section with its code blocks rendered.
+    """
+    return BLOCK.sub(lambda m: _figure(m.group(1).lower(), m.group(2), m.group(3), warn), section_html)
