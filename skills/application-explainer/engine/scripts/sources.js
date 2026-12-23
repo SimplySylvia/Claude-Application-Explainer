@@ -50,6 +50,20 @@
    *     With an en dash.
    */
   function lines(range) { return range.replace(/-/g, '–'); }
+  /**
+   * Take the commit off a source that was read at an earlier one.
+   *
+   * Parameters
+   * ----------
+   * ref : string
+   *     Such as `server/app.js:4-8@a4812ee`.
+   *
+   * Returns
+   * -------
+   * string
+   *     Its path and lines.
+   */
+  function place(ref) { return ref.replace(/@[0-9a-f]{7}$/, ''); }
 
   /**
    * Find the statement around an element.
@@ -98,7 +112,7 @@
    */
   function byFile(rests) {
     var out = [];
-    rests.forEach(function (ref) {
+    rests.map(place).forEach(function (ref) {
       var m = /^(.+):(\d+(?:-\d+)?)$/.exec(ref), path = m ? m[1] : ref;
       var file = out.filter(function (f) { return f.path === path; })[0];
       if (!file) out.push(file = { path: path, ranges: [] });
@@ -123,7 +137,7 @@
   function snippet(ref) {
     var code = data.code[ref];
     if (!code) return '';
-    var m = /^(.+):(\d+)(?:-(\d+))?$/.exec(ref), first = +m[2], last = +(m[3] || m[2]), n = last - first + 1;
+    var m = /^(.+):(\d+)(?:-(\d+))?$/.exec(place(ref)), first = +m[2], last = +(m[3] || m[2]), n = last - first + 1;
     return '<figure class="code-block"><figcaption><span class="code-title">' + plain(m[1]) + '</span><span class="code-lines">' +
       (n > 1 ? 'lines ' + first + '–' + last : 'line ' + first) + '</span></figcaption><pre tabindex="0"><code>' +
       code.map(function (line, i) { return '<span class="cl" data-n="' + (first + i) + '">' + line + '\n</span>'; }).join('') + '</code></pre>' +
@@ -146,7 +160,8 @@
   function contents(of) {
     var html = '', files = byFile(of.rests || []);
     if (files.length || of.absent) {
-      html += '<p class="src-state">' + icon('check') + '<b>Checked against the code</b> at <code>' + plain(data.commit) + '</code></p>';
+      html += of.behind ? '<p class="src-state is-behind"><b>◆ ' + (of.behind.wrong ? 'Now wrong' : 'To read again') + '</b> The code below is from <code>' + plain(of.behind.at) + '</code>. It has changed since.</p>'
+        : '<p class="src-state">' + icon('check') + '<b>Checked against the code</b> at <code>' + plain(data.commit) + '</code></p>';
       html += (of.rests || []).map(snippet).join('');
     }
     if (files.length) {

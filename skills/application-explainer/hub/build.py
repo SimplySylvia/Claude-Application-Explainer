@@ -190,6 +190,43 @@ def marker(color):
     return color or assets.DEFAULT_BRAND
 
 
+def freshness(folder):
+    """Find out whether a guide still matches the code, from its ledger.
+
+    Parameters
+    ----------
+    folder : str
+        The guide's folder. Empty for a guide that this plugin didn't make.
+
+    Returns
+    -------
+    dict
+        ``behind``, how many statements are. None when nothing has checked the guide.
+    """
+    path = os.path.join(folder, 'statements.json') if folder else ''
+    if not path or not os.path.exists(path):
+        return dict(behind=None)
+    return dict(behind=sum(bool(s.get('behind')) for s in json.loads(assets.read(path))['statements']))
+
+
+def fresh(gd):
+    """Write a guide's freshness as a sign and a word.
+
+    Parameters
+    ----------
+    gd : dict
+        The guide.
+
+    Returns
+    -------
+    str
+        A ``<span>``.
+    """
+    state, word = (('unknown', '○ Not checked') if gd['behind'] is None else ('behind', f'◆ {gd["behind"]} behind') if gd['behind']
+                   else ('true', '✓ Matches the code'))
+    return f'<span class="fresh is-{state}">{word}</span>'
+
+
 def find_guides():
     """List every guide for this hub's repo.
 
@@ -215,13 +252,13 @@ def find_guides():
         guides.append(dict(kind=kind_of(g), folder=folder, href=f'../{folder}/{g.OUTPUT_NAME}.html', title=g.SHORT_TITLE,
                            blurb=blurbs.get(folder) or g.PARTS[0][2], parts=g.PARTS, color=marker(getattr(g, 'BRAND_COLOR', None)),
                            topics=getattr(g, 'TOPICS', {}) or {}, commit=(getattr(g, 'SOURCE_COMMIT', '') or '')[:7], path=out,
-                           built=built_on(out)))
+                           built=built_on(out), **freshness(here)))
     # Guides built some other way (no guide_config.py): listed by hand, with PARTS read from their builder script.
     for x in getattr(cfg, 'OTHER_GUIDES', []):
         out = os.path.join(PARENT, x['folder'], x['html'])
         guides.append(dict(kind=x.get('kind', 'app'), folder=x['folder'], href=f'../{x["folder"]}/{x["html"]}', title=x['title'],
                            blurb=x.get('blurb', ''), parts=parts_literal(os.path.join(PARENT, x['folder'], x['parts_from'])),
-                           topics={}, color=marker(x.get('color')), commit='', path=out, built=built_on(out)))
+                           topics={}, color=marker(x.get('color')), commit='', path=out, built=built_on(out), **freshness('')))
     guides.sort(key=lambda g: (g['kind'] != 'app', g['title'].lower()))
     if not guides:
         warnings.append(f'no guides found next to this hub for {HUB_REPO}')
@@ -418,7 +455,7 @@ def main_guide(gd, primary):
         f'<b>{esc(ptitle)}</b><span class="tile-blurb">{esc(blurb)}</span><span class="tile-count">{plural(len(flat_sections(items)), "section")}'
         f'</span></span></a></li>' for i, (pid, ptitle, blurb, items) in enumerate(gd['parts']))
     return (f'<article class="guide" {hue(gd["color"])} aria-labelledby="g-{gd["folder"]}"><div class="guide-head"><div>'
-            f'<h2 id="g-{gd["folder"]}"><i class="dot"></i>{esc(gd["title"])}</h2><p>{esc(gd["blurb"])}</p></div>'
+            f'<h2 id="g-{gd["folder"]}"><i class="dot"></i>{esc(gd["title"])}{fresh(gd)}</h2><p>{esc(gd["blurb"])}</p></div>'
             f'<a class="btn{" btn-primary" if primary else ""}" href="{gd["href"]}">Open guide{assets.icon("right")}</a></div>'
             f'<ol class="tiles">{tiles}</ol><details><summary>{assets.icon("right", "chev")}{plural(count(gd), "section")} · built from '
             f'{esc(built_from(gd))}</summary>{contents(gd)}</details></article>')
@@ -447,7 +484,7 @@ def topic_row(i, gd):
             f'<span>{esc(gd["blurb"])}</span></th><td data-th="Parts"><ul class="parts">{parts}</ul></td>'
             f'<td class="n" data-th="Sections"><button type="button" class="preview-btn" aria-expanded="false" aria-controls="pv-{i}" '
             f'aria-label="{plural(count(gd), "section")}. Preview the sections of {name}">{count(gd)}{assets.icon("right", "chev")}</button></td>'
-            f'<td class="from" data-th="Built from" title="{esc("Built " + gd["built"] if gd["built"] else "")}">{esc(built_from(gd))}</td></tr>'
+            f'<td class="from" data-th="Built from" title="{esc("Built " + gd["built"] if gd["built"] else "")}">{fresh(gd)}<br>{esc(built_from(gd))}</td></tr>'
             f'<tr class="preview" id="pv-{i}" hidden><td colspan="4">{contents(gd)}</td></tr></tbody>')
 
 
@@ -529,6 +566,10 @@ def page(guides, store):
 <button type="button" id="continue-clear" class="btn">Clear</button></section>
 {''.join(main_guide(g, not i) for i, g in enumerate(apps))}
 {topic_table([g for g in guides if g['kind'] != 'app'])}
+<aside class="marks" aria-label="What the marks mean"><dl><div><dt class="fresh is-true">✓ Matches the code</dt><dd>every line it rests on is as it was</dd></div>
+<div><dt class="fresh is-behind">◆ Behind</dt><dd>some statements have to be read again</dd></div>
+<div><dt class="fresh is-unknown">○ Not checked</dt><dd>nothing has compared it with the code since</dd></div></dl>
+<p>A copy that someone sent you can’t know about later commits. It says which one it was checked at.</p></aside>
 </div>
 <footer>{footer}</footer>
 </main>

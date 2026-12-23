@@ -15,6 +15,7 @@ The build joins these into the page, in the order that `assets.py` lists. Only `
 | `diagram.css` | Diagrams, their phone version and the viewer |
 | `walkthrough.css` | Numbered steps, and Previous and Next |
 | `sources.css` | Statements with a source, and the panel that shows it |
+| `behind.css` | What is behind the code: a statement, its section, and the pill in the header |
 | `search.css` | Search in the header |
 | `glossary.css` | Terms in the text and their cards |
 | `gallery.css` | Screenshots and their viewer |

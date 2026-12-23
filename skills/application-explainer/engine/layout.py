@@ -87,7 +87,7 @@ def _mark_group(row, sid):
     return row
 
 
-def wrap_section(section_html, sid):
+def wrap_section(section_html, sid, note=''):
     """Make a section and its top-level ``<h3>`` subsections fold.
 
     Parameters
@@ -96,6 +96,8 @@ def wrap_section(section_html, sid):
         The section's file.
     sid : str
         Its id.
+    note : str, optional
+        HTML to put first in the section.
 
     Returns
     -------
@@ -108,6 +110,8 @@ def wrap_section(section_html, sid):
     parts = re.split(r'(?m)^  <h3[^>]*>(.*?)</h3>\s*$', body)
     heads = parts[1::2]
     last_step = max((i for i, h in enumerate(heads) if STEP.match(h)), default=None)
+    own = re.match(r'\s*<div class="behind-note">.*?</div>', parts[0], re.S)      # about the line under the title, so it stays there
+    parts[0] = own.group(0) + note + parts[0][own.end():] if own and sub else note + parts[0]
     body = parts[0] + ''.join(_subsection(sid, h, content, i == last_step)
                               for i, (h, content) in enumerate(zip(heads, parts[2::2])))
     body = re.sub(r'<tr class="group"[^>]*>.*?</tr>', lambda r: _mark_group(r.group(0), sid), body, flags=re.S)
@@ -315,7 +319,7 @@ def _sec_item(sid, label, subsections, esc):
             f'<span class="tree-dot" title="Collapsed on the page"></span>{sub_html}</li>')
 
 
-def header(logo_svg, tabs, title, short_title, hub_url=None, hub_title='All guides'):
+def header(logo_svg, tabs, title, short_title, hub_url=None, hub_title='All guides', pill=''):
     """Write the header.
 
     Parameters
@@ -330,6 +334,8 @@ def header(logo_svg, tabs, title, short_title, hub_url=None, hub_title='All guid
         The hub's page. Adds a link back to it, which the hub's nav.js turns into a menu of guides.
     hub_title : str, optional
         The hub's name.
+    pill : str, optional
+        How much of the guide is behind the code, from ``behind.pill()``.
 
     Returns
     -------
@@ -345,4 +351,4 @@ def header(logo_svg, tabs, title, short_title, hub_url=None, hub_title='All guid
             f'aria-label="Show contents" aria-controls="sidebar">{icon("menu")}</button>'
             f'<div class="logo">{logo(logo_svg)}</div><div class="topbar-title">{crumb}<h1 title="{title}">{short_title}</h1>{tabs}'
             '<nav class="topbar-crumb" id="crumb" aria-label="You are here"></nav></div><span class="topbar-spacer"></span>'
-            f'{hub}{THEME_BUTTON}</header>')
+            f'{pill}{hub}{THEME_BUTTON}</header>')

@@ -1,0 +1,27 @@
+/* What is behind the code: the statement, its note, the line at the top of its section, and the pill in the header. */
+:is(p, li, tr, .code-block)[data-behind] { background: var(--bg-warning); outline: 1px solid var(--border-warning); outline-offset: 2px; border-radius: var(--radius-xs); }
+li[data-behind] { padding-right: 8px; }
+.node[data-behind] .card { stroke: var(--border-warning); stroke-width: 2; }
+.st-node[data-behind] { border-color: var(--border-warning); background: var(--bg-warning); }
+.behind-note { max-width: 96ch; margin: 8px 0; padding: 8px 12px; font: 450 14px/22px var(--font-sans); color: var(--text-secondary); background: var(--surface-1);
+  border: 1px solid var(--border-warning); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.behind-note b { color: var(--text-warning); }
+.behind-banner { max-width: 96ch; margin: 0 0 16px; padding: 10px 16px; font: 500 15px/24px var(--font-sans); color: var(--text-primary); background: var(--bg-warning);
+  border: 1px solid var(--border-warning); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+
+.behind-pill { position: relative; flex: none; }
+.behind-pill summary { display: flex; align-items: center; min-height: 32px; padding: 0 12px; font: 650 13px/20px var(--font-sans); color: var(--text-warning); white-space: nowrap;
+  background: var(--bg-warning); border: 1px solid var(--border-warning); border-radius: var(--radius-full); cursor: pointer; list-style: none; }
+.behind-pill summary::-webkit-details-marker { display: none; }
+.behind-list { position: absolute; z-index: var(--z-dropdown); top: calc(100% + 16px); right: 0; width: min(320px, 90vw); max-height: 60vh; overflow: auto; padding: 12px 16px;
+  font: 450 14px/22px var(--font-sans); background: var(--surface-1); border: 1px solid var(--border-float); border-radius: var(--radius-md); box-shadow: var(--shadow-lv3); }
+.behind-list p { margin: 0 0 8px; color: var(--text-secondary); }
+.behind-list ul { margin: 0; padding: 0; list-style: none; }
+.behind-list li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.behind-list span { font: 400 12.5px/22px var(--font-mono); color: var(--text-secondary); }
+.fresh.is-true { color: var(--text-success); }
+.fresh.is-behind { color: var(--text-warning); }
+@media (max-width: 1500px) { .behind-pill .of { display: none; } }
+/* On a phone each section's own line has the words. */
+@media (max-width: 760px) { .behind-pill .word { display: none; } .topbar-title:has(~ .behind-pill) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .behind-pill summary { min-height: 40px; } .behind-list { position: fixed; top: calc(var(--bar-height) + 16px); left: 8px; right: 8px; width: auto; } }
+@media print { .behind-pill { display: none; } }

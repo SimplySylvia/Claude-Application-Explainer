@@ -17,6 +17,7 @@ sys.path[:0] = [E, ROOT]
 
 import guide_config as cfg  # noqa: E402
 import assets  # noqa: E402
+import behind  # noqa: E402
 import diagram as dg  # noqa: E402
 import highlight  # noqa: E402
 import layout  # noqa: E402
@@ -139,14 +140,15 @@ def build(no_shots):
     parts = [(pid, str(i + 1), title, blurb, items) for i, (pid, title, blurb, items) in enumerate(cfg.PARTS)]
     shots = Shots(None if no_shots else ROOT, warnings.append)
     sections, subsections = read_sections(parts), {}
+    ledger = sources.load(ROOT)
+    late = behind.rows(ledger)
     for sid in sections:
-        sections[sid] = render(statements.mark(sections[sid], sid), sid, shots)
+        sections[sid] = render(statements.mark(sections[sid], sid, late), sid, shots)
     place_diagrams(sections)
     for sid in sections:
-        sections[sid], subsections[sid] = layout.wrap_section(sections[sid], sid)
+        sections[sid], subsections[sid] = layout.wrap_section(behind.boxes(sections[sid], late), sid, behind.banner(sid, late))
     pages = ''.join(layout.page(parts, i, sections, esc) for i in range(len(parts)))
 
-    ledger = sources.load(ROOT)
     if ledger:
         warnings.extend(sources.stale(ledger, pages))
 
@@ -155,7 +157,8 @@ def build(no_shots):
     hub_url = getattr(cfg, 'HUB_URL', None)
     nav = f'<script src="{esc(os.path.dirname(hub_url) or ".")}/nav.js" defer></script>\n' if hub_url else ''
     header = layout.header(getattr(cfg, 'LOGO_SVG', ''), layout.page_tabs(parts, esc), esc(cfg.TITLE), esc(cfg.SHORT_TITLE),
-                           hub_url and esc(hub_url), getattr(cfg, 'HUB_TITLE', None) or 'All guides')
+                           hub_url and esc(hub_url), getattr(cfg, 'HUB_TITLE', None) or 'All guides',
+                           behind.pill(ledger, {sid: label for *_, items in parts for sid, label in layout.flat(items)}))
     used = {'shots-viewer': bool(shots), 'code': 'class="code-copy"' in pages, 'walkthrough': 'class="sec walk"' in pages, 'sources': bool(ledger)}
     tail = f'<script type="application/json" id="shots-data">{shots.payload()}</script>\n' if shots else ''
     tail += f'<script type="application/json" id="sources-data">{sources.payload(ledger)}</script>\n' if ledger else ''
@@ -178,7 +181,7 @@ def build(no_shots):
 {layout.sidebar(parts, subsections, esc)}
 <main id="main" tabindex="-1">
 {pages}
-<footer><p class="caption">{footer}{getattr(cfg, 'FOOTER', '')}</p></footer>
+<footer><p class="caption">{behind.footer(ledger)}{footer}{getattr(cfg, 'FOOTER', '')}</p></footer>
 </main>
 {tail}{nav}</body>
 </html>

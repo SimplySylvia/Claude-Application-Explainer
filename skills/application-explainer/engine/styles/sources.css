@@ -20,6 +20,7 @@
 .src-body p { margin: 0 0 4px; font: 450 14px/22px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
 .src-body .src-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
 .src-state b { color: var(--text-primary); }
+.src-state.is-behind b { color: var(--text-warning); }
 .src-state svg { width: 16px; height: 16px; fill: none; stroke: var(--text-success); stroke-width: 2.5; }
 .src-body .code-block { margin: 0 0 12px; }
 .src-body .code-title, .src-files code { white-space: normal; overflow-wrap: anywhere; }
