@@ -1,14 +1,17 @@
 {
   "name": "application-explainer",
-  "description": "Marketplace for the application-explainer Claude Code plugin.",
+  "description": "Marketplace for the Engram Claude Code plugin, which was called application-explainer until 2.0.",
   "owner": {
     "name": "Sylvia Hart"
   },
   "plugins": [
     {
-      "name": "application-explainer",
+      "name": "engram",
       "source": "./",
-      "description": "Build internal, self-contained HTML guides for an application repo, or for one technology and how the app uses it, verified against the code."
+      "description": "Build internal, self-contained HTML guides for an application repo, or for one technology and how the app uses it, verified against the code and kept up with it."
     }
-  ]
+  ],
+  "renames": {
+    "application-explainer": "engram"
+  }
 }

@@ -1,6 +1,6 @@
 ---
 name: glossary-scout
-description: Reads a built application-explainer or topic-explainer guide as its target audience would and decides which terms need a glossary row, which need a fuller explainer (a topic deep dive or a section), which to skip, and which existing glossary rows to fix. Writes only its report file; never edits the guide or the repo.
+description: Reads a built Engram guide as its target audience would and decides which terms need a glossary row, which need a fuller explainer (a topic deep dive or a section), which to skip, and which existing glossary rows to fix. Writes only its report file; never edits the guide or the repo.
 tools: Read, Grep, Glob, Write
 ---
 

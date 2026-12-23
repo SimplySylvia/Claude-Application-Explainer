@@ -1,4 +1,4 @@
-# Contributing to Application Explainer
+# Contributing to Engram
 
 Read [PRD.md](PRD.md) for what is being built and in what order, and [CLAUDE.md](CLAUDE.md) for the rules.
 
@@ -10,7 +10,8 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 |---|---|
 | `.claude-plugin/plugin.json` | Plugin manifest |
 | `.claude-plugin/marketplace.json` | Marketplace manifest (lists this repo as its only plugin) |
-| `skills/application-explainer/` | The skill: `SKILL.md`, build `engine/`, guide `hub/` engine, `starter/` template, `scripts/`, `references/` |
+| `skills/application-explainer/` | The skill that makes a guide, and everything the others share: `SKILL.md`, build `engine/`, guide `hub/` engine, `starter/` template, `scripts/`, `references/` |
+| `skills/update-guide/` | The skill that brings a guide up to date with the code: `SKILL.md` |
 | `skills/ask-the-guide/` | The skill that answers questions from a guide: `SKILL.md` |
 | `skills/topic-explainer/` | The topic skill: `SKILL.md`, `starter/` topic template, `references/` (reuses the engine and scripts above) |
 | `agents/` | Subagents the skills fan out to: `repo-researcher`, `structure-reviewer`, `section-verifier`, `glossary-scout`, `glossary-drafter`, and for topics `tech-researcher` and `source-verifier` (web) |
@@ -37,7 +38,7 @@ up to this as they're changed.
 
 ## Unit tests
 
-Fast checks on the engine and scripts (standard library only, about two seconds):
+Fast checks on the engine and scripts (standard library only, about two minutes):
 
 ```bash
 python3 -m unittest discover -s tests -t tests

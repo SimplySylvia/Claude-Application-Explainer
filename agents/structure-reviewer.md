@@ -1,6 +1,6 @@
 ---
 name: structure-reviewer
-description: Read-only reviewer of an application-explainer guide's overall structure (order, gaps, duplication, cross-links) from its text dump. Returns a prioritized list of proposals; never edits files.
+description: Read-only reviewer of an Engram guide's overall structure (order, gaps, duplication, cross-links) from its text dump. Returns a prioritized list of proposals; never edits files.
 tools: Read, Grep, Glob
 ---
 

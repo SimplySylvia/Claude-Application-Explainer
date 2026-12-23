@@ -1,10 +1,11 @@
-# Application Explainer: requirements and build plan
+# Engram: requirements and build plan
 
-Version 1.0 · 23 December 2026
+Version 1.1 · 23 December 2026
 
 ## Overview
 
-Application Explainer reads a repo and writes a guide to it as one HTML file, with every claim checked against the
+This plugin was called Application Explainer when the plan was written, and Engram from Phase 3 on. It
+reads a repo and writes a guide to it as one HTML file, with every claim checked against the
 code. It already does that (1.6.1). This plan takes it four steps further: the Exocortex look, an easier start,
 statements that know which lines they rest on, and a guide that notices when the code has moved on. From the version
 that does the last of those, the plugin is called **Engram**.
@@ -173,4 +174,6 @@ code are mentioned once, with a file and line, and not fixed.
 | --- | --- |
 | 23 Dec 2026 | Sylvia approved the boards and asked for all of the phases |
 | 23 Dec 2026 | The plugin is called Engram from the version that keeps guides up to date. Until then it keeps its name |
+| 23 Dec 2026 | The rename keeps the skill names `application-explainer` and `topic-explainer`, because people type them. Only the plugin's name changes (Claude's pick) |
+| 23 Dec 2026 | The check after a commit is on for guides finished on this computer, because building a guide runs its Python (Claude's pick) |
 | 23 Dec 2026 | One pull request per phase, one commit per step (Claude's pick) |

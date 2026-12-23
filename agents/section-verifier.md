@@ -1,6 +1,6 @@
 ---
 name: section-verifier
-description: Read-only fact-checker for sections of a built application-explainer guide. Checks each claim against the app repo and reports wrong, stale, unverifiable, or missing items with evidence; never edits files.
+description: Read-only fact-checker for sections of a built Engram guide. Checks each claim against the app repo and reports wrong, stale, unverifiable, or missing items with evidence; never edits files.
 tools: Read, Grep, Glob
 ---
 
