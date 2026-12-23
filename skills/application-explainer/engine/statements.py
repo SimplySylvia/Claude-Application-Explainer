@@ -16,6 +16,8 @@ import html
 import re
 from html.parser import HTMLParser
 
+import behind
+
 KINDS = {'p': 'paragraph', 'li': 'bullet', 'tr': 'row', 'pre': 'quote'}
 OWN = ('data-src', 'data-absent', 'data-said')
 PLACE = re.compile(r'^(.+?):(\d+(?:[-–]\d+)?(?:, ?\d+(?:[-–]\d+)?)*)$')
@@ -49,6 +51,7 @@ class _Reader(HTMLParser):
 
     def __init__(self, source):
         super().__init__(convert_charrefs=True)
+        self.source = source
         self.starts = [0]
         for line in source.split('\n'):
             self.starts.append(self.starts[-1] + len(line) + 1)
@@ -67,7 +70,7 @@ class _Reader(HTMLParser):
         if tag in KINDS and not is_group and not (inside and tag == 'p') and not (inside and inside['tag'] == 'tr'):
             line, col = self.getpos()
             at = self.starts[line - 1] + col
-            item = dict(kind=KINDS[tag], at=at, end=at + len(self.get_starttag_text()), attrs=attrs, text=[], codes=[], links=[], cells=0)
+            item = dict(kind=KINDS[tag], at=at, end=at + len(self.get_starttag_text()), attrs=attrs, text=[], codes=[], code_at=[], links=[], cells=0)
             self.found.append(item)
         if inside and tag == 'a' and (attrs.get('href') or '').startswith(('http://', 'https://')):
             inside['item']['links'].append(attrs['href'])
@@ -75,14 +78,23 @@ class _Reader(HTMLParser):
             inside['item']['cells'] += 1
             inside['item']['text'].append(' ')
         if inside and tag == 'code':
+            line, col = self.getpos()
             inside['item']['codes'].append('')
+            inside['item']['code_at'].append(self.starts[line - 1] + col + len(self.get_starttag_text()))
         self.open.append(dict(tag=tag, item=item))
 
     def handle_endtag(self, tag):
         """Close the tag, and any that were left open in it."""
         if any(o['tag'] == tag for o in self.open):
-            while self.open.pop()['tag'] != tag:
-                pass
+            line, col = self.getpos()
+            at = self.starts[line - 1] + col
+            while True:
+                closed = self.open.pop()
+                own = closed['tag'] == tag
+                if closed['item'] is not None:
+                    closed['item']['stop'] = self.source.find('>', at) + 1 if own else at
+                if own:
+                    break
 
     def handle_data(self, data):
         """Give text to the innermost statement around it."""
@@ -106,8 +118,8 @@ def in_section(source, sid):
     Returns
     -------
     list of dict
-        ``id``, ``kind``, ``text``, ``src``, ``absent``, ``said``, ``codes``, ``links``, and where its tag starts and ends
-        (``at``, ``end``). Header rows, and code blocks that aren't quotes from the repo, are left out.
+        ``id``, ``kind``, ``text``, ``src``, ``absent``, ``said``, ``codes`` and where each starts (``code_at``), ``links``,
+        where its tag starts and ends (``at``, ``end``), and where the whole of it ends (``stop``). Header rows, and code blocks that aren't quotes from the repo, are left out.
     """
     out, seen = [], {}
     for s in _Reader(source).found:
@@ -122,7 +134,7 @@ def in_section(source, sid):
                         text=title if s['kind'] == 'quote' else text,
                         src=attrs.get('data-src') or (title if s['kind'] == 'quote' else ''), absent=attrs.get('data-absent') or '',
                         said=attrs.get('data-said') or '', codes=[c.strip() for c in s['codes']], links=s['links'],
-                        at=s['at'], end=s['end']))
+                        code_at=s['code_at'], at=s['at'], end=s['end'], stop=s.get('stop', len(source))))
     return out
 
 
@@ -146,7 +158,7 @@ def in_diagram(drawing, sid):
             for nid, (_color, _icon, title, lines, _num) in drawing.details.items()]
 
 
-def mark(source, sid):
+def mark(source, sid, late=None):
     """Give each statement in a section its id on the page, and take off the attributes that only the ledger needs.
 
     Parameters
@@ -155,15 +167,18 @@ def mark(source, sid):
         The section's HTML, as it was written.
     sid : str
         Its id.
+    late : dict, optional
+        The entries of the statements that are behind the code, by id.
 
     Returns
     -------
     str
         The section, with ``data-st`` on each statement.
     """
-    for s in reversed(in_section(source, sid)):
-        tag = source[s['at']:s['end']]
-        source = source[:s['at']] + re.sub(r'\s*/?>$', f' data-st="{html.escape(s["id"])}">', tag) + source[s['end']:]
+    found = in_section(source, sid)
+    edits = [(s['end'] - 1, f' data-st="{html.escape(s["id"])}"') for s in found] + behind.edits(source, found, late or {})
+    for at, text in sorted(edits, key=lambda e: e[0], reverse=True):
+        source = source[:at] + text + source[at:]
     return re.sub(rf'\s(?:{"|".join(OWN)})="[^"]*"', '', source)
 
 

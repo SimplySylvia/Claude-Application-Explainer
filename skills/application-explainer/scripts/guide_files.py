@@ -1,4 +1,5 @@
 """Reads a guide's own files: its settings, its sections, and the repo it's about. Other scripts import this."""
+import atexit
 import html
 import importlib.util
 import os
@@ -62,6 +63,51 @@ def git(repo, *args, check=True):
             sys.exit(f'git {" ".join(args)} failed in {repo}: {r.stderr.decode("utf-8", "replace").strip()}')
         return None
     return r.stdout.decode('utf-8', 'replace')
+
+
+_READERS = {}
+
+
+def blob(repo, name):
+    """Read a file's contents by its id in git. One git process reads them all, because starting one for each is slow.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+    name : str
+        The id, as ``git ls-tree`` gives it.
+
+    Returns
+    -------
+    str
+        The text.
+    """
+    if repo not in _READERS:
+        _READERS[repo] = subprocess.Popen(['git', '-C', repo, 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        atexit.register(_stop, _READERS[repo])
+    reader = _READERS[repo]
+    reader.stdin.write(name.encode() + b'\n')
+    reader.stdin.flush()
+    head = reader.stdout.readline().split()
+    if len(head) != 3 or head[1] != b'blob':
+        return ''           # a submodule, or an object that a partial clone left out
+    text = reader.stdout.read(int(head[2]))
+    reader.stdout.read(1)
+    return text.decode('utf-8', 'replace')
+
+
+def _stop(reader):
+    """End a git process that ``blob()`` started.
+
+    Parameters
+    ----------
+    reader : subprocess.Popen
+        The process.
+    """
+    reader.stdin.close()
+    reader.stdout.close()
+    reader.wait()
 
 
 def settings(guide):

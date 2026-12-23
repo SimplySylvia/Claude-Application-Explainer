@@ -5,12 +5,14 @@
 | File | What it checks |
 |---|---|
 | `helpers.py` | Shared paths, and a base class that gives a test a fresh copy of the fixture app |
+| `replay.py` | Not a test: replays the commits of any repo against a guide made for it, and looks for a broken statement the check missed. `python3 tests/replay.py <repo> --commits 20` |
 | `test_changed_since.py` | Which sections a change to the app's repo affects |
 | `test_code_docs.py` | Every code folder's README names its files, and new code has doc comments |
 | `test_diagram.py` | Geometry warnings for diagrams |
 | `test_glossary.py` | Glossary extraction and merging |
 | `test_highlight.py` | Syntax highlighting |
 | `test_hub.py` | Creating a hub and connecting guides to it |
+| `test_keep_current.py` | What happens after a commit: what is fixed, what is marked, how new wording gets in, and a small replay |
 | `test_look.py` | Diagrams on phones, labelled tables, examples, colours, and bringing an older guide up to date |
 | `test_progress.py` | The first look at a repo, quotes against the repo, and what is written, checked and finished |
 | `test_scaffold_build.py` | Scaffolding a guide, and building the starter and the demo |

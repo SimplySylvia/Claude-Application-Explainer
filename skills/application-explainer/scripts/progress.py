@@ -27,10 +27,10 @@ import os
 import re
 
 from guide_files import git, parts, read, repo_of, section_text, settings, write
-from ledger import make as make_ledger, summary, text_of
+from ledger import load as load_ledger, make as make_ledger, summary, text_of
 from quotes import check as check_quotes
 
-EMPTY = dict(stage='outline', checked={}, by_writer=[], before={}, agents=[], fixed=[], dropped=[])
+EMPTY = dict(stage='outline', checked={}, by_writer=[], before={}, agents=[], fixed=[], dropped=[], after=None, trust=False)
 MARKS = dict(done='✓', now='●', todo='○')
 
 
@@ -157,7 +157,11 @@ def view(guide, log):
                   page=os.path.join(guide, cfg.OUTPUT_NAME + '.html'), parts=shown, agents=log['agents'], fixed=log['fixed'],
                   dropped=log['dropped'], left_out=outline['left_out'], unanswered=outline['unanswered'], look=outline['look'])
     if log['stage'] == 'ready':
-        status['receipt'] = log['receipt']
+        status['receipt'] = log.get('receipt', [])
+    ledger = load_ledger(guide)
+    status['after'] = log['after']
+    status['behind'] = [dict(id=s['id'], section=s['section'], text=s['text'][:200], mark='✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again',
+                             rests=s['behind']['broke']) for s in (ledger or dict(statements=[]))['statements'] if s.get('behind')]
     return status
 
 
@@ -253,6 +257,40 @@ def progress_text(s):
     return lines
 
 
+def standing(guide, log):
+    """Find the sections that count as checked the way they are now.
+
+    Parameters
+    ----------
+    guide : str
+        Its folder.
+    log : dict
+        What was recorded in progress.json.
+
+    Returns
+    -------
+    list of tuple
+        ``checked`` or ``before``, and the section's id. Give it to ``stamp()`` after a change that needs no new check.
+    """
+    return [(kind, sid) for kind in ('checked', 'before') for sid, mark in log[kind].items() if mark == digest(section_text(guide, sid))]
+
+
+def stamp(guide, log, stood):
+    """Keep sections counted as checked, the way they are now.
+
+    Parameters
+    ----------
+    guide : str
+        Its folder.
+    log : dict
+        What was recorded in progress.json. Changed in place.
+    stood : list of tuple
+        What ``standing()`` gave before the change.
+    """
+    for kind, sid in stood:
+        log[kind][sid] = digest(section_text(guide, sid))
+
+
 def receipt_text(s):
     """Write the receipt of a finished guide.
 
@@ -266,7 +304,9 @@ def receipt_text(s):
     list of str
         Its lines. What to do next comes last.
     """
-    lines = [f'✓ Guide ready · {plural(len(s["parts"]), "part")}, {plural(count(s), "section")}']
+    late = len(s['behind'])
+    lines = [f'◆ {plural(late, "statement")} behind the code. update.py lists them'] if late else []
+    lines += [f'✓ Guide ready · {plural(len(s["parts"]), "part")}, {plural(count(s), "section")}']
     lines += [f'  {k:<11} {v}' for k, v in s['receipt']]
     if s['dropped']:
         lines += ['', "Left out because the code doesn't show it"] + [f'  · “{d["what"]}” {d["why"]}' for d in s['dropped']]
@@ -306,6 +346,9 @@ def missing(guide, s, log):
     if loose:
         why.append(f'{plural(len(loose), "statement")} with no source; ledger.py --list names them. The first is in {loose[0]["section"]}: '
                    f'“{loose[0]["text"][:70]}”')
+    behind = [x['id'] for x in ledger['statements'] if x.get('behind')]
+    if behind:
+        why.append(f'{plural(len(behind), "statement")} behind the code; update.py lists them')
     if not broken and read(os.path.join(guide, 'statements.json')) != text_of(ledger):
         why.append('statements.json is older than the sections: run ledger.py, then build and test the page again')
     qa = qa_results(guide)
@@ -368,6 +411,9 @@ def main():
         problems, rows = missing(guide, view(guide, log), log)
         if not problems:
             log.update(stage='ready', agents=[], receipt=rows)
+            # The check after a commit builds the guide, which runs its Python: only for guides finished on this computer.
+            if not git(guide, 'config', '--local', 'engram.check', check=False):
+                git(guide, 'config', '--local', 'engram.check', 'true', check=False)
     if a.step:
         dump(record, log)
     s = view(guide, log)

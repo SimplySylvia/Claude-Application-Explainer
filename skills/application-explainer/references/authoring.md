@@ -32,7 +32,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 
 | Attribute | For | Example |
 |---|---|---|
-| `data-src` | Lines, a whole file, or a folder ending in `/`. Separate files with `;` | `<li data-src="server/routes/orders.js:4-8,10; server/index.js:9">` |
+| `data-src` | Lines, a whole file, or a folder ending in `/`. Separate files with `;`. A folder means which files are in it, so give lines when what a file says matters | `<li data-src="server/routes/orders.js:4-8,10; server/index.js:9">` |
 | `data-absent` | "Nothing does this": the search that finds nothing, as a `git grep -E` pattern and where | `<li data-absent="try \{\|\.catch\( in server/">` |
 | `data-said` | What a person told you and the code can't show: who and when | `<p data-said="Dana, 14 Dec 2026">` |
 | `data-src="none"` | A sentence that says nothing about the app, such as "Links checked 13 October" or how a technology works in general | `<p data-src="none">` |
