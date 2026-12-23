@@ -4,7 +4,8 @@
     python3 qa_check.py path/to/guide.html [--screenshot out.png]
 
 Reports JS errors, broken in-page links, images that failed to load, page/section counts, glossary links,
-diagram count, and runs a navigation test (page tabs, sidebar link, search result, glossary jump, back button).
+diagram count, and runs a navigation test (page tabs, sidebar link, search result, glossary jump, back button, a statement's
+source).
 A second pass at 1280x800 checks that diagrams too wide for a laptop window show their scroll hint. A third at phone width
 checks that no page scrolls sideways, in dark and light. It also prints the guide, and checks that all of it can be read
 with scripts off. For a guide in its own folder, the result goes in qa/qa.json, for progress.py.
@@ -58,6 +59,13 @@ then(function(){var h=document.querySelectorAll('.doc-search-hit');o.searchHits=
 then(function(){var c=document.querySelector('mark.find-current');if(o.searchHits&&!c)fail('search pick did not highlight a match');document.querySelector('.doc-search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))});
 then(function(){var a=document.querySelector('main a.gl-term');if(a){o.glossaryJump=a._gl&&a._gl.term;a.click()}});
 then(function(){if(o.glossaryJump){var f=document.querySelector('#glossary .search-flash');if(!f)fail('glossary link did not reveal its row')}});
+// Sources: mark the statements, open one with the keyboard, and close it again.
+then(function(){var t=document.querySelector('.src-toggle');if(t)t.click()});
+then(function(){if(!document.querySelector('.src-toggle'))return;var s=document.querySelector('main [data-st][tabindex="0"]');
+  if(!s){fail('Sources marked no statement that Tab can reach');return}
+  s.focus();s.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  var p=document.getElementById('sources');if(p.hidden||p.textContent.length<30)fail('a statement did not show its source');
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));if(!p.hidden)fail('Escape did not close the source')});
 setTimeout(run,1500);
 })();
 </script>'''

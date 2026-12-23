@@ -9,6 +9,8 @@ Commands that the skills run. Each says how to use it at the top of its file.
 | `new_hub.py` | Creates a hub, or connects a guide to one |
 | `update_engine.py` | Brings a guide's or hub's `build/` up to this version |
 | `progress.py` | Says where a guide stands, records what was checked, and prints the receipt |
+| `ledger.py` | Writes `statements.json`: what every statement in a guide rests on |
+| `check_statements.py` | Finds the statements whose lines moved or changed, and those closest to a question |
 | `quotes.py` | Checks that quoted code matches the repo word for word |
 | `qa_check.py` | Opens a built guide in headless Chrome and checks it: links, themes, phone width, print, no scripts |
 | `changed_since.py` | Lists the sections that a change to the repo affects |

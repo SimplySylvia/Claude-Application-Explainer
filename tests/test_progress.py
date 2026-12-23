@@ -49,6 +49,7 @@ class ProgressTest(TempDirCase):
     def finish(self):
         """Put the demo's finished sections in the guide, build it, and record a page test for what was built."""
         shutil.copytree(os.path.join(ROOT, 'docs', 'demo', 'source'), self.guide, dirs_exist_ok=True)
+        self.assertEqual(self.script('ledger.py', self.guide).returncode, 0)
         self.assertEqual(self.build(self.guide, '--no-hub').returncode, 0)
         page = hashlib.sha256(read(os.path.join(self.guide, 'shopfront-guide.html')).encode()).hexdigest()[:12]
         write(os.path.join(self.guide, 'qa', 'qa.json'),
@@ -111,6 +112,17 @@ class ProgressTest(TempDirCase):
         code, out, _ = self.progress('receipt')
         self.assertEqual(code, 1)
         self.assertIn('qa_check.py has not passed on the page as it is built now', out)
+
+    def test_receipt_needs_a_source_for_every_statement(self):
+        self.finish()
+        path = os.path.join(self.guide, 'sections', 'features.html')
+        write(path, read(path).replace('</section>', '<p>Orders are always emailed.</p></section>'))
+        self.progress('checked', *self.ids())
+        code, out, _ = self.progress('receipt')
+        self.assertEqual(code, 1)
+        self.assertIn('1 statement with no source', out)
+        self.assertIn('Orders are always emailed', out)
+        self.assertIn('statements.json is older than the sections', out)
 
     def test_receipt_says_who_checked(self):
         self.finish()

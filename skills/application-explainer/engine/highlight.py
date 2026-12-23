@@ -212,7 +212,8 @@ def _figure(lang, attrs, body, warn):
     if example:
         where += '<span class="code-example">Example</span>'
     label = LABELS.get(lang) or LABELS.get(ALIASES.get(lang, lang), lang or 'Code')
-    return (f'<figure class="code-block{" example" if example else ""}"><figcaption><span class="code-lang">{label}</span>{where}'
+    st = f' data-st="{get("st")}"' if get('st') else ''
+    return (f'<figure class="code-block{" example" if example else ""}"{st}><figcaption><span class="code-lang">{label}</span>{where}'
             f'<button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption>'
             f'<pre><code class="lang-{ALIASES.get(lang, lang)}">{rows}</code></pre></figure>')
 

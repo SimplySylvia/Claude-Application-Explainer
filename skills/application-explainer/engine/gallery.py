@@ -84,7 +84,7 @@ class Shots:
             table = table.replace('</colgroup>', '<col style="width:12%"></colgroup>', 1)
             table = re.sub(r'(<tr>\s*<th.*?)</tr>', lambda r: r.group(1) + '<th>Screen</th></tr>', table, count=1, flags=re.S)
             table = re.sub(r'colspan="(\d+)"', lambda c: f'colspan="{int(c.group(1)) + 1}"', table)
-            return re.sub(r'(<tr><td><b>(.*?)</b></td>.*?)</tr>', lambda r: r.group(1) + self._cell(r.group(2)) + '</tr>',
+            return re.sub(r'(<tr[^>]*><td><b>(.*?)</b></td>.*?)</tr>', lambda r: r.group(1) + self._cell(r.group(2)) + '</tr>',
                           table, flags=re.S)
         return re.sub(r'<table[^>]*\sdata-screens[^>]*>.*?</table>', add, section_html, flags=re.S)
 
