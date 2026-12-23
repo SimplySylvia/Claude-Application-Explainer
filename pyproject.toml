@@ -1,0 +1,11 @@
+# Checks every docstring: python3 -m numpydoc lint $(git ls-files "*.py" ":!:*starter*" ":!:docs/demo/source*")
+# Starters and the demo's sources are a guide's own files, so they are left out.
+# The scripts are run by path and never installed, so there is no [project] here.
+[tool.numpydoc_validation]
+checks = [
+    "all",   # every check but these:
+    "ES01",  # an extended summary, where one line says it all
+    "SA01",  # a See Also section
+    "EX01",  # an Examples section
+]
+exclude = ['(^|\.)test_[a-z_]+$', '\.__init__$', '\.setUp$']
