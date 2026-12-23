@@ -1,0 +1,34 @@
+# Application Explainer
+
+Claude Code plugin: reads a repo and writes a guide to it as one HTML file, checked against the code. It becomes
+Engram in Phase 3.
+
+Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8HM41D4RkMNakNZjesN6rA) and the
+[Exocortex design system](https://claude.ai/artifact/Ft8DyczDQaPvmu9kB6TkTa).
+
+## Rules
+
+- The app's repo is read-only: no writes, no git hooks in it, no fixes.
+- A guide is one HTML file with no network. All of its text can be read with scripts off.
+- Python standard library only, on 3.9 and 3.13. JavaScript is plain ES5-style scripts, inlined by the build.
+- Raw colours live in `engine/styles/tokens.css` and nowhere else.
+- Scripts own facts, models own words. A script decides what changed; Claude says what it means.
+- Same commit, same bytes: no times, absolute paths or unsorted sets in `statements.json` or the check's output.
+- An old guide builds with the new engine without edits to its sections or diagrams.
+- Before you add, move or change code, use the `code-standard` skill (`.claude/skills/code-standard/`).
+- A change to what the plugin does also changes the docs that describe it: `README.md`, `docs/`, the skill's
+  `references/`, and `PRD.md` when a decision changes.
+- One pull request per phase, one commit per step.
+
+## Checks
+
+```bash
+python3 -m unittest discover -s tests -t tests     # about 15 seconds
+docs/demo/make-demo.sh --no-screenshots            # then commit docs/demo/ if it changed
+claude plugin validate .                           # the warning about the root CLAUDE.md is expected
+```
+
+A change under `skills/`, `agents/` or `hooks/` needs a new `version` in `.claude-plugin/plugin.json` and a
+`CHANGELOG.md` entry; CI checks it.
+
+Reviews follow `REVIEW.md`.

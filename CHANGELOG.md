@@ -7,6 +7,8 @@ copy with `/plugin marketplace update`.
 
 ### Repo
 
+- The plan for the next versions is in `PRD.md`: a new look, an easier start, statements tied to lines, guides that keep
+  themselves current, and docs in pull requests. `CLAUDE.md`, `REVIEW.md` and a `code-standard` skill hold the rules.
 - The plugin has a new icon: `.claude-plugin/icon.png`, rendered from `docs/images/icon.svg`, which is the Engram mark
   from the Exocortex design system. The plugin keeps its name.
 - The README is shorter and leads with why, how to start, and what you get. The full contents of a guide moved to
