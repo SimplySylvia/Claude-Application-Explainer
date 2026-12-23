@@ -16,8 +16,8 @@ as a list, one box under the other, which phones show instead.
 """
 import html
 
-from icons import ICONS
-from statements import make_id
+from page.icons import ICONS
+from evidence.statements import make_id
 
 REGISTRY = {}
 
@@ -54,7 +54,7 @@ def diagram(name):
     callable
         A decorator that leaves the function as it is.
     """
-    def wrap(fn):
+    def wrap(fn):  # numpydoc ignore=GL08
         REGISTRY[name] = fn
         return fn
     return wrap

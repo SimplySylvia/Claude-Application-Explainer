@@ -1,18 +1,48 @@
 """Topic guides: new_guide.py --topic / --into, external links in the build, and docs freshness in changed_since.py."""
 import datetime, os, re, sys
 
-from helpers import SCRIPTS, TempDirCase, read, run, write
+from helpers import TempDirCase, read, run, tool, write
 
 
 class TopicCase(TempDirCase):
+    """What the tests below share."""
+
     def new_guide(self, *args):
-        return run(sys.executable, os.path.join(SCRIPTS, 'new_guide.py'), *args, cwd=self.tmp, check=False)
+        """Run new_guide.py.
+
+        Parameters
+        ----------
+        *args : str
+            Its command line.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return run(sys.executable, tool('new_guide.py'), *args, cwd=self.tmp, check=False)
 
     def changed(self, guide, *extra):
-        return run(sys.executable, os.path.join(SCRIPTS, 'changed_since.py'), guide, *extra, check=False)
+        """Run changed_since.py.
+
+        Parameters
+        ----------
+        guide : str
+            The guide's folder.
+        *extra : str
+            More of its command line.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return run(sys.executable, tool('changed_since.py'), guide, *extra, check=False)
 
 
 class SeparateTopicGuideTest(TopicCase):
+    """A topic guide in a folder of its own."""
+
     def setUp(self):
         super().setUp()
         r = self.new_guide('--repo', self.app, '--app', 'Shopfront', '--topic', 'React Router')
@@ -68,12 +98,26 @@ class SeparateTopicGuideTest(TopicCase):
 
 
 class DeepDiveTest(TopicCase):
+    """A topic added to the app's guide."""
+
     def setUp(self):
         super().setUp()
         self.scaffold()
         self.guide = os.path.join(self.tmp, 'shopfront-guide')
 
     def add(self, topic='React Router'):
+        """Add a topic to the guide.
+
+        Parameters
+        ----------
+        topic : str, optional
+            Its name.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
         return self.new_guide('--app', 'Shopfront', '--topic', topic, '--into', self.guide)
 
     def test_adds_part_before_reference_and_builds(self):

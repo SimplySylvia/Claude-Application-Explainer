@@ -5,7 +5,10 @@ What builds a guide hub: one page that links every guide for the same repo. `new
 
 | File | What it does |
 |---|---|
-| `build.py` | Finds the guides, reads what search needs from them, and writes `index.html` and `nav.js` |
+| `build.py` | Writes `index.html` and `nav.js`, with the files below |
+| `find.py` | Finds the guides, and reads what the hub shows of each |
+| `search.py` | Lists what search can find in them |
+| `view.py` | Writes the page |
 | `hub.css` | The hub's own parts: hero, results, the main guide, the table |
 | `hub.js` | Search, "Continue reading", and sorting and filtering the table |
 | `nav.src.js` | Becomes `nav.js`, which each connected guide loads for its Guides menu |

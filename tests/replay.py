@@ -24,8 +24,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(os.path.dirname(HERE), 'skills', 'application-explainer')
 sys.path[:0] = [os.path.join(SKILL, 'scripts'), os.path.join(SKILL, 'engine')]
-from keep_current import bring_forward  # noqa: E402
-from ledger import load, make, save  # noqa: E402
+from upkeep.keep_current import bring_forward  # noqa: E402
+from upkeep.ledger import load, make, save  # noqa: E402
 
 EACH = 10       # commits before the guide is written again, so there is always something that can break
 PLACES = 150    # line ranges in one guide

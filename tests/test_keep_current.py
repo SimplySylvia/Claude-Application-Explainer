@@ -1,10 +1,9 @@
 """A guide after a commit: what a script fixes, what it marks, and how new wording gets in."""
 import json, os, random, re, shutil, sys, unittest
 
-from helpers import ENGINE, ROOT, SCRIPTS, TempDirCase, read, run, write
+from helpers import ROOT, TempDirCase, read, run, tool, write
 
-sys.path[:0] = [SCRIPTS, ENGINE]
-import anchors, ledger  # noqa: E402
+from upkeep import anchors, ledger  # noqa: E402
 import replay  # noqa: E402
 
 GOTCHA = '<li data-src="server/routes/orders.js:6-11"><b>A failed insert answers 500.</b> createOrder passes it to Express.</li>'
@@ -66,7 +65,7 @@ class KeepTest(TempDirCase):
             What it printed and its exit code.
         """
         import subprocess
-        return subprocess.run([sys.executable, os.path.join(SCRIPTS, name), *args], input=stdin, capture_output=True, text=True, encoding='utf-8')
+        return subprocess.run([sys.executable, tool(name), *args], input=stdin, capture_output=True, text=True, encoding='utf-8')
 
     def git(self, folder, *args):
         """Run git.
@@ -133,7 +132,7 @@ class KeepTest(TempDirCase):
         said = json.loads(self.hook().stdout)['hookSpecificOutput']['additionalContext']
         self.assertRegex(said, r'\d+ sources moved and fixed\. \d+ statements to read again')
         self.assertIn('server/routes/orders.js:14', read(os.path.join(self.guide, 'sections', 'express-recipes.html')))
-        def words(text):
+        def words(text):  # numpydoc ignore=GL08
             return re.sub(r'\.js:[\d,-]+', '', text)
         for name, text in before.items():
             self.assertEqual(words(read(os.path.join(self.guide, 'sections', name))), words(text), 'the script changed wording')
@@ -191,7 +190,7 @@ class KeepTest(TempDirCase):
     def test_new_wording_waits_for_a_second_reader_and_a_yes(self):
         self.break_it()
         self.hook()
-        def update(*args, stdin=None):
+        def update(*args, stdin=None):  # numpydoc ignore=GL08
             return self.script('update.py', self.guide, *args, stdin=stdin)
         listing = update().stdout
         self.assertIn('+    10      next(err);', listing)

@@ -3,6 +3,14 @@
 const FILE_ID = 'paste-the-drive-file-id-here';
 const TITLE = 'Product & Engineering Guide';
 
+/**
+ * Answer a visit with the guide.
+ *
+ * Returns
+ * -------
+ * HtmlOutput
+ *     The page.
+ */
 function doGet() {
   const html = DriveApp.getFileById(FILE_ID).getBlob().getDataAsString('UTF-8');
   return HtmlService.createHtmlOutput(html)

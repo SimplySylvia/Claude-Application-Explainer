@@ -1,7 +1,7 @@
 """Diagrams placed with <div class="diagram" data-diagram="NAME"></div> in a section.
 
 Coordinates are in SVG units (canvas width ~1200). Node categories: client, edge, run, data, ext, ci.
-Icons: keys of ICON_FILES in build/icons.py. Edges must be horizontal/vertical segments.
+Icons: keys of ICON_FILES in build/page/icons.py. Edges must be horizontal/vertical segments.
 The build prints geometry warnings (overlaps, labels on nodes, overflowing text): fix them all.
 """
 from diagram import Diagram, diagram, mid

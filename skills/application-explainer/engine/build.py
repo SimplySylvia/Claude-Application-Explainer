@@ -16,16 +16,12 @@ ROOT = os.path.dirname(E)
 sys.path[:0] = [E, ROOT]
 
 import guide_config as cfg  # noqa: E402
-import assets  # noqa: E402
-import behind  # noqa: E402
 import diagram as dg  # noqa: E402
-import highlight  # noqa: E402
-import layout  # noqa: E402
-import sources  # noqa: E402
-import statements  # noqa: E402
-import tables  # noqa: E402
+from content import highlight, tables  # noqa: E402
+from content.gallery import Shots  # noqa: E402
 from diagram import esc  # noqa: E402
-from gallery import Shots  # noqa: E402
+from evidence import behind, sources, statements  # noqa: E402
+from page import assets, layout  # noqa: E402
 import diagrams  # noqa: E402,F401  (registers diagram builders)
 
 # A <code> span that looks like a repo path or file name: has a slash (src/app, /api/x) or a file extension (Makefile excepted).
@@ -74,7 +70,7 @@ def place_diagrams(sections):
     """
     built = {}
 
-    def draw(m):
+    def draw(m):  # numpydoc ignore=GL08
         name = m.group(1)
         assert name in dg.REGISTRY, f'a section uses diagram {name!r} but diagrams.py has no @diagram({name!r})'
         if name not in built:

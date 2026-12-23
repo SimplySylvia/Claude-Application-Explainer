@@ -1,6 +1,6 @@
 # Workflow details, phase by phase
 
-The phase numbers match the checklist in `SKILL.md`, which also gives each phase's **Done when** criteria. Each phase ends with a build (`python3 GUIDE/build/build.py`), an update to `GUIDE/PROGRESS.md`, a commit of the guide folder, and what `AE_DIR/scripts/progress.py GUIDE` prints, pasted in the chat.
+The phase numbers match the checklist in `SKILL.md`, which also gives each phase's **Done when** criteria. Each phase ends with a build (`python3 GUIDE/build/build.py`), an update to `GUIDE/PROGRESS.md`, a commit of the guide folder, and what `AE_DIR/scripts/checks/progress.py GUIDE` prints, pasted in the chat.
 
 ## 0 · Scope (one card)
 
@@ -70,7 +70,7 @@ The app runs {TECHNOLOGY} {VERSION}. Check every cited URL supports its claim fo
 "latest stable" facts are still current.
 ```
 
-Make the text dump with `python3 AE_DIR/scripts/extract_text.py GUIDE/<output>.html GUIDE/qa/text/`. Apply findings as in application-explainer phase 4: spot-check every P1 yourself, fix the guide text, and log rejected findings in `PROGRESS.md`.
+Make the text dump with `python3 AE_DIR/scripts/glossary/extract_text.py GUIDE/<output>.html GUIDE/qa/text/`. Apply findings as in application-explainer phase 4: spot-check every P1 yourself, fix the guide text, and log rejected findings in `PROGRESS.md`.
 
 ## 5–7 · Glossary, QA, share
 

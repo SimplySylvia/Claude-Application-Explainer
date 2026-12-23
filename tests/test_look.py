@@ -4,11 +4,10 @@ import re
 import sys
 import unittest
 
-from helpers import ENGINE, SCRIPTS, TempDirCase, read, run, write
+from helpers import ENGINE, TempDirCase, read, run, tool, write
 
-sys.path.insert(0, ENGINE)
-import highlight  # noqa: E402
-import tables  # noqa: E402
+from content import highlight  # noqa: E402
+from content import tables  # noqa: E402
 from diagram import Diagram, mid  # noqa: E402
 
 
@@ -67,17 +66,18 @@ class OlderGuideTest(TempDirCase):
         for name in ('styles.css', 'depth.css', 'layout.js', 'search.js'):
             write(os.path.join(build, name), 'old')
         write(os.path.join(build, 'tokens.css'), ':root { --color-bg: #123456; --color-text: #fefefe; }')
+        os.remove(os.path.join(build, 'page', 'icons.py'))       # it had no folder before 2.0
         write(os.path.join(build, 'icons.py'), "ICON_FILES = dict(\n    monitor='Computer', cart='ShoppingCart',\n)\n")
         write(os.path.join(build, 'icons', 'ShoppingCart.js'), 'd: "M1 1h2"')
         write(os.path.join(build, 'icons', 'Computer.js'), 'd: "M1 1h2"')
         config = os.path.join(guide, 'guide_config.py')
         write(config, read(config) + '\nDEPTH_CSS = False\n')
-        r = run(sys.executable, os.path.join(SCRIPTS, 'update_engine.py'), guide, check=False)
+        r = run(sys.executable, tool('update_engine.py'), guide, check=False)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for name in ('styles.css', 'depth.css', 'layout.js', 'search.js', 'icons/Computer.js'):
+        for name in ('styles.css', 'depth.css', 'layout.js', 'search.js', 'icons.py', 'icons/Computer.js'):
             self.assertFalse(os.path.exists(os.path.join(build, name)), name)
         self.assertTrue(os.path.exists(os.path.join(build, 'icons', 'ShoppingCart.js')))
-        self.assertIn("cart='ShoppingCart'", read(os.path.join(build, 'icons.py')))
+        self.assertIn("cart='ShoppingCart'", read(os.path.join(build, 'page', 'icons.py')))
         r = self.build(guide)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn('WARNING', r.stdout)

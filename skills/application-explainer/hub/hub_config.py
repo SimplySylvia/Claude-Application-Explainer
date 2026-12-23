@@ -1,5 +1,8 @@
-"""Hub settings. build/build.py reads this file; it finds the guides on its own (sibling folders whose guide_config.py
-has the same SOURCE_REPO) and writes index.html and nav.js here."""
+"""Hub settings.
+
+build/build.py reads this file. It finds the guides on its own (sibling folders whose guide_config.py has the same
+SOURCE_REPO) and writes index.html and nav.js here.
+"""
 
 APP = '__APP__'                      # used in the headline and section intros
 TITLE = '__APP__ guides'             # header, browser tab, and the breadcrumb root and Guides menu label in every guide

@@ -11,7 +11,7 @@ A guide holds statements that were checked against the code, each with the lines
 
 1. **Look in the guide,** with the two to five words that matter most in the question:
    ```bash
-   python3 AE_DIR/scripts/check_statements.py <repo or guide> --about "empty cart order"
+   python3 AE_DIR/scripts/upkeep/check_statements.py <repo or guide> --about "empty cart order"
    ```
    Given a repo, it finds the guides next to it. It lists the closest statements, whether their lines are still the same, and which page they're on. If it finds no guide, answer from the code as you normally would, and leave the guide out of it.
 2. **Use a statement only as its mark allows:**

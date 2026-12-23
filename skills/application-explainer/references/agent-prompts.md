@@ -42,7 +42,7 @@ Use these findings: {FINDINGS or path to them}. Re-verify anything you state aga
 Aim for something a new engineer can scan in ~2 minutes: tables and short bullets, paths in a Where/Code column.
 Give every statement its source ("Sources" in authoring.md): the fewest lines that would make it false, and a search for
 anything you say isn't there.
-When done, run: python3 {SKILL_DIR}/scripts/ledger.py {GUIDE} --list, then python3 {GUIDE}/build/build.py, and fix what mentions your section.
+When done, run: python3 {SKILL_DIR}/scripts/upkeep/ledger.py {GUIDE} --list, then python3 {GUIDE}/build/build.py, and fix what mentions your section.
 ```
 
 ## 3. Structure review (`structure-reviewer`)
@@ -79,7 +79,7 @@ Context: {WORK}/guide-text.txt, current glossary {GUIDE}/sections/glossary.html.
 Write ONLY to {WORK}/gl-{AREA_SLUG}.html.
 ```
 
-Skip areas with no ADD rows. Merge the drafts with `scripts/merge_glossary.py`.
+Skip areas with no ADD rows. Merge the drafts with `scripts/glossary/merge_glossary.py`.
 
 ## 7. Applying review findings (you, not an agent)
 

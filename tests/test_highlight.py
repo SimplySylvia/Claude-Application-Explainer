@@ -1,13 +1,14 @@
-"""engine/highlight.py: build-time syntax highlighting of <pre class="code"> blocks."""
-import os, sys, unittest
+"""engine/content/highlight.py: build-time syntax highlighting of <pre class="code"> blocks."""
+import os, unittest
 
-from helpers import ENGINE, TempDirCase, read, write
+from helpers import TempDirCase, read, write
 
-sys.path.insert(0, ENGINE)
-import highlight  # noqa: E402
+from content import highlight  # noqa: E402
 
 
 class HighlightTest(unittest.TestCase):
+    """Colours, by language."""
+
     def test_js_tokens(self):
         out = highlight.highlight("const r = await fetch('/api/x', { method: 'POST' }); // go", 'js')
         for tok in ('<span class="tk-kw">const</span>', '<span class="tk-fn">fetch</span>',
@@ -39,6 +40,8 @@ class HighlightTest(unittest.TestCase):
 
 
 class BuildCodeBlocksTest(TempDirCase):
+    """Code blocks in a built guide."""
+
     def test_build_highlights_and_warns_on_bare_pre(self):
         self.scaffold()
         guide = os.path.join(self.tmp, 'shopfront-guide')

@@ -20,20 +20,20 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 bash "$ROOT/evals/_fixture/make-app.sh" >/dev/null
-python3 "$SKILL/scripts/new_guide.py" --repo app --app Shopfront --no-hub >/dev/null
-python3 "$SKILL/scripts/new_guide.py" --repo app --app Shopfront --topic PostgreSQL --no-hub >/dev/null
-python3 "$SKILL/scripts/new_hub.py" --repo app --app Shopfront >/dev/null
+python3 "$SKILL/scripts/start/new_guide.py" --repo app --app Shopfront --no-hub >/dev/null
+python3 "$SKILL/scripts/start/new_guide.py" --repo app --app Shopfront --topic PostgreSQL --no-hub >/dev/null
+python3 "$SKILL/scripts/start/new_hub.py" --repo app --app Shopfront >/dev/null
 cp -R "$DEMO/source/." shopfront-guide/
 rm -rf shopfront-postgresql-guide/sections
 cp -R "$DEMO/source-postgresql/." shopfront-postgresql-guide/
 cp "$DEMO/source-hub/hub_config.py" shopfront-guides/
-python3 "$SKILL/scripts/ledger.py" shopfront-guide
-python3 "$SKILL/scripts/ledger.py" shopfront-postgresql-guide
+python3 "$SKILL/scripts/upkeep/ledger.py" shopfront-guide
+python3 "$SKILL/scripts/upkeep/ledger.py" shopfront-postgresql-guide
 python3 shopfront-guide/build/build.py --no-hub
 python3 shopfront-postgresql-guide/build/build.py --no-hub
 python3 shopfront-guides/build/build.py            # once both guides exist (a guide's own build would refresh it too)
-python3 "$SKILL/scripts/qa_check.py" shopfront-guide/shopfront-guide.html
-python3 "$SKILL/scripts/qa_check.py" shopfront-postgresql-guide/shopfront-postgresql-guide.html
+python3 "$SKILL/scripts/checks/qa_check.py" shopfront-guide/shopfront-guide.html
+python3 "$SKILL/scripts/checks/qa_check.py" shopfront-postgresql-guide/shopfront-postgresql-guide.html
 
 for d in shopfront-guide shopfront-postgresql-guide shopfront-guides; do rm -rf "${DEMO:?}/$d" && mkdir -p "$DEMO/$d"; done
 cp shopfront-guide/shopfront-guide.html "$DEMO/shopfront-guide/"
@@ -50,6 +50,6 @@ HTML
 echo "Wrote docs/demo/"
 if [ "${1:-}" != "--no-screenshots" ]; then
   bash "$ROOT/evals/_fixture/catch-order-errors.sh"          # one guide after a commit, for its own picture
-  python3 "$SKILL/scripts/keep_current.py" shopfront-guide
+  python3 "$SKILL/scripts/upkeep/keep_current.py" shopfront-guide
   python3 "$DEMO/capture.py" "$DEMO" "$ROOT/docs/images" shopfront-guide/shopfront-guide.html
 fi

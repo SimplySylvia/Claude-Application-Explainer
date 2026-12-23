@@ -1,10 +1,9 @@
-"""Alias parsing and merging in scripts/merge_glossary.py."""
+"""Alias parsing and merging in scripts/glossary/merge_glossary.py."""
 import os, shutil, sys, tempfile, unittest
 
-from helpers import SCRIPTS, read, run, write
+from helpers import read, run, tool, write
 
-sys.path.insert(0, SCRIPTS)
-from merge_glossary import aliases  # noqa: E402
+from glossary.merge_glossary import aliases  # noqa: E402
 
 GLOSSARY = '''<section id="glossary">
   <h2>Glossary</h2>
@@ -27,6 +26,8 @@ DRAFT = '''<!-- GROUP: Domain -->
 
 
 class AliasTest(unittest.TestCase):
+    """Which names a row defines."""
+
     def test_splits_names_and_expansion(self):
         self.assertEqual(aliases('Main name / Other name (MN)'), ['main name', 'other name', 'mn'])
 
@@ -41,6 +42,8 @@ class AliasTest(unittest.TestCase):
 
 
 class MergeTest(unittest.TestCase):
+    """A small glossary and one draft."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix='ae-gloss-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -50,7 +53,19 @@ class MergeTest(unittest.TestCase):
         write(self.draft, DRAFT)
 
     def merge(self, *extra):
-        return run(sys.executable, os.path.join(SCRIPTS, 'merge_glossary.py'), self.gpath, self.draft, *extra)
+        """Merge the draft.
+
+        Parameters
+        ----------
+        *extra : str
+            More of the command line.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return run(sys.executable, tool('merge_glossary.py'), self.gpath, self.draft, *extra)
 
     def test_dry_run_reports_without_writing(self):
         r = self.merge()

@@ -43,7 +43,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 - Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source.
 - `|` in a pattern is fine in HTML. Write `"` as `&quot;`. Two searches are separated by `; `.
 
-After each section, run `python3 SKILL_DIR/scripts/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Then build: the page takes its sources from that file.
+After each section, run `python3 SKILL_DIR/scripts/upkeep/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Then build: the page takes its sources from that file.
 
 A statement that rests on nothing you can name is one to leave out.
 
@@ -121,7 +121,7 @@ A statement that rests on nothing you can name is one to leave out.
 **Accent and icon variables:**
 
 - **Accents:** `--c-client` (purple), `--c-edge` (blue), `--c-run` (teal), `--c-data` (orange), `--c-ext` (pink), `--c-ci` (yellow).
-- **Icon keys** for `data-icon`, `data-card-icon`, diagram nodes, and gallery areas: admin ai apps book build calendar chart chat check clock cloud code cog dash db eye filter fn folder globe hospital hub inbox key layers link list lock member merge monitor package person play pulse puzzle radio rocket search server shield sync table terminal tree upload users zap. Add more [Lucide icons](https://lucide.dev/icons/) with `scripts/fetch_icons.py`.
+- **Icon keys** for `data-icon`, `data-card-icon`, diagram nodes, and gallery areas: admin ai apps book build calendar chart chat check clock cloud code cog dash db eye filter fn folder globe hospital hub inbox key layers link list lock member merge monitor package person play pulse puzzle radio rocket search server shield sync table terminal tree upload users zap. Add more [Lucide icons](https://lucide.dev/icons/) with `scripts/start/fetch_icons.py`.
 
 ## Diagrams (`diagrams.py`)
 

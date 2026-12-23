@@ -1,12 +1,14 @@
-"""scripts/changed_since.py: which sections cite files changed since SOURCE_COMMIT."""
+"""scripts/upkeep/changed_since.py: which sections cite files changed since SOURCE_COMMIT."""
 import os, shutil, sys
 
-from helpers import ROOT, SCRIPTS, TempDirCase, read, run, write
+from helpers import ROOT, TempDirCase, read, run, tool, write
 
 GIT = ['-c', 'user.name=t', '-c', 'user.email=t@example.com']
 
 
 class ChangedSinceTest(TempDirCase):
+    """The demo's sections, next to an app that changes."""
+
     def setUp(self):
         super().setUp()
         self.scaffold()
@@ -15,9 +17,28 @@ class ChangedSinceTest(TempDirCase):
                         dirs_exist_ok=True)
 
     def changed(self, *extra):
-        return run(sys.executable, os.path.join(SCRIPTS, 'changed_since.py'), self.guide, *extra, check=False)
+        """Run changed_since.py on the guide.
+
+        Parameters
+        ----------
+        *extra : str
+            More of its command line.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return run(sys.executable, tool('changed_since.py'), self.guide, *extra, check=False)
 
     def commit(self, files):
+        """Change the app.
+
+        Parameters
+        ----------
+        files : dict
+            Each file's new text, by path.
+        """
         for rel, text in files.items():
             path = os.path.join(self.app, rel)
             os.makedirs(os.path.dirname(path), exist_ok=True)

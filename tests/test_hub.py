@@ -1,18 +1,51 @@
 """new_hub.py, hub builds, and the engine's hub hooks, on the eval fixture app."""
 import json, os, re, sys, unittest
 
-from helpers import SCRIPTS, TempDirCase, read, run, write
+from helpers import TempDirCase, read, run, tool, write
 
 
 class HubTest(TempDirCase):
+    """A hub next to the guides it links."""
+
     def new_hub(self, *extra):
-        return run(sys.executable, os.path.join(SCRIPTS, 'new_hub.py'), '--repo', self.app, '--app', 'Shopfront', *extra,
+        """Create a hub for the app.
+
+        Parameters
+        ----------
+        *extra : str
+            More of new_hub.py's command line.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return run(sys.executable, tool('new_hub.py'), '--repo', self.app, '--app', 'Shopfront', *extra,
                    cwd=self.tmp, check=False)
 
     def path(self, *parts):
+        """Name a file in the test's folder.
+
+        Parameters
+        ----------
+        *parts : str
+            Its path from there.
+
+        Returns
+        -------
+        str
+            The full path.
+        """
         return os.path.join(self.tmp, *parts)
 
     def two_guides_and_hub(self):
+        """Create a main guide, a topic guide and a hub.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
         self.assertEqual(self.scaffold().returncode, 0)
         self.assertEqual(self.scaffold('Shopfront', '--topic', 'GraphQL').returncode, 0)
         r = self.new_hub()
@@ -104,19 +137,19 @@ class HubTest(TempDirCase):
         os.makedirs(other)
         run('git', 'init', '-q', other)
         run('git', '-C', other, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'x')
-        run(sys.executable, os.path.join(SCRIPTS, 'new_guide.py'), '--repo', other, '--app', 'Other', '--no-hub', cwd=self.tmp)
-        r = run(sys.executable, os.path.join(SCRIPTS, 'new_hub.py'), '--connect', self.path('other-guide'),
+        run(sys.executable, tool('new_guide.py'), '--repo', other, '--app', 'Other', '--no-hub', cwd=self.tmp)
+        r = run(sys.executable, tool('new_hub.py'), '--connect', self.path('other-guide'),
                 '--hub', self.path('shopfront-guides'), check=False)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('but the hub at', r.stderr)
 
         guide = self.path('shopfront-graphql-guide')
-        layout = os.path.join(guide, 'build', 'layout.py')
+        layout = os.path.join(guide, 'build', 'page', 'layout.py')
         write(layout, read(layout).replace('hub_url', 'old_name'))
-        r = run(sys.executable, os.path.join(SCRIPTS, 'new_hub.py'), '--connect', guide, check=False)
+        r = run(sys.executable, tool('new_hub.py'), '--connect', guide, check=False)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('--update-engine', r.stderr)
-        r = run(sys.executable, os.path.join(SCRIPTS, 'new_hub.py'), '--connect', guide, '--update-engine', check=False)
+        r = run(sys.executable, tool('new_hub.py'), '--connect', guide, '--update-engine', check=False)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('hub_url', read(layout))
 
