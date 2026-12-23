@@ -19,6 +19,8 @@ E = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(E)
 PARENT = os.path.dirname(ROOT)
 sys.path[:0] = [E, ROOT]
+# A compiled copy counts as current when its time in seconds and its size match, and scripts change settings faster than that.
+sys.dont_write_bytecode = True
 import hub_config as cfg  # noqa: E402
 import assets  # noqa: E402
 

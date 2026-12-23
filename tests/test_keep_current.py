@@ -1,11 +1,12 @@
 """A guide after a commit: what a script fixes, what it marks, and how new wording gets in."""
-import json, os, random, re, shutil, sys, unittest
+import json, os, py_compile, random, re, shutil, sys, unittest
 
 from helpers import ENGINE, ROOT, SCRIPTS, TempDirCase, read, run, write
 
 sys.path[:0] = [SCRIPTS, ENGINE]
 import anchors, ledger  # noqa: E402
 import replay  # noqa: E402
+from guide_files import settings  # noqa: E402
 
 GOTCHA = '<li data-src="server/routes/orders.js:6-11"><b>A failed insert answers 500.</b> createOrder passes it to Express.</li>'
 
@@ -158,6 +159,14 @@ class KeepTest(TempDirCase):
         self.assertEqual(self.behind(), {})
         self.assertNotIn('data-behind=', read(os.path.join(self.guide, 'shopfront-guide.html')))
         self.assertIn('Matches the code', read(os.path.join(self.guide, 'shopfront-guide.html')))
+
+    def test_settings_that_change_twice_in_a_second_are_read_again(self):
+        path = os.path.join(self.guide, 'guide_config.py')
+        py_compile.compile(path)
+        then, now = os.stat(path).st_mtime, 'f' * 40
+        write(path, re.sub(r"SOURCE_COMMIT = '\w+'", f"SOURCE_COMMIT = '{now}'", read(path)))
+        os.utime(path, (then, then))
+        self.assertEqual(settings(self.guide).SOURCE_COMMIT, now)
 
     def test_the_hook_leaves_alone_what_it_should(self):
         self.break_it()

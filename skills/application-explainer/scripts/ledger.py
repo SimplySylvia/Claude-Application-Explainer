@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-from guide_files import blob, git, parts, read, repo_of, section_text, settings, write
+from guide_files import blob, git, load_source, parts, read, repo_of, section_text, settings, write
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine'))
 import statements  # noqa: E402
@@ -252,15 +252,12 @@ def all_statements(guide, cfg):
     """
     import diagram
     sys.path.insert(0, guide)
-    keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True
     try:
         diagram.REGISTRY.clear()
-        sys.modules.pop('diagrams', None)
         if os.path.exists(os.path.join(guide, 'diagrams.py')):
-            __import__('diagrams')
+            load_source('diagrams', os.path.join(guide, 'diagrams.py'))
     finally:
         sys.path.remove(guide)
-        sys.dont_write_bytecode = keep
     out = []
     for part in parts(cfg):
         for sid, _title in part['sections']:
