@@ -323,7 +323,7 @@ def main():
     ap.add_argument('step', nargs='?', choices=['outline', 'writing', 'working', 'finished', 'checked', 'adopt', 'fixed', 'dropped', 'receipt'])
     ap.add_argument('words', nargs='*')
     ap.add_argument('--by-writer', action='store_true')
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()       # Python 3.9 can't take the section ids after --by-writer otherwise
     needs = dict(working=2, finished=2, fixed=1, dropped=2)
     if a.step in needs and len(a.words) != needs[a.step] or a.step == 'checked' and not a.words:
         ap.error(f'{a.step} takes ' + (f'{needs[a.step]} quoted text(s)' if a.step in needs else 'section ids'))
