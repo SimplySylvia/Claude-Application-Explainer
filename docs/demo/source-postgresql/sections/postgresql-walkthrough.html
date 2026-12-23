@@ -2,6 +2,7 @@
 <section id="postgresql-walkthrough">
   <h2>Guided walkthrough</h2>
   <p class="sub">Follow one write, placing an order with <code>POST /api/orders</code>, from the handler to PostgreSQL and back. The <a href="../shopfront-guide/shopfront-guide.html#express-walkthrough">Express walkthrough</a> covers the same request up to the handler; this one picks up there. Sources: <code>server/routes/orders.js</code>, <code>server/db.js</code>.</p>
+  <div class="diagram" data-diagram="postgresql-flow"></div>
 
   <h3>1 · The handler calls db.query</h3>
   <p><code>createOrder</code> passes two things: SQL with a <code>$1</code> placeholder, and an array of values. The cart is turned into a JSON string first. Concept: <a href="#postgresql-concepts">parameterized queries</a>.</p>
@@ -10,7 +11,7 @@ res.status(201).json({ id: rows[0].id });</code></pre>
 
   <h3 style="margin-top:24px">2 · The pool</h3>
   <p><code>db</code> is the shared pool from <code>server/db.js</code>. <code>pool.query</code> borrows a connection, runs one statement on it, and gives the connection back. Concept: <a href="#postgresql-concepts">pool</a>.</p>
-  <pre class="code" data-lang="js" data-title="server/db.js"><code>const { Pool } = require('pg');
+  <pre class="code" data-lang="js" data-title="server/db.js:1-2"><code>const { Pool } = require('pg');
 module.exports = new Pool({ connectionString: process.env.DATABASE_URL });</code></pre>
 
   <h3 style="margin-top:24px">3 · A connection sends the query</h3>

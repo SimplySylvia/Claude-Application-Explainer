@@ -3,8 +3,8 @@
 TITLE = 'PostgreSQL in Shopfront — Topic Guide'   # browser tab and header tooltip
 SHORT_TITLE = 'PostgreSQL in Shopfront'           # shown in the header
 OUTPUT_NAME = 'shopfront-postgresql-guide'        # writes shopfront-postgresql-guide.html
-BRAND_COLOR = '#49786d'                           # logo tile, part badges; its marker color on the demo hub
-LOGO_SVG = ('<svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>')  # white glyph on the brand tile
+BRAND_COLOR = '#f78c6c'                           # logo tile, part badges; its marker color on the demo hub
+LOGO_SVG = None                                   # the app's own logo, as a white glyph on the brand tile; None shows the plugin's
 
 GUIDE_KIND = 'topic'
 # The demo hub (docs/demo/source-hub) links this guide and the main Shopfront guide.

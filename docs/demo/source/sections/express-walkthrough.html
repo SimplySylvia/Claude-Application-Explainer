@@ -2,6 +2,7 @@
 <section id="express-walkthrough">
   <h2>Guided walkthrough</h2>
   <p class="sub">Follow one request, <code>POST /api/orders</code>, from the caller to the database and back. It touches every Express idea Shopfront uses. Sources: <code>server/index.js</code>, <code>server/routes/orders.js</code>, <code>server/db.js</code>.</p>
+  <div class="diagram" data-diagram="express-steps"></div>
 
   <h3>1 · A client sends the request</h3>
   <p>Nothing in Shopfront's client calls the API yet, so the caller today is a test or a tool like curl. A browser client would send the same request with <a href="#express-concepts">fetch</a>:</p>
@@ -25,7 +26,7 @@ router.get('/:id', async (req, res) =&gt; res.json((await db.query('select * fro
 
   <h3 style="margin-top:24px">4 · The handler validates and responds</h3>
   <p><code>createOrder</code> rejects an empty or missing cart with 400, before touching the database. Otherwise it inserts the order and responds <code>201</code> with the new id. Concept: <a href="#express-concepts">request and response</a>.</p>
-  <pre class="code" data-lang="js" data-title="server/routes/orders.js:4-8"><code>async function createOrder(req, res) {
+  <pre class="code" data-lang="js" data-title="server/routes/orders.js:4-8" data-mark="5"><code>async function createOrder(req, res) {
   if (!Array.isArray(req.body.items) || !req.body.items.length) return res.status(400).json({ error: 'empty cart' });
   const { rows } = await db.query('insert into orders(items) values ($1) returning id', [JSON.stringify(req.body.items)]);
   res.status(201).json({ id: rows[0].id });
@@ -33,7 +34,7 @@ router.get('/:id', async (req, res) =&gt; res.json((await db.query('select * fro
 
   <h3 style="margin-top:24px">5 · The database</h3>
   <p><code>db.query</code> runs on a shared <code>pg</code> pool. Values go in as <code>$1</code> parameters, never pasted into the SQL string. Where the flow stops today: the repo has no schema or migrations for the <code>orders</code> table, and the handler has no <code>try/catch</code>, so a database error crashes the server process instead of returning a 500 (see <a href="#express-conventions">Patterns &amp; gotchas</a>). The <a href="../shopfront-postgresql-guide/shopfront-postgresql-guide.html#postgresql-walkthrough">PostgreSQL walkthrough</a> picks up from here.</p>
-  <pre class="code" data-lang="js" data-title="server/db.js"><code>const { Pool } = require('pg');
+  <pre class="code" data-lang="js" data-title="server/db.js:1-2"><code>const { Pool } = require('pg');
 module.exports = new Pool({ connectionString: process.env.DATABASE_URL });</code></pre>
 
   <h3 style="margin-top:24px">Try it yourself</h3>

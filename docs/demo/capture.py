@@ -3,20 +3,25 @@
 
     python3 capture.py docs/demo out_dir/
 
-Main guide: guide-engineering.png (light theme), guide-glossary.png and guide-search.png (dark theme), and three shots
-of the Express deep dive on its Topics page: guide-topic.png, guide-topic-code.png and guide-topic-link.png. Hub:
-hub.png (with "Continue reading"), hub-search.png (dark) and hub-table.png (a topic guide's sections previewed), plus
-guide-menu.png, the PostgreSQL topic guide with its Guides menu open. All at 1800px wide.
+Main guide: guide-engineering.png (light theme), guide-glossary.png and guide-search.png, and four shots of the Express
+deep dive on its Topics page: guide-topic.png, guide-walkthrough.png, guide-topic-code.png and guide-topic-link.png. Hub:
+hub.png (with "Continue reading"), hub-search.png and hub-table.png (a topic guide's sections previewed), plus
+guide-menu.png, the PostgreSQL topic guide with its Guides menu open. All at 1800px wide, dark unless noted.
 Each shot is a copy of a page, written beside it in a temporary copy of the demo so relative links and the hub's
 nav.js still load, with a small script that sets up the view on load. Headless Chrome renders blank once a page has
 scrolled, so guide shots switch pages by clicking the header tab instead of using a URL hash, and FOCUS brings a
 section to the top by hiding what comes before it instead of scrolling.
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
                                 'skills', 'application-explainer', 'scripts'))
-from qa_check import chrome  # noqa: E402
+from qa_check import FLAGS, chrome  # noqa: E402
 
 MAIN = 'shopfront-guide/shopfront-guide.html'
 TOPIC = 'shopfront-postgresql-guide/shopfront-postgresql-guide.html'
@@ -42,22 +47,25 @@ SHOTS = {  # file name: (page, header tab to open or None, setup script)
     'guide-glossary': (MAIN, 'product', DARK + "document.querySelector('main .page:not([hidden]) a.gl-term')"
                                                ".dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));"),
     'guide-search': (MAIN, 'product', DARK + SEARCH.format(sel='.doc-search input', q='order')),
-    'guide-topic': (MAIN, 'topics', LIGHT),
+    'guide-topic': (MAIN, 'topics', DARK),
+    'guide-walkthrough': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-walkthrough');"
+                          "for (var i = 0; i < 2; i++) document.querySelector('#express-walkthrough [data-go=\"1\"]').click();"),
     'guide-topic-code': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-concepts--concepts-in-code');"),
-    'guide-topic-link': (MAIN, 'engineering', LIGHT + FOCUS + "focusOn('stack');"
+    'guide-topic-link': (MAIN, 'engineering', DARK + FOCUS + "focusOn('stack');"
                          "document.querySelectorAll('#stack tr.group').forEach(function (r) {"
                          " if (/Backend/.test(r.textContent) && r.classList.contains('collapsed')) r.click(); });"),
-    'guide-menu': (TOPIC, 'in-app', LIGHT + "document.querySelector('.gnav-btn').click();"),
-    'hub': (HUB, None, LIGHT),
-    'hub-search': (HUB, None, DARK + SEARCH.format(sel='#q', q='walkthrough')),
-    'hub-table': (HUB, None, LIGHT + "document.querySelector('.hero').style.display = 'none';"
+    'guide-menu': (TOPIC, 'in-app', DARK + "document.querySelector('.gnav-btn').click();"),
+    'hub': (HUB, None, DARK),
+    'hub-search': (HUB, None, DARK + SEARCH.format(sel='#q', q='pool')),
+    'hub-table': (HUB, None, DARK + "document.querySelector('.hero').style.display = 'none';"
                   "document.getElementById('continue').style.display = 'none';"
-                  "document.querySelector('[aria-labelledby=h-start]').style.display = 'none';"
-                  "document.querySelector('#guides .expand').click();"),
+                  "document.querySelector('.guide').style.display = 'none';"
+                  "document.querySelector('#guides .preview-btn').click();"),
 }
 
 
 def main():
+    """Take every screenshot."""
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     demo, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -74,7 +82,7 @@ def main():
             path = os.path.join(os.path.dirname(src), f'_shot-{name}.html')
             open(path, 'w', encoding='utf-8').write(doc.replace('</body>', script + '</body>'))
             png = os.path.join(out, f'{name}.png')
-            subprocess.run([chrome(), '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1.25',
+            subprocess.run([chrome(), *FLAGS, '--hide-scrollbars', '--force-device-scale-factor=1.25',
                             '--virtual-time-budget=4000', '--window-size=1440,900', f'--screenshot={png}', f'file://{path}'],
                            check=True, capture_output=True)
             print('wrote', png)
