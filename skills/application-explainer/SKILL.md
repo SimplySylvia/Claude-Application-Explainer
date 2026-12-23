@@ -82,9 +82,13 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
    ```bash
    python3 GUIDE/build/build.py
    ```
+   Every paragraph, bullet, table row and diagram box says which lines it rests on (`references/authoring.md`, "Sources"). Before each build:
+   ```bash
+   python3 SKILL_DIR/scripts/ledger.py GUIDE --list
+   ```
    Run `progress.py GUIDE` when a section is finished, and `progress.py GUIDE working <role> <what>` and `finished <role> <what>` around each agent.
    Commonly wrong: how data reaches the warehouse, deploy order, auth-proxy details, counts (say "about" and say how you counted), redirect-only routes, and pages hidden behind a feature flag or role (read the gate in code).
-   **Done when:** no section contains `TODO`, every section cites repo paths (the build warns when one doesn't), and the build prints `OK` with 0 warnings.
+   **Done when:** no section contains `TODO`, `ledger.py GUIDE --list` names no statement without a source, and the build prints `OK` with 0 warnings.
 4. **Check.** Run one `structure-reviewer` and a `section-verifier` per section or small group (§3–4), in parallel.
    **Done when:** you've checked every P1 finding against the cited code yourself and either fixed it or logged why you rejected it in `PROGRESS.md`, you've spot-checked at least 3 P2 findings (all of them if there are fewer), the rebuild has 0 warnings, and `progress.py` counts every section as checked. Record each one with `progress.py GUIDE checked <section>` once its fixes are in: a later edit takes the check away, so a changed section is read again. Record what checking corrected with `fixed`, and a statement you took out because the code doesn't show it with `dropped`. If you had to check your own writing because no agent could run, add `--by-writer`, and the receipt says so.
 5. **Screenshots,** only if the scope said yes: `references/screenshots.md`. If its data might be real, stop and ask, whatever the scope said.
@@ -96,7 +100,7 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
    python3 SKILL_DIR/scripts/qa_check.py GUIDE/<name>-guide.html
    ```
    **Done when:** each prints `PASS` with `todos 0`.
-8. **Receipt.** Ask the script whether it's finished. It refuses, and says why, until every section is checked, every quote matches the repo word for word, and the page test passed on the page as it is now:
+8. **Receipt.** Ask the script whether it's finished. It refuses, and says why, until every section is checked, every statement has a source, every quote matches the repo word for word, and the page test passed on the page as it is now:
    ```bash
    python3 SKILL_DIR/scripts/progress.py GUIDE receipt
    ```
@@ -111,9 +115,12 @@ When the code has moved on since a guide was built, update only what changed:
    ```bash
    python3 SKILL_DIR/scripts/changed_since.py GUIDE
    ```
-   It diffs the repo from `SOURCE_COMMIT` in `guide_config.py` and lists the **affected** sections (they cite a changed file or folder) and changed files that **no section cites**. If the guide has technology deep dives (`TOPICS`), it also flags their docs as `DOCS STALE` after 90 days: refresh those with the topic-explainer skill's Updating steps.
+   ```bash
+   python3 SKILL_DIR/scripts/check_statements.py GUIDE
+   ```
+   The second lists the statements whose lines changed, and is the one to go by. It needs `statements.json`; a guide without one gets it from `ledger.py GUIDE`, run before you change anything. The first diffs the repo from `SOURCE_COMMIT` in `guide_config.py` and lists the **affected** sections (they cite a changed file or folder) and changed files that **no section cites**. If the guide has technology deep dives (`TOPICS`), it also flags their docs as `DOCS STALE` after 90 days: refresh those with the topic-explainer skill's Updating steps.
 2. Tell the user what changed and which sections you plan to re-check. Don't rebuild sections nobody asked about.
-3. Run a `section-verifier` on each affected section, and a `repo-researcher` on any area with significant uncited changes (a new service, routes, jobs, or infra). Apply findings and record the checks as in phase 4.
+3. Read each statement marked `◆ To read again` against its lines, and fix its wording or its source. Give a `↻ Moved` one its new lines. Run a `section-verifier` on the sections you changed, and a `repo-researcher` on any area with significant uncited changes (a new service, routes, jobs, or infra). Apply findings and record the checks as in phase 4.
 4. To pick up the newest look and fixes, run `python3 SKILL_DIR/scripts/update_engine.py GUIDE` (and the hub's folder, if it has one). It keeps the guide's own `tokens.css` and icons.
 5. Rebuild, run QA on both outputs, then run `progress.py GUIDE receipt`, record the new commit and commit the guide:
    ```bash
@@ -129,10 +136,10 @@ When a repo has more than one guide, a hub links them: one page that features th
 
 | Path | What |
 |---|---|
-| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `icons.py` (+ `icons/`), `styles/`, `scripts/`, `fonts/`. Its `README.md` names every file |
+| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `statements.py`, `sources.py`, `icons.py` (+ `icons/`), `styles/`, `scripts/`, `fonts/`. Its `README.md` names every file |
 | `hub/` | Guide hub engine, copied into each hub as `build/`: `build.py`, `hub.css`, `hub.js`, `nav.src.js` (the Guides menu and reading position, written out as `nav.js`), and the `hub_config.py` template |
 | `starter/` | New-guide template: `guide_config.py`, `diagrams.py`, `shots.py`, `outline.json`, `PROGRESS.md`, skeleton `sections/` |
-| `scripts/` | `scan_repo.py` a first look at a repo · `progress.py` where a guide stands, and its receipt · `quotes.py` quoted code against the repo · `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `update_engine.py` newest engine for a guide or hub · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
+| `scripts/` | `scan_repo.py` a first look at a repo · `progress.py` where a guide stands, and its receipt · `quotes.py` quoted code against the repo · `ledger.py` what each statement rests on · `check_statements.py` which of them a change may have broken · `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `update_engine.py` newest engine for a guide or hub · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
 | `references/` | `workflow.md` phase details · `moments.md` what to say at each point · `sections.md` catalog · `authoring.md` HTML/diagram/styling · `agent-prompts.md` · `screenshots.md` · `sharing.md` · `hub.md` guide hubs · `lessons.md` tooling gotchas |
 | `apps-script/Code.gs` | Optional: serve the guide from Google Drive to signed-in company accounts |
 | `PROMPT.md` | Kickoff prompt for agents that don't load skills |

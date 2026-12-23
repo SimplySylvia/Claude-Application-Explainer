@@ -1,6 +1,6 @@
 # Authoring: sections, diagrams, styling
 
-Contents: [Section files](#section-files) · [Building blocks](#building-blocks) · [Diagrams](#diagrams-diagramspy) · [Styling and branding](#styling-and-branding) · [Collapse defaults](#collapse-defaults-guide_configpy) · [Glossary naming](#glossary-naming-auto-linking) · [Writing style](#writing-style)
+Contents: [Section files](#section-files) · [Sources](#sources) · [Building blocks](#building-blocks) · [Diagrams](#diagrams-diagramspy) · [Styling and branding](#styling-and-branding) · [Collapse defaults](#collapse-defaults-guide_configpy) · [Glossary naming](#glossary-naming-auto-linking) · [Writing style](#writing-style)
 
 ## Section files
 
@@ -25,6 +25,27 @@ Write one file per section: `sections/<id>.html`. The build depends on this skel
 - **Escaping:** write `&` as `&amp;`, `<` as `&lt;`, and `>` as `&gt;` in text.
 - **Cross-links:** link to other sections with `<a href="#<id>">Title</a>`. Any element id works, and the page switches automatically. Link a whole deep dive with `#topic-<slug>`.
 - **Topic groups:** a part's items in `PARTS` can include groups shaped like a part, `('express', 'Express', 'One-line blurb.', [(id, label), …])`. Each renders as a "Topic · Express" banner before its sections and a labeled group in the sidebar. The topic explainer puts deep dives on a Topics part this way.
+
+## Sources
+
+A **statement** is one paragraph, bullet, table row, quoted code block or diagram box. Each says what it rests on, on its own tag. Readers can open those lines beside the text, and a script uses them to notice when the code changes.
+
+| Attribute | For | Example |
+|---|---|---|
+| `data-src` | Lines, a whole file, or a folder ending in `/`. Separate files with `;` | `<li data-src="server/routes/orders.js:4-8,10; server/index.js:9">` |
+| `data-absent` | "Nothing does this": the search that finds nothing, as a `git grep -E` pattern and where | `<li data-absent="try \{\|\.catch\( in server/">` |
+| `data-said` | What a person told you and the code can't show: who and when | `<p data-said="Dana, 14 Dec 2026">` |
+| `data-src="none"` | A sentence that says nothing about the app, such as "Links checked 13 October" or how a technology works in general | `<p data-src="none">` |
+
+- **Name the fewest lines that would have to change for the statement to become false.** A whole file is flagged by every edit to it, so use one only when the statement is about the whole file.
+- **"No", "nothing", "never", "every" and "only" need a `data-absent`** as well as the lines: the lines can stay the same while something is added elsewhere. Search for what would make it false.
+- A quote needs nothing: its `data-title` has the lines. A diagram box takes `src='…'` on `node()`.
+- Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source.
+- `|` in a pattern is fine in HTML. Write `"` as `&quot;`. Two searches are separated by `; `.
+
+After each section, run `python3 SKILL_DIR/scripts/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Then build: the page takes its sources from that file.
+
+A statement that rests on nothing you can name is one to leave out.
 
 ## Building blocks
 

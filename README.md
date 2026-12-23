@@ -70,6 +70,7 @@ and say "carry on with the guide" later.
 | A guide to the whole app | "Explain this codebase: architecture, tech stack, and how we deploy" |
 | One technology, and how this app uses it | `/topic-explainer GraphQL`, or "build a topic explainer for React Router" |
 | That topic inside the guide you already have | The same. Claude asks whether you want a separate guide or a deep dive in the existing one |
+| An answer from the guide, checked against the code | "What happens when someone orders with an empty cart?" |
 | A guide brought up to date with the code | "Update the guide" |
 | One front page for several guides | "Link these guides with a hub" |
 
@@ -117,6 +118,12 @@ code. It's researched for the version your repo pins, and links to the official 
   <img src="docs/images/guide-walkthrough.png" alt="A guided walkthrough in the Express deep dive: numbered steps with Previous and Next, and the current step lit in the diagram." width="880">
 </p>
 
+Point at any statement to see the lines of code it rests on:
+
+<p align="center">
+  <img src="docs/images/guide-sources.png" alt="A gotcha in the guide, selected. Beside it, the source panel shows three code excerpts and says that a search for catch in server/ found none." width="880">
+</p>
+
 ### A hub for all of them
 
 One page that features the main guide, lists the topic guides, and searches the text of all of them.
@@ -151,6 +158,7 @@ workflows as diagrams and what each agent does.
 ## Guardrails
 
 - **Your app's repo is read-only.** Claude reports stale docs, bugs, and odd config to you instead of fixing them.
+- **Every statement names its source,** and you can open those lines in the guide. A script checks them, not a model.
 - **No secrets or personal data** in the guide. A suspected secret is reported by file and line only.
 - **Claude asks before** it writes anything (until you've agreed the scope), changes accounts, flags, or roles, goes
   through OAuth consent, deploys or publishes, or captures a screen that might show real personal data.

@@ -40,7 +40,9 @@ Write sections/{ID}.html for the guide at {GUIDE}. Read {SKILL_DIR}/references/a
 Use these findings: {FINDINGS or path to them}. Re-verify anything you state against {REPO}.
 {GROUND RULES}
 Aim for something a new engineer can scan in ~2 minutes: tables and short bullets, paths in a Where/Code column.
-When done, run: python3 {GUIDE}/build/build.py and fix any warnings that mention your section.
+Give every statement its source ("Sources" in authoring.md): the fewest lines that would make it false, and a search for
+anything you say isn't there.
+When done, run: python3 {SKILL_DIR}/scripts/ledger.py {GUIDE} --list, then python3 {GUIDE}/build/build.py, and fix what mentions your section.
 ```
 
 ## 3. Structure review (`structure-reviewer`)

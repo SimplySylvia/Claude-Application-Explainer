@@ -28,6 +28,8 @@ export type Status = {
   unanswered: { question: string; where: string }[]
   look: { what: string; where: string }[]
   receipt: [string, string][]
+  /** The statements that the last question was answered from. */
+  answer: { mark: string; section: string; text: string; rests: string[] }[]
 }
 
 /** The panel's three tabs. */

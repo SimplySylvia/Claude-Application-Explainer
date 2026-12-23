@@ -87,6 +87,23 @@ You see the same thing in three places:
 The band and the panel need a Claude Code that loads plugin panels: the terminal, or the Code tab of the desktop app.
 They only read the status file that the scripts write.
 
+## What a statement rests on
+
+Each paragraph, bullet, table row, quote and diagram box is a **statement**. In the section file it names its source:
+lines of code, a search that finds nothing, a page on the web, or a person. `ledger.py` writes them all to
+`statements.json`, with a fingerprint of each set of lines, and the build puts the lines into the page.
+
+Later, `check_statements.py` compares those fingerprints with the repo as it is now:
+
+| Mark | What it means |
+|---|---|
+| ✓ True | The lines are the same |
+| ↻ Moved | The same lines are somewhere else in the file, or the file was renamed |
+| ◆ To read again | The lines changed, or a search that found nothing finds something. It may still be true |
+
+No model is involved, so the same commit always gives the same answer. The `ask-the-guide` skill uses this check before it
+answers a question from the guide.
+
 ## Topic guides
 
 The topic-explainer skill runs a shorter checklist for one technology. Claude starts it only when you ask for a

@@ -55,6 +55,11 @@ test('every tab says something at every stage', () => {
   expect(lines(status({ parts: [], fixed: [] }), 'Checks')[0]!.text).toBe('Nothing to report yet. What checking finds shows here.')
 })
 
+test('the statements an answer came from are listed with their mark and lines', () => {
+  const s = status({ stage: 'ready', answer: [{ mark: '✓ True', section: 'features', text: 'An empty cart gets a 400.', rests: ['server/orders.js:5'] }] })
+  expect(lines(s, 'Now').map(l => l.text)).toEqual(['Answered from', '✓ True · An empty cart gets a 400.', '  features · server/orders.js:5'])
+})
+
 test('a path becomes a link on every system', () => {
   expect(fileHref('/guides/shop guide.html')).toBe('file:///guides/shop%20guide.html')
   expect(fileHref('C:\\guides\\a.html')).toBe('file:///C:/guides/a.html')
