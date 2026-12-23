@@ -7,11 +7,11 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { TABS, band, counts, fileHref, lines, parseStatus, sectionsOf, statusPath } from './model'
 
-const PANE = 'application-explainer'
+const PANE = 'engram'
 const COMMAND = 'guide-progress'
 // Change a tag when its value's fields change: it declines what an earlier version stored.
-const status = atom({ plugin: 'application-explainer', key: 'status' } as const, null, { shape: 'status-1' })
-const tab = atom({ plugin: 'application-explainer', key: 'tab' } as const, 'Now', { shape: 'tab-1' })
+const status = atom({ plugin: 'engram', key: 'status' } as const, null, { shape: 'status-2' })
+const tab = atom({ plugin: 'engram', key: 'tab' } as const, 'Now', { shape: 'tab-1' })
 
 /**
  * Read the status file and redraw.
@@ -77,7 +77,7 @@ export const register: Register = on => {
     const hasPage = s.page !== '' && (s.stage === 'ready' || counts(sectionsOf(s)).written > 0)
     return (
       <Box flexDirection="row" columnGap={1}>
-        <Text bold color={s.stage === 'ready' ? 'success' : 'claude'}>{b.word}</Text>
+        <Text bold color={b.tone}>{b.word}</Text>
         {e.props.bodyColumns >= 80 ? <Text dimColor>{b.marks}</Text> : null}
         <Text>{b.line}</Text>
         {hasPage ? <Link href={fileHref(s.page)} label={b.button} /> : null}

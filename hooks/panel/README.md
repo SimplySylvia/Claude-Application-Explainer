@@ -1,6 +1,6 @@
 # hooks/panel
 
-The panel beside the chat (tabs Now, Pages and Checks) and the band above the prompt. Both show one status file. `progress.py` and `scan_repo.py` write it, and print where it is; the panel finds that line in the result of a Bash call. The terminal and the phone get the same words in the chat, from the same scripts.
+The panel beside the chat (tabs Now, Pages and Checks) and the band above the prompt. Both show one status file. `progress.py`, `scan_repo.py`, `keep_current.py` and `update.py` write it, and print where it is; the panel finds that line in the result of a Bash call. The terminal and the phone get the same words in the chat, from the same scripts.
 
 | File | What it does |
 |---|---|

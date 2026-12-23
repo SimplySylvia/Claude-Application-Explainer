@@ -1,0 +1,76 @@
+---
+name: update-guide
+description: Brings a guide that application-explainer or topic-explainer built up to date with the code. Reads again the statements that commits left behind, drafts new wording, and shows it before and after with the code behind it. Use when someone says "update the guide", "is the guide still right?" or "show me the update", after the background check says statements have to be read again, or when they answer an update that was shown. Not for making a new guide, adding a topic, or answering a question from one.
+---
+
+# Update a guide
+
+A script finds the statements that a commit may have broken and fixes the line numbers that only moved. You read the rest again. The user decides what the guide says.
+
+`AE_DIR` is `${CLAUDE_PLUGIN_ROOT}/skills/application-explainer` (outside the plugin: the `application-explainer` folder next to this one). `GUIDE` is the guide's folder, usually next to the repo.
+
+**The rules**
+
+- The app's repo is read-only. You write in the guide's folder, and only through `update.py`, except where a step below says otherwise.
+- New wording goes in after the user has seen it before and after, and said yes. Line numbers don't need that: a script proves them.
+- "The code changed" doesn't mean "the statement is wrong". Most are still true. Read the lines before you decide.
+- Say what `update.py` counts. Don't count yourself.
+
+## Steps
+
+1. **Bring it up to the current commit.** Usually the background check has done this already, and it's quick when there's nothing to do:
+   ```bash
+   python3 AE_DIR/scripts/keep_current.py GUIDE
+   ```
+   If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
+2. **List what is behind,** with the code then and now:
+   ```bash
+   python3 AE_DIR/scripts/update.py GUIDE
+   ```
+3. **Read each statement against the code now.** With more than about ten, share them out between `section-verifier` agents. For each one:
+   - **Still true:** `update.py GUIDE true <id> …`. The script moves its source to the lines that took the old ones' place. If those aren't the right ones, give them with `--src "path:lines"`, one id at a time. If a search it relied on finds something now, but the statement holds, give a better search with `--absent`.
+   - **Not true any more:** run `update.py GUIDE wrong <id> …` straight away, so the page says so while you write. Then draft it.
+   - **Still true, but it now leaves out something a reader needs:** draft it. That's a rewording like any other.
+4. **Draft** the fewest words that make it true again, in the guide's voice (`AE_DIR/references/authoring.md`). Write the whole element, with its own source, and hand it over:
+   ```bash
+   python3 AE_DIR/scripts/update.py GUIDE draft <id> - <<'HTML'
+   <li data-src="server/routes/orders.js:6-11"><b>If the insert fails, the caller gets a 500.</b> …</li>
+   HTML
+   ```
+   It refuses a source that isn't there. Code quotes are drafted by the script. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
+5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
+   Ask it one more thing: does anything else in these sections contradict the new wording?
+6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. Then ask:
+
+   **Put these in the guide?**
+   1. **Yes, all of them (Recommended).** The guide will match `<commit>`
+   2. **Change the wording.** Tell me what to say instead
+   3. **Yes, and stop asking for ones like this.** Rewordings go in by themselves after a second agent agrees. You see them in the guide's history and can undo any of them
+
+   The third is never first and never recommended. Offer it only from the second update on.
+7. **On a yes,** `update.py GUIDE apply`, or with the ids they said yes to. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
+8. **Test the page:** `python3 AE_DIR/scripts/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/progress.py GUIDE receipt`. Commit the guide if anything is left.
+9. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
+
+## What the check can't see
+
+- **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
+- **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
+- **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
+
+## Undoing an update
+
+Every update is one commit in the guide's own git history. `git -C GUIDE log --oneline`, then `git -C GUIDE revert <commit>`, then build. The next check marks whatever that brought back.
+
+## Turning the check off
+
+It runs in the background after a commit, and when a session starts, for guides that were finished on this computer and sit next to the repo. `git -C GUIDE config engram.check false` turns it off for one guide, and `true` turns it on. It never blocks a commit or a reply, and never writes in the app's repo.
+
+## An older guide
+
+A guide from before 1.9 has no `statements.json`. If `PROGRESS.md` says it was never finished, finish it with the application-explainer skill instead. Otherwise do this once, before you change a word, while `SOURCE_COMMIT` is still the commit it was written from:
+
+1. `progress.py GUIDE adopt`, unless it has a `progress.json`. Its sections then count as they are.
+2. `update_engine.py GUIDE`, so the page can show sources and marks. It keeps the guide's own `tokens.css` and icons.
+3. `ledger.py GUIDE --list`. Paths the guide cites become sources. It lists the statements without one, which the check can't watch. You can give them sources later, a section at a time (`authoring.md`, "Sources").
+4. `python3 GUIDE/build/build.py`, then `qa_check.py` and `progress.py GUIDE receipt`, as in step 8. The receipt turns the check on. Commit the guide, then start at step 1.
