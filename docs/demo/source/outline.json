@@ -1,0 +1,22 @@
+{
+ "questions": {
+  "product": ["What is it?", "Who uses it?", "What can they do?"],
+  "engineering": ["How do the pieces fit?", "What is each tool for?"],
+  "operations": ["Where does it run?", "How does a change get there?"],
+  "process": ["How do I run it?", "How do I test it?"],
+  "topics": ["What is Express, and how does an order go through it?"],
+  "reference": ["What was that command?", "What does this word mean?"]
+ },
+ "left_out": [
+  {"what": "Data model", "why": "There's no schema or migration in the repo"},
+  {"what": "Analytics", "why": "No events are sent"},
+  {"what": "Screenshots", "why": "None were asked for"}
+ ],
+ "unanswered": [
+  {"question": "Who runs the SSO proxy in front of the staff pages?", "where": "server/auth.js trusts its header"},
+  {"question": "Where is the orders table created?", "where": "used in server/routes/orders.js"}
+ ],
+ "look": [
+  {"what": "requireStaff lets anyone in who sends an x-staff-role header, unless the proxy strips it", "where": "server/auth.js:2"}
+ ]
+}

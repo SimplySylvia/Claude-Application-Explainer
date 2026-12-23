@@ -9,10 +9,10 @@ read it first and continue from the first unticked phase.
 - [ ] 1 Guide scaffolded
 - [ ] 2 Usage mapped in the repo, pinned version found, docs researched; outline approved by the user
 - [ ] 3 Sections and diagram written; build has 0 warnings
-- [ ] 4 Repo claims and web claims verified
+- [ ] 4 Repo claims and web claims verified; every section checked
 - [ ] 5 Glossary scouted, drafted, merged, aliases checked
 - [ ] 6 qa_check.py PASS, 0 TODOs
-- [ ] 7 Shared internally; method recorded in the guide README
+- [ ] 7 Receipt shown; sharing offered
 
 ## Scope (phase 0)
 

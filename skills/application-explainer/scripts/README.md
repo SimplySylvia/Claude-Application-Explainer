@@ -4,11 +4,15 @@ Commands that the skills run. Each says how to use it at the top of its file.
 
 | File | What it does |
 |---|---|
+| `scan_repo.py` | Takes a first look at a repo, for the scope card |
 | `new_guide.py` | Creates a guide, or adds a topic to one |
 | `new_hub.py` | Creates a hub, or connects a guide to one |
 | `update_engine.py` | Brings a guide's or hub's `build/` up to this version |
-| `qa_check.py` | Opens a built guide in headless Chrome and checks it |
+| `progress.py` | Says where a guide stands, records what was checked, and prints the receipt |
+| `quotes.py` | Checks that quoted code matches the repo word for word |
+| `qa_check.py` | Opens a built guide in headless Chrome and checks it: links, themes, phone width, print, no scripts |
 | `changed_since.py` | Lists the sections that a change to the repo affects |
 | `extract_text.py` | Writes a guide's text and possible glossary terms |
 | `merge_glossary.py` | Merges drafted glossary rows into the glossary |
 | `fetch_icons.py` | Adds a Lucide icon to a guide |
+| `guide_files.py` | Shared by the scripts above: reads a guide's settings, parts and sections |

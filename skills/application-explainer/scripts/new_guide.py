@@ -15,6 +15,7 @@ topic slug and glossary rows merged into the guide's own glossary. The target ap
 import argparse
 import ast
 import datetime
+import json
 import os
 import re
 import shutil
@@ -23,7 +24,7 @@ import sys
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOPIC_STARTER = os.path.join(os.path.dirname(SKILL), 'topic-explainer', 'starter')
-TEXT_FILES = ('.py', '.html', '.md')
+TEXT_FILES = ('.py', '.html', '.md', '.json')
 
 
 def git(repo, *args):
@@ -100,7 +101,8 @@ def fill_tree(dest, values):
             if f.endswith(TEXT_FILES):
                 p = os.path.join(root, f)
                 s = open(p, encoding='utf-8').read()
-                open(p, 'w', encoding='utf-8').write(fill(s, values))
+                inside = {k: json.dumps(v)[1:-1] for k, v in values.items()} if f.endswith('.json') else values
+                open(p, 'w', encoding='utf-8').write(fill(s, inside))
 
 
 def config_value(src, key):
@@ -223,6 +225,8 @@ def new_guide(a):
                   'topic-explainer skill.\n\n'
                   f'```bash\npython3 build/build.py   # writes {name}.html\n```\n\n'
                   '- `PROGRESS.md`: phase checklist, scope, decisions, and open questions (read it first when resuming)\n'
+                  '- `outline.json`: the questions each part answers, what was left out and why, and what the code could not say\n'
+                  '- `progress.json`: which sections were checked, written by the skill\'s scripts/progress.py\n'
                   '- `guide_config.py`: title, parts/pages, source repo and commit, and when the docs were last checked\n'
                   '- `sections/<id>.html`: one file per section\n'
                   '- `diagrams.py`: SVG diagrams (`@diagram(name)`), placed with `<div class="diagram" data-diagram="name"></div>`\n'
@@ -232,6 +236,8 @@ def new_guide(a):
                   f'Internal guide to the `{values["__REPO_NAME__"]}` repository, built with the application-explainer skill.\n\n'
                   f'```bash\npython3 build/build.py   # writes {name}.html (and -no-screenshots.html when screenshots exist)\n```\n\n'
                   '- `PROGRESS.md`: phase checklist, scope, decisions, and open questions (read it first when resuming)\n'
+                  '- `outline.json`: the questions each part answers, what was left out and why, and what the code could not say\n'
+                  '- `progress.json`: which sections were checked, written by the skill\'s scripts/progress.py\n'
                   '- `guide_config.py`: title, brand, parts/pages, collapse defaults, source repo and commit\n'
                   '- `sections/<id>.html`: one file per section\n'
                   '- `diagrams.py`: SVG diagrams (`@diagram(name)`), placed with `<div class="diagram" data-diagram="name"></div>`\n'
@@ -325,6 +331,13 @@ def add_topic(a):
     existing = open(diagrams_path, encoding='utf-8').read() if os.path.exists(diagrams_path) else (
         'from diagram import Diagram, diagram, mid\n')
     open(diagrams_path, 'w', encoding='utf-8').write(existing.rstrip('\n') + f'\n\n\n# ---- {a.topic} deep dive\n{body}\n')
+
+    outline_path = os.path.join(guide, 'outline.json')
+    outline = json.loads(open(outline_path, encoding='utf-8').read()) if os.path.exists(outline_path) else {}
+    asked = outline.setdefault('questions', {}).setdefault('topics', [])
+    asked.append(f'What is {a.topic}, and how does {a.app} use it?')
+    with open(outline_path, 'w', encoding='utf-8') as fh:
+        fh.write(json.dumps(outline, indent=1, ensure_ascii=False) + '\n')
 
     progress = os.path.join(guide, 'PROGRESS.md')
     checklist = fill(open(os.path.join(TOPIC_STARTER, 'PROGRESS.md'), encoding='utf-8').read(), values)

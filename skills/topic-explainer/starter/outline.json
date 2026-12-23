@@ -1,0 +1,10 @@
+{
+ "questions": {
+  "concept": ["What is __TOPIC__?", "What do I need to know before I read the code?"],
+  "in-app": ["Where does __APP__ use it?", "What happens, step by step?", "How do I change it safely?"],
+  "reference": ["Which version is this?", "Where are the official docs?"]
+ },
+ "left_out": [],
+ "unanswered": [],
+ "look": []
+}
