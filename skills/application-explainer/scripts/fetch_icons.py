@@ -1,33 +1,47 @@
 #!/usr/bin/env python3
-"""Add MUI Rounded icons to a guide's engine.
+"""Add Lucide icons to a guide's engine.
 
-    python3 fetch_icons.py <guide>/build key=MuiName [key=MuiName ...]
-    e.g. python3 fetch_icons.py ~/acme-guide/build cart=ShoppingCart invoice=ReceiptLong
+    python3 fetch_icons.py <guide>/build key=lucide-name [key=lucide-name ...]
+    e.g. python3 fetch_icons.py ~/acme-guide/build cart=shopping-cart invoice=receipt-text
 
-Downloads <MuiName>Rounded.js from unpkg (@mui/icons-material@6.4.1) into build/icons/<MuiName>.js and
-registers key=MuiName in build/icons.py. Browse names at https://mui.com/material-ui/material-icons/.
+Downloads each <lucide-name>.svg from unpkg (lucide-static) into build/icons/ and registers the key in build/icons.py.
+Browse names at https://lucide.dev/icons/.
 """
-import os, re, sys, urllib.request
+import os
+import re
+import sys
+import urllib.request
+
+from update_engine import icon_files, register_icon
+
+URL = 'https://unpkg.com/lucide-static@1.96.0/icons/{}.svg'
+
 
 def main():
+    """Fetch and register every ``key=name`` on the command line."""
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     build = os.path.abspath(os.path.expanduser(sys.argv[1]))
-    reg = os.path.join(build, 'icons.py')
-    src = open(reg).read()
+    registry = os.path.join(build, 'icons.py')
+    with open(registry, encoding='utf-8') as f:
+        src = f.read()
     for pair in sys.argv[2:]:
         key, name = pair.split('=', 1)
-        url = f'https://unpkg.com/@mui/icons-material@6.4.1/{name}Rounded.js'
-        body = urllib.request.urlopen(url, timeout=30).read().decode()
-        if not re.search(r'd: "', body):
-            sys.exit(f'{url} has no path data')
-        open(os.path.join(build, 'icons', name + '.js'), 'w').write(body)
-        if re.search(rf'\b{key}=', src):
+        if not re.fullmatch(r'\w+', key) or not re.fullmatch(r'[a-z0-9-]+', name):
+            sys.exit(f'{pair}: use key=lucide-name, such as cart=shopping-cart')
+        body = urllib.request.urlopen(URL.format(name), timeout=30).read().decode()
+        if '<svg' not in body:
+            sys.exit(f'{URL.format(name)} is not an icon')
+        with open(os.path.join(build, 'icons', name + '.svg'), 'w', encoding='utf-8') as f:
+            f.write(body)
+        if key in icon_files(src):
             print(f'{key} already registered; file updated')
             continue
-        src = src.replace('\n)\nICONS = {}', f'\n    {key}={name!r},\n)\nICONS = {{}}', 1)
+        src = register_icon(src, key, name)
         print(f'added {key} -> {name}')
-    open(reg, 'w').write(src)
+    with open(registry, 'w', encoding='utf-8') as f:
+        f.write(src)
+
 
 if __name__ == '__main__':
     main()

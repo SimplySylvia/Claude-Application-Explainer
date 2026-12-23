@@ -8,9 +8,19 @@ diagram count, and runs a navigation test (page tabs, sidebar link, search resul
 A second pass at 1280x800 checks that diagrams too wide for a laptop window show their scroll hint.
 Exit code 1 if anything failed.
 """
-import html, json, os, re, subprocess, sys, tempfile
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
 
-CHROME_CANDIDATES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chromium-browser']
+CHROME_CANDIDATES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chromium-browser',
+                     '/opt/pw-browsers/chromium']
+# Chrome's sandbox doesn't work for root, which is who runs things in most containers.
+FLAGS = ['--headless=new', '--disable-gpu'] + (['--no-sandbox'] if getattr(os, 'geteuid', lambda: 1)() == 0 else [])
 
 PROBE = r'''<script>
 (function(){
@@ -40,7 +50,7 @@ then(function(){var a=document.querySelector('#sidebar a[data-target]');o.sideba
 then(function(){var t=document.getElementById(o.sidebarTarget);if(t&&t.closest('.page').hidden)fail('sidebar link landed on a hidden page')});
 then(function(){history.back()},400);
 then(function(){o.afterBack=visible()[0]});
-then(function(){var i=document.querySelector('.doc-search input');var w=(document.querySelector('section.sec .sec-title .toggle span')||{}).textContent||'the';i.focus();i.value=w.split(' ')[0];i.dispatchEvent(new Event('input'))});
+then(function(){var i=document.querySelector('.doc-search input');var w=(document.querySelector('section.sec .sec-title .toggle-label')||{}).textContent||'the';i.focus();i.value=w.split(' ')[0];i.dispatchEvent(new Event('input'))});
 then(function(){var h=document.querySelectorAll('.doc-search-hit');o.searchHits=h.length;if(!h.length)fail('search returned nothing');else h[h.length-1].click()});
 then(function(){var c=document.querySelector('mark.find-current');if(o.searchHits&&!c)fail('search pick did not highlight a match');document.querySelector('.doc-search input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))});
 then(function(){var a=document.querySelector('main a.gl-term');if(a){o.glossaryJump=a._gl&&a._gl.term;a.click()}});
@@ -70,11 +80,31 @@ setTimeout(step,1000);
 
 
 def probe(doc, src, script, size, budget):
-    """Run one probe script in headless Chrome against a copy of the guide and return its JSON result (or None)."""
+    """Run a script in a copy of the guide, in headless Chrome.
+
+    Parameters
+    ----------
+    doc : str
+        The guide's HTML.
+    src : str
+        Its path.
+    script : str
+        The script. It leaves its result as JSON in ``#QA_OUT``.
+    size : tuple of int
+        The window's width and height.
+    budget : int
+        Milliseconds of page time to allow.
+
+    Returns
+    -------
+    dict or None
+        The result. None if there was none.
+    """
     tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-')
-    tmp.write(doc.replace('</body>', script + '</body>')); tmp.close()
+    tmp.write(doc.replace('</body>', script + '</body>'))
+    tmp.close()
     try:
-        out = subprocess.run([chrome(), '--headless=new', '--disable-gpu', f'--virtual-time-budget={budget}',
+        out = subprocess.run([chrome(), *FLAGS, f'--virtual-time-budget={budget}',
                               f'--window-size={size[0]},{size[1]}', '--dump-dom', 'file://' + tmp.name],
                              capture_output=True, text=True, timeout=180).stdout
     finally:
@@ -84,13 +114,21 @@ def probe(doc, src, script, size, budget):
 
 
 def chrome():
+    """Find Chrome or Chromium, or stop.
+
+    Returns
+    -------
+    str
+        What to run.
+    """
     for c in CHROME_CANDIDATES:
-        if os.path.exists(c) or subprocess.run(['which', c], capture_output=True).returncode == 0:
+        if os.path.exists(c) or shutil.which(c):
             return c
     sys.exit('Google Chrome not found')
 
 
 def main():
+    """Check one guide and print what was found."""
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     src = os.path.abspath(sys.argv[1])
@@ -103,7 +141,7 @@ def main():
     narrow = probe(doc, src, NARROW_PROBE, NARROW, 8000) or {'overflowing': [], 'unhinted': ['(narrow probe produced no output)']}
     if '--screenshot' in sys.argv:
         shot = os.path.abspath(sys.argv[sys.argv.index('--screenshot') + 1])
-        subprocess.run([chrome(), '--headless=new', '--disable-gpu', '--virtual-time-budget=6000', '--window-size=1440,900',
+        subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=6000', '--window-size=1440,900',
                         f'--screenshot={shot}', 'file://' + src], capture_output=True, timeout=120)
         print('screenshot:', shot, '(headless Chrome renders blank if the page is scrolled; screenshots show the top of page 1)')
     for k in ('pages', 'sections', 'diagrams', 'images', 'badImages', 'glossaryTerms', 'glossaryLinks', 'searchHits', 'todos'):
