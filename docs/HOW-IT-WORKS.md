@@ -6,13 +6,14 @@ This page describes how Claude runs the application-explainer skill. For install
 ## Workflow
 
 Claude runs the skill as a checklist of nine phases. It does the writing itself and fans out to subagents for
-research, review, and glossary drafting. Hexagons are points where it stops and waits for your approval.
+research, checking, and glossary drafting. Hexagons are points where it stops and waits for you. There are two: the
+scope, which it proposes after reading the repo, and the outline. A third appears only if you ask for screenshots.
 
 ```mermaid
 flowchart TD
-    ask(["You ask for an explainer or onboarding guide"]) --> scope
+    ask(["You ask for an explainer or onboarding guide"]) --> look["scan_repo.py<br/>looks around the repo"] --> scope
 
-    scope{{"0 · Scope<br/>app, audience, guide location, screenshots?"}} --> scaffold
+    scope{{"0 · Scope, on one card<br/>who it's for, where it goes, screenshots or not"}} --> scaffold
     scaffold["1 · Scaffold<br/>new_guide.py creates the guide folder and its git repo"] --> discover
 
     subgraph discover ["2 · Discover"]
@@ -22,7 +23,7 @@ flowchart TD
         r3["repo-researcher<br/>infra and CI"]
         r1 ~~~ r2 ~~~ r3
     end
-    discover --> outline{{"Section outline approved"}}
+    discover --> outline{{"Outline approved,<br/>by the questions it answers"}}
 
     outline --> write
     subgraph write ["3 · Write"]
@@ -32,7 +33,7 @@ flowchart TD
     end
 
     write --> review
-    subgraph review ["4 · Review"]
+    subgraph review ["4 · Check"]
         direction LR
         sr["structure-reviewer"]
         sv["section-verifier<br/>one per section"]
@@ -40,34 +41,51 @@ flowchart TD
     end
     review --> apply["Spot-check findings, apply fixes, rebuild"]
 
-    apply --> shots{"5 · Screenshots?"}
+    apply --> shots{"5 · Screenshots asked for?"}
     shots -- "yes" --> env{{"Environment and synthetic data confirmed"}}
     env --> capture["Capture, scrub, add to shots.py"]
     capture --> glossary
-    shots -- "skip" --> glossary
+    shots -- "no" --> glossary
 
     subgraph glossary ["6 · Glossary"]
         direction LR
-        ex["extract_text.py"] --> gs["glossary-scout<br/>add · explainer · skip · fix"] --> ex2{{"Explainers offered"}} --> gd["glossary-drafter<br/>one per area"] --> mg["merge_glossary.py"]
+        ex["extract_text.py"] --> gs["glossary-scout<br/>add · explainer · skip · fix"] --> gd["glossary-drafter<br/>one per area"] --> mg["merge_glossary.py"]
     end
 
-    glossary --> qa["7 · QA<br/>qa_check.py on both builds"]
+    glossary --> qa["7 · Page test<br/>qa_check.py on every page built"]
     qa -- "fails or TODOs left" --> fix["Fix"] --> qa
-    qa -- "PASS" --> share{{"8 · Share internally<br/>method recorded in the guide README"}}
+    qa -- "PASS" --> receipt["8 · Receipt<br/>progress.py says what was checked and dropped"] --> offers(["Offers: share it, topic guides, a hub"])
 
     classDef gate fill:#fff4e5,stroke:#d97706,color:#7c2d12
     classDef agent fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    class scope,outline,env,share,ex2 gate
+    class scope,outline,env gate
     class r1,r2,r3,sr,sv,gs,gd agent
 ```
 
-After every phase, Claude builds the guide, updates `PROGRESS.md`, commits it to the guide's own git repo, and gives
-you a short update. Each phase has **Done when** criteria in [`SKILL.md`](../skills/application-explainer/SKILL.md)
+After every phase, Claude builds the guide, updates `PROGRESS.md`, commits it to the guide's own git repo, and says
+where it stands. Each phase has **Done when** criteria in [`SKILL.md`](../skills/application-explainer/SKILL.md)
 that must hold before Claude ticks it off.
 
 `PROGRESS.md` in the guide folder holds the checklist, your scope answers, decisions (such as review findings
 Claude rejected, and why), open questions, and repo problems to report. If a session ends or its context gets
 summarized, the next one reads it and picks up where the last left off.
+
+## Where a guide stands
+
+`progress.py` works it out from the guide's files, so nobody has to remember it. A section is **written** when it has no
+TODO left, and **checked** when someone other than its writer has read it against the code. Changing a section takes the
+check away. The receipt at the end is refused until every section is checked, every quoted line matches the repo word for
+word, and the page test passed on the page as it is now.
+
+You see the same thing in three places:
+
+- **In the chat,** as plain text. This is all you need, and it's what you get on a phone.
+- **In a band above the prompt:** the stage, how far it is, and a link to what's there so far.
+- **In a panel beside the chat,** with the tabs Now, Pages and Checks. It opens by itself when a guide starts, and
+  `/guide-progress` brings it back.
+
+The band and the panel need a Claude Code that loads plugin panels: the terminal, or the Code tab of the desktop app.
+They only read the status file that the scripts write.
 
 ## Topic guides
 
@@ -77,7 +95,7 @@ topic explainer (or run `/topic-explainer`), or say yes after it offers one.
 ```mermaid
 flowchart TD
     ask(["You ask for a topic explainer"]) --> scope
-    scope{{"0 · Scope<br/>topic, version in the lockfile, audience,<br/>separate guide or deep dive?"}} --> scaffold
+    scope{{"0 · Scope<br/>on one card: topic and version, who it's for,<br/>separate guide or deep dive"}} --> scaffold
     scaffold["1 · Scaffold<br/>new_guide.py --topic, or --into an existing guide"] --> discover
 
     subgraph discover ["2 · Discover"]
@@ -90,17 +108,17 @@ flowchart TD
     outline --> write["3 · Write<br/>concepts, usage map, walkthrough,<br/>gotchas, recipes, versions, docs"]
 
     write --> review
-    subgraph review ["4 · Review"]
+    subgraph review ["4 · Check"]
         direction LR
         sv["section-verifier<br/>repo claims"]
         src["source-verifier<br/>web claims"]
         sv ~~~ src
     end
-    review --> glossary["5 · Glossary"] --> qa["6 · QA"] --> share{{"7 · Share internally"}}
+    review --> glossary["5 · Glossary"] --> qa["6 · Page test"] --> receipt["7 · Receipt"] --> offers(["Offers: share it, a hub"])
 
     classDef gate fill:#fff4e5,stroke:#d97706,color:#7c2d12
     classDef agent fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    class scope,outline,share gate
+    class scope,outline gate
     class repo,web,sv,src agent
 ```
 

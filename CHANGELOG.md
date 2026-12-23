@@ -3,6 +3,35 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## 1.8.0 (2026-12-23)
+
+Making a guide takes two answers from you instead of a stop at every phase.
+
+### Making a guide
+
+- **One question to start.** Claude reads the repo first and proposes who the guide is for, where it goes, and whether to
+  take screenshots. If your first message already said, it doesn't ask.
+- **The outline shows questions,** not only section names. It also says what was left out and why, what the code couldn't
+  answer, and what is worth a look in your code. This is the last thing you're asked until the guide is finished.
+- **Written and checked are counted apart.** Editing a section takes its check away.
+- **A receipt at the end** says what was checked, what was dropped and why, and which page to start on. The script refuses
+  to print it until every section is checked, quoted code matches the repo word for word, and the page test passed.
+- Sharing, extra explainers and hubs are offered after the receipt. Nothing is shared without your yes.
+- The same applies to topic guides. Adding one to an existing guide still asks you first.
+
+### In Claude Code
+
+- **A band above the prompt and a panel beside the chat** show the stage, each section, and what checking fixed. The panel
+  opens when a guide starts; `/guide-progress` brings it back. They only read. The chat has the same words as plain text,
+  for the terminal and the phone.
+
+### Scripts
+
+- New: `scan_repo.py`, `progress.py` and `quotes.py`.
+- `qa_check.py` also checks the light theme, phone width, print, and that everything can be read with scripts off.
+- For a guide made by an older version, run `progress.py <guide> adopt` once before you change it, so its finished sections
+  count.
+
 ## 1.7.0 (2026-12-23)
 
 Guides and hubs have a new look. To give it to a guide you already have, run
