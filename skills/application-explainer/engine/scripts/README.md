@@ -9,6 +9,7 @@ Plain scripts that the build puts in the page. A guide can be read without any o
 | `layout.js` | Shows one part at a time, folds sections, fills the contents panel and follows the reader |
 | `search.js` | Finds text, marks every match and steps through them |
 | `walkthrough.js` | Previous and Next through numbered steps, lighting each in the diagram |
+| `sources.js` | Shows what a statement rests on: its lines, its searches or who said it |
 | `glossary.js` | Links terms and shows their cards |
 | `code.js` | Copy buttons on code blocks |
 | `diagram-viewer.js` | Opens a diagram over the whole window, to pan and zoom |

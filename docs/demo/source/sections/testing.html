@@ -5,12 +5,12 @@
   <table>
     <tr><th style="width:18%">Layer</th><th style="width:20%">Tool</th><th>Good for</th><th style="width:26%">Run one</th></tr>
     <tr><td><b>API</b></td><td>Jest + Supertest</td><td>Request validation and responses. Imports the Express app without starting a server (<code>test/orders.test.js</code>).</td><td><code>npx jest test/orders.test.js</code></td></tr>
-    <tr><td><b>Client</b></td><td>None yet</td><td>No component or end-to-end tests exist.</td><td>—</td></tr>
+    <tr data-absent="supertest|@testing-library|playwright|cypress in client/"><td><b>Client</b></td><td>None yet</td><td>No component or end-to-end tests exist.</td><td>—</td></tr>
   </table>
-  <p class="caption">CI runs lint and the full Jest suite on every push.</p>
+  <p class="caption" data-src=".github/workflows/ci.yml:8-10">CI runs lint and the full Jest suite on every push.</p>
 
   <h3 style="margin-top:24px">What a test looks like</h3>
-  <p>The one API test today: it imports the app and sends a request through Supertest, so no server or database is needed for this case.</p>
+  <p data-src="test/orders.test.js:1-5; server/index.js:12-13">The one API test today: it imports the app and sends a request through Supertest, so no server or database is needed for this case.</p>
   <pre class="code" data-lang="js" data-title="test/orders.test.js"><code>const request = require('supertest');
 const app = require('../server');
 test('rejects an empty cart', async () =&gt; {

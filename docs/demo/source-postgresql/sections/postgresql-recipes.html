@@ -11,7 +11,7 @@
   </table>
 
   <h3 style="margin-top:24px">A local schema that matches the code</h3>
-  <p>These tables are inferred from the queries (<code>id</code> is generated, <code>items</code> receives JSON). They aren't from the repo: check them against your real database before relying on them.</p>
+  <p data-src="server/routes/orders.js:6; server/routes/orders.js:10" data-absent="create table|migrat|seed in .">These tables are inferred from the queries (<code>id</code> is generated, <code>items</code> receives JSON). They aren't from the repo: check them against your real database before relying on them.</p>
   <pre class="code" data-lang="sql" data-title="Example (inferred from server/routes/)"><code>CREATE TABLE products (
   id   serial PRIMARY KEY,
   name text NOT NULL
@@ -27,5 +27,5 @@ if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
 pool.on('error', (err) =&gt; console.error('postgres idle client error', err));
 module.exports = pool;</code></pre>
-  <p class="caption"><code>serial</code> ids keep <code>id</code> a JavaScript number; <code>bigserial</code> would return strings. The 5-second timeout is illustrative: pick one that fits your traffic.</p>
+  <p class="caption" data-src="none"><code>serial</code> ids keep <code>id</code> a JavaScript number; <code>bigserial</code> would return strings. The 5-second timeout is illustrative: pick one that fits your traffic.</p>
 </section>

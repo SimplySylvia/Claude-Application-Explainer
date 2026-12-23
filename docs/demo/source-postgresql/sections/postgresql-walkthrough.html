@@ -5,7 +5,7 @@
   <div class="diagram" data-diagram="postgresql-flow"></div>
 
   <h3>1 · The handler calls db.query</h3>
-  <p><code>createOrder</code> passes two things: SQL with a <code>$1</code> placeholder, and an array of values. The cart is turned into a JSON string first. Concept: <a href="#postgresql-concepts">parameterized queries</a>.</p>
+  <p data-src="server/routes/orders.js:6"><code>createOrder</code> passes two things: SQL with a <code>$1</code> placeholder, and an array of values. The cart is turned into a JSON string first. Concept: <a href="#postgresql-concepts">parameterized queries</a>.</p>
   <pre class="code" data-lang="js" data-title="server/routes/orders.js:6-7"><code>const { rows } = await db.query('insert into orders(items) values ($1) returning id', [JSON.stringify(req.body.items)]);
 res.status(201).json({ id: rows[0].id });</code></pre>
 
@@ -15,18 +15,18 @@ res.status(201).json({ id: rows[0].id });</code></pre>
 module.exports = new Pool({ connectionString: process.env.DATABASE_URL });</code></pre>
 
   <h3 style="margin-top:24px">3 · A connection sends the query</h3>
-  <p>The SQL text and the values travel separately, so the cart's contents can't change the meaning of the SQL. PostgreSQL treats <code>$1</code> as data, whatever it contains.</p>
+  <p data-src="server/routes/orders.js:6">The SQL text and the values travel separately, so the cart's contents can't change the meaning of the SQL. PostgreSQL treats <code>$1</code> as data, whatever it contains.</p>
 
   <h3 style="margin-top:24px">4 · PostgreSQL runs the insert</h3>
-  <p>PostgreSQL inserts a row into <code>orders</code> and, because of <code>returning id</code>, sends back the id it generated, in the same round trip. Where the flow stops today: the repo doesn't define the <code>orders</code> table, so the column types (is <code>items</code> <code>json</code>, <code>jsonb</code>, or <code>text</code>?) can only be read from a running database.</p>
+  <p data-src="server/routes/orders.js:6" data-absent="create table|migrat|seed in .">PostgreSQL inserts a row into <code>orders</code> and, because of <code>returning id</code>, sends back the id it generated, in the same round trip. Where the flow stops today: the repo doesn't define the <code>orders</code> table, so the column types (is <code>items</code> <code>json</code>, <code>jsonb</code>, or <code>text</code>?) can only be read from a running database.</p>
   <pre class="code" data-lang="sql" data-title="The statement PostgreSQL runs"><code>insert into orders(items) values ($1) returning id;
 -- $1 = '[{"productId":42,"qty":1}]'</code></pre>
 
   <h3 style="margin-top:24px">5 · The result</h3>
-  <p><code>db.query</code> resolves to a result object; Shopfront uses only <code>rows</code>, an array of plain objects keyed by column name. <code>rows[0].id</code> is the new order's id. If the query fails, the promise rejects, and because the handler has no <code>try/catch</code>, that crashes the process in Express 4 (see the <a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</p>
+  <p data-src="server/routes/orders.js:6-7"><code>db.query</code> resolves to a result object; Shopfront uses only <code>rows</code>, an array of plain objects keyed by column name. <code>rows[0].id</code> is the new order's id. If the query fails, the promise rejects, and because the handler has no <code>try/catch</code>, that crashes the process in Express 4 (see the <a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</p>
 
   <h3 style="margin-top:24px">Try it yourself</h3>
-  <p>None of the repo's tests touch the database, and it has no schema, so you need a local PostgreSQL with an <code>orders</code> table you create yourself (<a href="#postgresql-recipes">recipe</a>). Then:</p>
+  <p data-src="test/orders.test.js:3-5" data-absent="create table|migrat|seed in .">None of the repo's tests touch the database, and it has no schema, so you need a local PostgreSQL with an <code>orders</code> table you create yourself (<a href="#postgresql-recipes">recipe</a>). Then:</p>
   <pre class="code" data-lang="bash" data-title="Local only"><code>export DATABASE_URL=postgres://postgres:&lt;local-password&gt;@localhost:5432/postgres
 npm run dev
 curl -X POST http://localhost:4000/api/orders \

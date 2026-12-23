@@ -901,6 +901,42 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
   .walk-nav .btn { flex: 1; }
 }
 
+/* What a statement rests on: the mark beside it, and the panel with its lines. */
+.src-toggle[aria-pressed="true"] { color: var(--text-accent); background: var(--bg-accent); box-shadow: inset 0 0 0 1px var(--border-accent); }
+.src-mark { position: absolute; z-index: 5; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--text-accent);
+  background: var(--surface-2); border: 1px solid var(--border-accent); border-radius: var(--radius-xs); cursor: pointer; }
+.src-mark[hidden], .src-panel[hidden] { display: none; }
+.src-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.show-sources [data-st][tabindex] { cursor: pointer; }
+.show-sources :is(p, li)[data-st][tabindex] { text-decoration: underline dotted var(--border-strong); text-underline-offset: 5px; }
+.show-sources tr[data-st][tabindex] > td:first-child { box-shadow: inset 2px 0 0 var(--border-strong); }
+.show-sources .node[data-st][tabindex] .card { stroke: var(--border-strong); stroke-dasharray: 3 3; }
+.show-sources [data-st][tabindex]:hover, .show-sources [data-st][tabindex]:focus-visible { background: var(--surface-2); }
+:is(p, li, tr, figure, .st-node).is-sourced { background: var(--bg-accent) !important; outline: 1px solid var(--border-accent); outline-offset: 2px; border-radius: var(--radius-xs); }
+.node.is-sourced .card { stroke: var(--text-accent) !important; stroke-width: 2; stroke-dasharray: none; }
+
+.src-panel { position: fixed; z-index: 8; top: calc(var(--bar-height) + 28px); right: var(--gutter); width: min(480px, 40vw); max-height: calc(100vh - var(--bar-height) - 52px);
+  overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; background: var(--glass), var(--surface-1); border: 1px solid var(--border-float); border-radius: var(--radius-lg); box-shadow: var(--shadow-lv3); }
+.src-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 8px 8px 16px; background: var(--surface-1); }
+.src-head h2 { margin: 0; font: 600 16px/24px var(--font-sans); }
+.src-body h3 { margin: 16px 0 4px; font: 600 14px/20px var(--font-sans); }
+.src-body p { margin: 0 0 4px; font: 450 14px/22px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
+.src-body .src-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.src-state b { color: var(--text-primary); }
+.src-state svg { width: 16px; height: 16px; fill: none; stroke: var(--text-success); stroke-width: 2.5; }
+.src-body .code-block { margin: 0 0 12px; }
+.src-body .code-title, .src-files code { white-space: normal; overflow-wrap: anywhere; }
+.src-more { padding: 4px 16px 8px; }
+.src-files { margin: 0; padding: 0; list-style: none; font: 450 14px/22px var(--font-sans); }
+.src-files li { padding: 4px 0; overflow-wrap: anywhere; }
+.src-files span { font: 400 12.5px/16px var(--font-mono); color: var(--text-secondary); }
+/* Where there's room, the text moves over instead of going under the panel. */
+@media (min-width: 1200px) { .has-sources main { margin-right: calc(min(480px, 40vw) + var(--gutter)); } }
+@media (max-width: 760px) {
+  .src-panel { inset: auto 0 0; width: auto; max-height: 70vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .src-toggle { order: 8; }
+}
+
 :root { --brand: #f78c6c; --brand-from: #f78c6c; --brand-to: color-mix(in oklab, #f78c6c 60%, white); --brand-text: color-mix(in oklab, #f78c6c 45%, white); }
 [data-theme='light'] { --brand-to: color-mix(in oklab, #f78c6c 75%, white); --brand-text: color-mix(in oklab, #f78c6c 75%, black); }
 /* On paper: light values (the build adds them), everything open, and none of the controls. */
@@ -1036,35 +1072,35 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ WHAT IS POSTGRESQL ============ -->
 <section id="postgresql-overview" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-overview-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">What is PostgreSQL?</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">PostgreSQL is the relational database that stores Shopfront's products and orders. The API talks to it through <b>node-postgres</b> (the <code>pg</code> package): the low-level Node.js driver that keeps a pool of connections, sends your SQL with its values, and turns result rows into JavaScript objects. Sources: <a href="https://node-postgres.com/" target="_blank" rel="noopener noreferrer">node-postgres</a>, <a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">PostgreSQL versioning</a>, <code>server/db.js</code>.</p>
+  <p class="sub" data-st="postgresql-overview.e7a8b0">PostgreSQL is the relational database that stores Shopfront's products and orders. The API talks to it through <b>node-postgres</b> (the <code>pg</code> package): the low-level Node.js driver that keeps a pool of connections, sends your SQL with its values, and turns result rows into JavaScript objects. Sources: <a href="https://node-postgres.com/" target="_blank" rel="noopener noreferrer">node-postgres</a>, <a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">PostgreSQL versioning</a>, <code>server/db.js</code>.</p>
   <div class="sec-body" id="postgresql-overview-body">
   <div class="grid">
     <div class="card" style="--accent: var(--c-data)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>In one paragraph</h3>
       <ul>
-        <li>PostgreSQL stores data in <b>tables</b> you query with SQL. It runs as its own server; the API connects to it over the network.</li>
-        <li><b>node-postgres</b> keeps a <b>pool</b> of open connections, so each query doesn't pay for a new one (<a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a>).</li>
-        <li>You write the SQL yourself. Values go in separately as <code>$1</code>, <code>$2</code>… (<a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a>).</li>
+        <li data-st="postgresql-overview.9f29ed">PostgreSQL stores data in <b>tables</b> you query with SQL. It runs as its own server; the API connects to it over the network.</li>
+        <li data-st="postgresql-overview.209206"><b>node-postgres</b> keeps a <b>pool</b> of open connections, so each query doesn't pay for a new one (<a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a>).</li>
+        <li data-st="postgresql-overview.5e320d">You write the SQL yourself. Values go in separately as <code>$1</code>, <code>$2</code>… (<a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a>).</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-run)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></g></svg></span>The problem it solves</h3>
       <ul>
-        <li>Durable, consistent storage: rows survive restarts, and many API requests can read and write at once.</li>
-        <li>node-postgres handles the connection protocol, pooling, and type conversion (<code>json</code> columns become objects, timestamps become <code>Date</code>s).</li>
+        <li data-st="postgresql-overview.331b06">Durable, consistent storage: rows survive restarts, and many API requests can read and write at once.</li>
+        <li data-st="postgresql-overview.ff2639">node-postgres handles the connection protocol, pooling, and type conversion (<code>json</code> columns become objects, timestamps become <code>Date</code>s).</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-edge)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span>Compared with</h3>
       <ul>
-        <li><b>Query builders and ORMs</b> such as Knex sit on top of <code>pg</code> and write the SQL for you (<a href="https://knexjs.org/guide/" target="_blank" rel="noopener noreferrer">Knex</a>). Shopfront uses the driver directly: four hand-written queries.</li>
+        <li data-st="postgresql-overview.30a70a"><b>Query builders and ORMs</b> such as Knex sit on top of <code>pg</code> and write the SQL for you (<a href="https://knexjs.org/guide/" target="_blank" rel="noopener noreferrer">Knex</a>). Shopfront uses the driver directly: four hand-written queries.</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-client)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g></svg></span>How Shopfront uses it</h3>
       <ul>
-        <li>One shared pool from <code>DATABASE_URL</code>, two tables, four queries, all parameterized (<a href="#postgresql-usage">usage map</a>).</li>
-        <li>No schema, migrations, or seeds in the repo, and no tests that touch the database.</li>
+        <li data-st="postgresql-overview.62dad6">One shared pool from <code>DATABASE_URL</code>, two tables, four queries, all parameterized (<a href="#postgresql-usage">usage map</a>).</li>
+        <li data-st="postgresql-overview.9536a5">No schema, migrations, or seeds in the repo, and no tests that touch the database.</li>
       </ul>
     </div>
   </div>
@@ -1073,31 +1109,31 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ CORE CONCEPTS ============ -->
 <section id="postgresql-concepts" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-concepts-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Core concepts</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">The ideas you need before reading Shopfront's database code, then each one in code. node-postgres publishes docs for its current release only; everything here also works on the 8.11 line Shopfront allows (see <a href="#postgresql-versions">Versions</a>).</p>
+  <p class="sub" data-st="postgresql-concepts.68cf80">The ideas you need before reading Shopfront's database code, then each one in code. node-postgres publishes docs for its current release only; everything here also works on the 8.11 line Shopfront allows (see <a href="#postgresql-versions">Versions</a>).</p>
   <div class="sec-body" id="postgresql-concepts-body">
   <table class="stack">
     <colgroup><col style="width:18%"><col><col style="width:22%"><col style="width:18%"></colgroup>
     <tr><th>Concept</th><th>What it means</th><th>In Shopfront</th><th>Official docs</th></tr>
     <tr class="group" style="--accent: var(--c-edge)"><td colspan="4"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span>Connections</td></tr>
-    <tr><td><b>Pool</b></td><td data-th="What it means"><div class="cell">A set of reusable connections: up to 10 by default, idle ones closed after 10 seconds. With no connection timeout set, a request for a connection waits as long as it takes.</div></td><td data-th="In Shopfront"><div class="cell"><code>server/db.js:2</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a></div></td></tr>
-    <tr><td><b>pool.query</b></td><td data-th="What it means"><div class="cell">Borrows a connection, runs one statement, and returns the connection for you. Fine for single statements, never for transactions.</div></td><td data-th="In Shopfront"><div class="cell">All 4 queries</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a></div></td></tr>
-    <tr><td><b>Client</b></td><td data-th="What it means"><div class="cell">One connection, checked out with <code>pool.connect()</code> and always returned with <code>client.release()</code>. Needed for transactions.</div></td><td data-th="In Shopfront"><div class="cell">Not used</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">Transactions</a></div></td></tr>
-    <tr><td><b>Connection string</b></td><td data-th="What it means"><div class="cell"><code>postgres://user:password@host:port/database</code>. In current releases, settings it leaves out come from the standard <code>PG*</code> environment variables, then defaults (localhost:5432).</div></td><td data-th="In Shopfront"><div class="cell"><code>DATABASE_URL</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/connecting" target="_blank" rel="noopener noreferrer">Connecting</a></div></td></tr>
+    <tr data-st="postgresql-concepts.02a644"><td><b>Pool</b></td><td data-th="What it means"><div class="cell">A set of reusable connections: up to 10 by default, idle ones closed after 10 seconds. With no connection timeout set, a request for a connection waits as long as it takes.</div></td><td data-th="In Shopfront"><div class="cell"><code>server/db.js:2</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a></div></td></tr>
+    <tr data-st="postgresql-concepts.cb10d3"><td><b>pool.query</b></td><td data-th="What it means"><div class="cell">Borrows a connection, runs one statement, and returns the connection for you. Fine for single statements, never for transactions.</div></td><td data-th="In Shopfront"><div class="cell">All 4 queries</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a></div></td></tr>
+    <tr data-st="postgresql-concepts.b76a80"><td><b>Client</b></td><td data-th="What it means"><div class="cell">One connection, checked out with <code>pool.connect()</code> and always returned with <code>client.release()</code>. Needed for transactions.</div></td><td data-th="In Shopfront"><div class="cell">Not used</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">Transactions</a></div></td></tr>
+    <tr data-st="postgresql-concepts.611c7d"><td><b>Connection string</b></td><td data-th="What it means"><div class="cell"><code>postgres://user:password@host:port/database</code>. In current releases, settings it leaves out come from the standard <code>PG*</code> environment variables, then defaults (localhost:5432).</div></td><td data-th="In Shopfront"><div class="cell"><code>DATABASE_URL</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/connecting" target="_blank" rel="noopener noreferrer">Connecting</a></div></td></tr>
     <tr class="group" style="--accent: var(--c-data)"><td colspan="4"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>Queries &amp; results</td></tr>
-    <tr><td><b>Parameterized query</b></td><td data-th="What it means"><div class="cell">SQL with <code>$1</code>, <code>$2</code>… placeholders and a separate values array. PostgreSQL never reads the values as SQL, which is what prevents SQL injection.</div></td><td data-th="In Shopfront"><div class="cell">Every query</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
-    <tr><td><b>Value conversion</b></td><td data-th="What it means"><div class="cell"><code>null</code>/<code>undefined</code> → NULL, <code>Date</code> → UTC timestamp, <b>arrays → Postgres arrays</b>, other objects → <code>JSON.stringify</code>.</div></td><td data-th="In Shopfront"><div class="cell"><code>JSON.stringify(items)</code> at <code>server/routes/orders.js:6</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
-    <tr><td><b>Result</b></td><td data-th="What it means"><div class="cell"><code>rows</code> (array of objects keyed by column), plus <code>rowCount</code>, <code>fields</code>, <code>command</code>. An empty SELECT gives <code>rows = []</code>.</div></td><td data-th="In Shopfront"><div class="cell"><code>rows</code> only</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/result" target="_blank" rel="noopener noreferrer">Result</a></div></td></tr>
-    <tr><td><b>RETURNING</b></td><td data-th="What it means"><div class="cell">Makes an INSERT or UPDATE send back columns of the rows it changed, such as a generated id, in the same round trip.</div></td><td data-th="In Shopfront"><div class="cell"><code>returning id</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
+    <tr data-st="postgresql-concepts.5b137a"><td><b>Parameterized query</b></td><td data-th="What it means"><div class="cell">SQL with <code>$1</code>, <code>$2</code>… placeholders and a separate values array. PostgreSQL never reads the values as SQL, which is what prevents SQL injection.</div></td><td data-th="In Shopfront"><div class="cell">Every query</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
+    <tr data-st="postgresql-concepts.32f664"><td><b>Value conversion</b></td><td data-th="What it means"><div class="cell"><code>null</code>/<code>undefined</code> → NULL, <code>Date</code> → UTC timestamp, <b>arrays → Postgres arrays</b>, other objects → <code>JSON.stringify</code>.</div></td><td data-th="In Shopfront"><div class="cell"><code>JSON.stringify(items)</code> at <code>server/routes/orders.js:6</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
+    <tr data-st="postgresql-concepts.378341"><td><b>Result</b></td><td data-th="What it means"><div class="cell"><code>rows</code> (array of objects keyed by column), plus <code>rowCount</code>, <code>fields</code>, <code>command</code>. An empty SELECT gives <code>rows = []</code>.</div></td><td data-th="In Shopfront"><div class="cell"><code>rows</code> only</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/apis/result" target="_blank" rel="noopener noreferrer">Result</a></div></td></tr>
+    <tr data-st="postgresql-concepts.4be50f"><td><b>RETURNING</b></td><td data-th="What it means"><div class="cell">Makes an INSERT or UPDATE send back columns of the rows it changed, such as a generated id, in the same round trip.</div></td><td data-th="In Shopfront"><div class="cell"><code>returning id</code></div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></div></td></tr>
     <tr class="group" style="--accent: var(--c-ext)"><td colspan="4"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></g></svg></span>Types &amp; errors</td></tr>
-    <tr><td><b>Type parsing</b></td><td data-th="What it means"><div class="cell">Columns become JS values: <code>json</code>/<code>jsonb</code> → objects, timestamps → <code>Date</code>, but <code>bigint</code> and <code>numeric</code> → <b>strings</b> (a JS number can't hold every 64-bit value).</div></td><td data-th="In Shopfront"><div class="cell">Column types unknown (no schema)</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/types" target="_blank" rel="noopener noreferrer">Data types</a></div></td></tr>
-    <tr><td><b>SQLSTATE</b></td><td data-th="What it means"><div class="cell">The five-character code on every database error (<code>err.code</code>): <code>23505</code> duplicate key, <code>42P01</code> missing table, <code>22P02</code> bad input. Check it, not the message.</div></td><td data-th="In Shopfront"><div class="cell">Not used</div></td><td data-th="Official docs"><div class="cell"><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">Error codes</a></div></td></tr>
+    <tr data-st="postgresql-concepts.cdea02"><td><b>Type parsing</b></td><td data-th="What it means"><div class="cell">Columns become JS values: <code>json</code>/<code>jsonb</code> → objects, timestamps → <code>Date</code>, but <code>bigint</code> and <code>numeric</code> → <b>strings</b> (a JS number can't hold every 64-bit value).</div></td><td data-th="In Shopfront"><div class="cell">Column types unknown (no schema)</div></td><td data-th="Official docs"><div class="cell"><a href="https://node-postgres.com/features/types" target="_blank" rel="noopener noreferrer">Data types</a></div></td></tr>
+    <tr data-st="postgresql-concepts.8f29b6"><td><b>SQLSTATE</b></td><td data-th="What it means"><div class="cell">The five-character code on every database error (<code>err.code</code>): <code>23505</code> duplicate key, <code>42P01</code> missing table, <code>22P02</code> bad input. Check it, not the message.</div></td><td data-th="In Shopfront"><div class="cell">Not used</div></td><td data-th="Official docs"><div class="cell"><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">Error codes</a></div></td></tr>
   </table>
 
 
   <div class="subsec" id="postgresql-concepts--concepts-in-code"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-concepts--concepts-in-code-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Concepts in code</span></button></h3><div class="subsec-body" id="postgresql-concepts--concepts-in-code-body">
-  <p>Short examples adapted from the <a href="https://node-postgres.com/" target="_blank" rel="noopener noreferrer">node-postgres docs</a> and the <a href="https://hub.docker.com/_/postgres" target="_blank" rel="noopener noreferrer">official Docker image</a>, with placeholder values. Compare each with the Shopfront file named under it.</p>
+  <p data-st="postgresql-concepts.5139f5">Short examples adapted from the <a href="https://node-postgres.com/" target="_blank" rel="noopener noreferrer">node-postgres docs</a> and the <a href="https://hub.docker.com/_/postgres" target="_blank" rel="noopener noreferrer">official Docker image</a>, with placeholder values. Compare each with the Shopfront file named under it.</p>
 
-  <p><b>Create a pool and run a query.</b> Shopfront's <code>server/db.js</code> is the first line; it doesn't add the error listener.</p>
+  <p data-st="postgresql-concepts.895b43"><b>Create a pool and run a query.</b> Shopfront's <code>server/db.js</code> is the first line; it doesn't add the error listener.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">node-postgres docs</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl"><span class="tk-kw">const</span> { Pool } = <span class="tk-fn">require</span>(<span class="tk-str">'pg'</span>);
 </span><span class="cl"><span class="tk-kw">const</span> pool = <span class="tk-kw">new</span> <span class="tk-fn">Pool</span>({ <span class="tk-key">connectionString</span>: process.env.DATABASE_URL });
 </span><span class="cl">pool.<span class="tk-fn">on</span>(<span class="tk-str">'error'</span>, (err) =&gt; console.<span class="tk-fn">error</span>(<span class="tk-str">'idle client error'</span>, err));   <span class="tk-com">// otherwise an idle-connection error can crash the process</span>
@@ -1105,18 +1141,18 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 </span><span class="cl"><span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> pool.<span class="tk-fn">query</span>(<span class="tk-str">'SELECT now() AS now'</span>);
 </span><span class="cl">console.<span class="tk-fn">log</span>(rows[<span class="tk-num">0</span>].now);   <span class="tk-com">// a Date</span></span></code></pre></figure>
 
-  <p><b>Select one row by id, and handle "not found".</b> Compare <code>server/routes/orders.js:10</code>, which returns <code>rows[0]</code> even when it's <code>undefined</code>.</p>
+  <p data-st="postgresql-concepts.0d5603"><b>Select one row by id, and handle "not found".</b> Compare <code>server/routes/orders.js:10</code>, which returns <code>rows[0]</code> even when it's <code>undefined</code>.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">node-postgres docs</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl"><span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> pool.<span class="tk-fn">query</span>(<span class="tk-str">'SELECT id, name FROM items WHERE id = $1'</span>, [itemId]);
 </span><span class="cl"><span class="tk-kw">if</span> (rows.length === <span class="tk-num">0</span>) <span class="tk-kw">return</span> <span class="tk-lit">null</span>;   <span class="tk-com">// check rows.length, not rowCount</span>
 </span><span class="cl"><span class="tk-kw">return</span> rows[<span class="tk-num">0</span>];</span></code></pre></figure>
 
-  <p><b>Insert and get the new id back.</b> Compare <code>createOrder</code> in <code>server/routes/orders.js:6</code>.</p>
+  <p data-st="postgresql-concepts.ca56e7"><b>Insert and get the new id back.</b> Compare <code>createOrder</code> in <code>server/routes/orders.js:6</code>.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">node-postgres docs</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl"><span class="tk-kw">const</span> text = <span class="tk-str">'INSERT INTO items(name, attrs) VALUES($1, $2) RETURNING id'</span>;
 </span><span class="cl"><span class="tk-kw">const</span> values = [<span class="tk-str">'example'</span>, { <span class="tk-key">color</span>: <span class="tk-str">'blue'</span> }];   <span class="tk-com">// a plain object is sent as JSON</span>
 </span><span class="cl"><span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> pool.<span class="tk-fn">query</span>(text, values);
 </span><span class="cl"><span class="tk-kw">const</span> newId = rows[<span class="tk-num">0</span>].id;                        <span class="tk-com">// a string if the column is bigint/bigserial</span></span></code></pre></figure>
 
-  <p><b>Run a transaction.</b> Not in Shopfront yet: an order plus stock changes would need one.</p>
+  <p data-st="postgresql-concepts.16964d"><b>Run a transaction.</b> Not in Shopfront yet: an order plus stock changes would need one.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">node-postgres docs</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl"><span class="tk-kw">const</span> client = <span class="tk-kw">await</span> pool.<span class="tk-fn">connect</span>();
 </span><span class="cl"><span class="tk-kw">try</span> {
 </span><span class="cl">  <span class="tk-kw">await</span> client.<span class="tk-fn">query</span>(<span class="tk-str">'BEGIN'</span>);
@@ -1130,7 +1166,7 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 </span><span class="cl">  client.<span class="tk-fn">release</span>();                      <span class="tk-com">// always give the connection back</span>
 </span><span class="cl">}</span></code></pre></figure>
 
-  <p><b>Turn a database error into a response</b> (Express 4). What Shopfront's handlers are missing.</p>
+  <p data-st="postgresql-concepts.295cd0"><b>Turn a database error into a response</b> (Express 4). What Shopfront's handlers are missing.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">node-postgres + Express 4 docs</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl">app.<span class="tk-fn">post</span>(<span class="tk-str">'/items'</span>, <span class="tk-kw">async</span> (req, res, next) =&gt; {
 </span><span class="cl">  <span class="tk-kw">try</span> {
 </span><span class="cl">    <span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> pool.<span class="tk-fn">query</span>(<span class="tk-str">'INSERT INTO items(name) VALUES($1) RETURNING id'</span>, [req.body.name]);
@@ -1141,7 +1177,7 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 </span><span class="cl">  }
 </span><span class="cl">});</span></code></pre></figure>
 
-  <p><b>Start a local database and create a table.</b> Bind to <code>127.0.0.1</code> so it isn't reachable from your network.</p>
+  <p data-st="postgresql-concepts.9a7f87"><b>Start a local database and create a table.</b> Bind to <code>127.0.0.1</code> so it isn't reachable from your network.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">Shell</span><span class="code-title">Docker official image</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-bash"><span class="cl"><span class="tk-fn">docker</span> run <span class="tk-attr">--name</span> pg-local <span class="tk-attr">-e</span> POSTGRES_PASSWORD=&lt;local-password&gt; <span class="tk-attr">-p</span> 127.0.0.1:5432:5432 <span class="tk-attr">-d</span> postgres
 </span><span class="cl"><span class="tk-fn">docker</span> exec <span class="tk-attr">-it</span> pg-local psql <span class="tk-attr">-U</span> postgres</span></code></pre></figure>
   <figure class="code-block example"><figcaption><span class="code-lang">SQL</span><span class="code-title">PostgreSQL tutorial</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-sql"><span class="cl"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> <span class="tk-fn">items</span> (
@@ -1160,11 +1196,11 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ WHERE THE APP USES IT ============ -->
 <section id="postgresql-usage" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-usage-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Where Shopfront uses PostgreSQL</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">PostgreSQL is Shopfront's only data store, reached from the Express API through one shared <code>pg</code> pool. There are 4 queries in total (<code>git grep -c "db.query" server</code>), two tables, and no schema, migrations, or seeds in the repo. Sources: <code>server/db.js</code>, <code>server/routes/</code>, <code>package.json:10</code>.</p>
+  <p class="sub" data-st="postgresql-usage.d0153b">PostgreSQL is Shopfront's only data store, reached from the Express API through one shared <code>pg</code> pool. There are 4 queries in total (<code>git grep -c "db.query" server</code>), two tables, and no schema, migrations, or seeds in the repo. Sources: <code>server/db.js</code>, <code>server/routes/</code>, <code>package.json:10</code>.</p>
   <div class="sec-body" id="postgresql-usage-body">
   <div class="legend"><span class="lg-item"><span class="lg-badge c-blue"><svg viewBox="0 0 24 24"><g class="ln"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></g></svg></span>Edge &amp; messaging</span><span class="lg-item"><span class="lg-badge c-teal"><svg viewBox="0 0 24 24"><g class="ln"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></g></svg></span>Compute &amp; app code</span><span class="lg-item"><span class="lg-badge c-orange"><svg viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>Data store</span><span class="lg-sep"></span><span class="lg-item lg-line"><svg width="34" height="10"><path class="edge sync" d="M2,5 L32,5" marker-end="url(#arrow)"/></svg>Synchronous call</span><span class="lg-item lg-line"><svg width="34" height="10"><path class="edge async" d="M2,5 L32,5" marker-end="url(#arrow)"/></svg>Async or queued</span></div>
-  <div class="diagram" data-name="postgresql-flow"><svg class="dg" viewBox="0 0 1200 292" role="img" aria-label="How a query travels from a handler to PostgreSQL and back"><rect class="zone" x="16" y="20" width="700" height="256" rx="16"/><rect class="zone" x="736" y="20" width="448" height="256" rx="16"/><path class="edge sync" data-step="2" d="M224,90 L268.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="3" d="M456,90 L500.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="4" d="M700,90 L744.5,90" marker-end="url(#arrow)"/><path class="edge async" data-step="5" d="M882,130 L882,210 Q882,220 872,220 L707.5,220" marker-end="url(#arrow)"/><g class="node c-teal" data-step="1"><rect class="card" x="32" y="50" width="192" height="80" rx="12"/><rect class="wash" x="32" y="50" width="192" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="44" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="49" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg><text class="title" x="80" y="80">createOrder</text><rect class="row" x="40" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="50" y="112">orders.js:6</text><circle class="num" cx="204" cy="74" r="11"/><text class="num-t" x="204" y="78" text-anchor="middle">1</text></g><g class="node c-blue" data-step="2"><rect class="card" x="276" y="50" width="180" height="80" rx="12"/><rect class="wash" x="276" y="50" width="180" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="288" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg><text class="title" x="324" y="80">Pool</text><rect class="row" x="284" y="94" width="164" height="28" rx="6"/><text class="row-t first" x="294" y="112">server/db.js</text><circle class="num" cx="436" cy="74" r="11"/><text class="num-t" x="436" y="78" text-anchor="middle">2</text></g><g class="node c-blue" data-step="3"><rect class="card" x="508" y="50" width="192" height="80" rx="12"/><rect class="wash" x="508" y="50" width="192" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="520" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="525" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg><text class="title" x="556" y="80">Client</text><rect class="row" x="516" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="526" y="112">one connection</text><circle class="num" cx="680" cy="74" r="11"/><text class="num-t" x="680" y="78" text-anchor="middle">3</text></g><g class="node c-orange" data-step="4"><rect class="card" x="752" y="50" width="260" height="80" rx="12"/><rect class="wash" x="752" y="50" width="260" height="80" rx="12" fill="url(#wash-orange)"/><rect class="badge" x="764" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="769" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg><text class="title" x="800" y="80">INSERT … RETURNING</text><rect class="row" x="760" y="94" width="244" height="28" rx="6"/><text class="row-t first" x="770" y="112">orders table</text><circle class="num" cx="992" cy="74" r="11"/><text class="num-t" x="992" y="78" text-anchor="middle">4</text></g><g class="node c-teal" data-step="5"><rect class="card" x="276" y="180" width="424" height="80" rx="12"/><rect class="wash" x="276" y="180" width="424" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="288" y="192" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="197" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg><text class="title" x="324" y="210">Result</text><rect class="row" x="284" y="224" width="408" height="28" rx="6"/><text class="row-t first" x="294" y="242">rows[0].id → 201 { id }</text><circle class="num" cx="680" cy="204" r="11"/><text class="num-t" x="680" y="208" text-anchor="middle">5</text></g><circle class="port" cx="224" cy="90" r="4.5"/><circle class="port" cx="276" cy="90" r="4.5"/><circle class="port" cx="456" cy="90" r="4.5"/><circle class="port" cx="508" cy="90" r="4.5"/><circle class="port" cx="700" cy="90" r="4.5"/><circle class="port" cx="752" cy="90" r="4.5"/><circle class="port" cx="882" cy="130" r="4.5"/><circle class="port" cx="700" cy="220" r="4.5"/><rect class="zone-pill" x="28" y="11" width="158" height="18" rx="9"/><text class="zone-label" x="36" y="24">API PROCESS · SERVER/</text><rect class="zone-pill" x="748" y="11" width="84" height="18" rx="9"/><text class="zone-label" x="756" y="24">POSTGRESQL</text><rect class="edge-pill" x="861" y="162" width="42" height="20" rx="10"/><text class="edge-label" x="882" y="176" text-anchor="middle">rows</text></svg><ol class="dg-stack is-flow"><li class="st-node c-teal" data-step="1"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg></span><span class="st-text"><b>createOrder</b><span>orders.js:6</span></span><span class="num-ring">1</span></li><li class="st-node c-blue" data-step="2"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span><span class="st-text"><b>Pool</b><span>server/db.js</span></span><span class="num-ring">2</span></li><li class="st-node c-blue" data-step="3"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg></span><span class="st-text"><b>Client</b><span>one connection</span></span><span class="num-ring">3</span></li><li class="st-node c-orange" data-step="4"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span><span class="st-text"><b>INSERT … RETURNING</b><span>orders table</span></span><span class="num-ring">4</span></li><li class="st-node c-teal" data-step="5"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg></span><span class="st-text"><b>Result</b><span>rows[0].id → 201 { id }</span></span><span class="num-ring">5</span></li></ol></div>
-  <p class="caption">Placing an order: the handler calls <code>db.query</code> with the SQL and a values array, the pool lends it a connection, PostgreSQL runs the insert, and the result's <code>rows</code> come back to the handler. The <a href="#postgresql-walkthrough">guided walkthrough</a> follows steps 1–5.</p>
+  <div class="diagram" data-name="postgresql-flow"><svg class="dg" viewBox="0 0 1200 292" role="img" aria-label="How a query travels from a handler to PostgreSQL and back"><rect class="zone" x="16" y="20" width="700" height="256" rx="16"/><rect class="zone" x="736" y="20" width="448" height="256" rx="16"/><path class="edge sync" data-step="2" d="M224,90 L268.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="3" d="M456,90 L500.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="4" d="M700,90 L744.5,90" marker-end="url(#arrow)"/><path class="edge async" data-step="5" d="M882,130 L882,210 Q882,220 872,220 L707.5,220" marker-end="url(#arrow)"/><g class="node c-teal" data-step="1" data-st="postgresql-flow.6b83b3"><rect class="card" x="32" y="50" width="192" height="80" rx="12"/><rect class="wash" x="32" y="50" width="192" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="44" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="49" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg><text class="title" x="80" y="80">createOrder</text><rect class="row" x="40" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="50" y="112">orders.js:6</text><circle class="num" cx="204" cy="74" r="11"/><text class="num-t" x="204" y="78" text-anchor="middle">1</text></g><g class="node c-blue" data-step="2" data-st="postgresql-flow.4791b4"><rect class="card" x="276" y="50" width="180" height="80" rx="12"/><rect class="wash" x="276" y="50" width="180" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="288" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg><text class="title" x="324" y="80">Pool</text><rect class="row" x="284" y="94" width="164" height="28" rx="6"/><text class="row-t first" x="294" y="112">server/db.js</text><circle class="num" cx="436" cy="74" r="11"/><text class="num-t" x="436" y="78" text-anchor="middle">2</text></g><g class="node c-blue" data-step="3" data-st="postgresql-flow.1a4ad6"><rect class="card" x="508" y="50" width="192" height="80" rx="12"/><rect class="wash" x="508" y="50" width="192" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="520" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="525" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg><text class="title" x="556" y="80">Client</text><rect class="row" x="516" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="526" y="112">one connection</text><circle class="num" cx="680" cy="74" r="11"/><text class="num-t" x="680" y="78" text-anchor="middle">3</text></g><g class="node c-orange" data-step="4" data-st="postgresql-flow.8ae3ae"><rect class="card" x="752" y="50" width="260" height="80" rx="12"/><rect class="wash" x="752" y="50" width="260" height="80" rx="12" fill="url(#wash-orange)"/><rect class="badge" x="764" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="769" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg><text class="title" x="800" y="80">INSERT … RETURNING</text><rect class="row" x="760" y="94" width="244" height="28" rx="6"/><text class="row-t first" x="770" y="112">orders table</text><circle class="num" cx="992" cy="74" r="11"/><text class="num-t" x="992" y="78" text-anchor="middle">4</text></g><g class="node c-teal" data-step="5" data-st="postgresql-flow.35e80d"><rect class="card" x="276" y="180" width="424" height="80" rx="12"/><rect class="wash" x="276" y="180" width="424" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="288" y="192" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="197" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg><text class="title" x="324" y="210">Result</text><rect class="row" x="284" y="224" width="408" height="28" rx="6"/><text class="row-t first" x="294" y="242">rows[0].id → 201 { id }</text><circle class="num" cx="680" cy="204" r="11"/><text class="num-t" x="680" y="208" text-anchor="middle">5</text></g><circle class="port" cx="224" cy="90" r="4.5"/><circle class="port" cx="276" cy="90" r="4.5"/><circle class="port" cx="456" cy="90" r="4.5"/><circle class="port" cx="508" cy="90" r="4.5"/><circle class="port" cx="700" cy="90" r="4.5"/><circle class="port" cx="752" cy="90" r="4.5"/><circle class="port" cx="882" cy="130" r="4.5"/><circle class="port" cx="700" cy="220" r="4.5"/><rect class="zone-pill" x="28" y="11" width="158" height="18" rx="9"/><text class="zone-label" x="36" y="24">API PROCESS · SERVER/</text><rect class="zone-pill" x="748" y="11" width="84" height="18" rx="9"/><text class="zone-label" x="756" y="24">POSTGRESQL</text><rect class="edge-pill" x="861" y="162" width="42" height="20" rx="10"/><text class="edge-label" x="882" y="176" text-anchor="middle">rows</text></svg><ol class="dg-stack is-flow"><li class="st-node c-teal" data-step="1" data-st="postgresql-flow.6b83b3"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg></span><span class="st-text"><b>createOrder</b><span>orders.js:6</span></span><span class="num-ring">1</span></li><li class="st-node c-blue" data-step="2" data-st="postgresql-flow.4791b4"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span><span class="st-text"><b>Pool</b><span>server/db.js</span></span><span class="num-ring">2</span></li><li class="st-node c-blue" data-step="3" data-st="postgresql-flow.1a4ad6"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg></span><span class="st-text"><b>Client</b><span>one connection</span></span><span class="num-ring">3</span></li><li class="st-node c-orange" data-step="4" data-st="postgresql-flow.8ae3ae"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span><span class="st-text"><b>INSERT … RETURNING</b><span>orders table</span></span><span class="num-ring">4</span></li><li class="st-node c-teal" data-step="5" data-st="postgresql-flow.35e80d"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg></span><span class="st-text"><b>Result</b><span>rows[0].id → 201 { id }</span></span><span class="num-ring">5</span></li></ol></div>
+  <p class="caption" data-st="postgresql-usage.41ca5e">Placing an order: the handler calls <code>db.query</code> with the SQL and a values array, the pool lends it a connection, PostgreSQL runs the insert, and the result's <code>rows</code> come back to the handler. The <a href="#postgresql-walkthrough">guided walkthrough</a> follows steps 1–5.</p>
 
 
   <div class="subsec" id="postgresql-usage--every-query"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-usage--every-query-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Every query</span></button></h3><div class="subsec-body" id="postgresql-usage--every-query-body">
@@ -1172,11 +1208,11 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
     <colgroup><col style="width:24%"><col><col style="width:26%"></colgroup>
     <tr><th>Endpoint</th><th>SQL (values)</th><th>Where (repo path)</th></tr>
     <tr class="group" style="--accent: var(--c-data)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>products</td></tr>
-    <tr><td><b>GET /api/products</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from products</code>, all rows</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/products.js:3</code></div></td></tr>
-    <tr><td><b>GET /api/products/:id</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from products where id=$1</code> (<code>req.params.id</code>), first row</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/products.js:4</code></div></td></tr>
+    <tr data-st="postgresql-usage.930aa1"><td><b>GET /api/products</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from products</code>, all rows</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/products.js:3</code></div></td></tr>
+    <tr data-st="postgresql-usage.325829"><td><b>GET /api/products/:id</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from products where id=$1</code> (<code>req.params.id</code>), first row</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/products.js:4</code></div></td></tr>
     <tr class="group" style="--accent: var(--c-data)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>orders</td></tr>
-    <tr><td><b>POST /api/orders</b></td><td data-th="SQL (values)"><div class="cell"><code>insert into orders(items) values ($1) returning id</code> (the cart as a JSON string)</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
-    <tr><td><b>GET /api/orders/:id</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from orders where id=$1</code> (<code>req.params.id</code>), first row</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/orders.js:10</code></div></td></tr>
+    <tr data-st="postgresql-usage.fd17b5"><td><b>POST /api/orders</b></td><td data-th="SQL (values)"><div class="cell"><code>insert into orders(items) values ($1) returning id</code> (the cart as a JSON string)</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
+    <tr data-st="postgresql-usage.54f97a"><td><b>GET /api/orders/:id</b></td><td data-th="SQL (values)"><div class="cell"><code>select * from orders where id=$1</code> (<code>req.params.id</code>), first row</div></td><td data-th="Where (repo path)"><div class="cell"><code>server/routes/orders.js:10</code></div></td></tr>
   </table>
 
 </div></div>
@@ -1186,12 +1222,12 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
     <colgroup><col style="width:22%"><col><col style="width:28%"></colgroup>
     <tr><th>Piece</th><th>Role</th><th>Where</th></tr>
     <tr class="group" style="--accent: var(--c-run)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></g></svg></span>In the API</td></tr>
-    <tr><td><b>Pool</b></td><td data-th="Role"><div class="cell">One <code>new Pool(…)</code>, created when <code>server/db.js</code> is first required and shared by every route.</div></td><td data-th="Where"><div class="cell"><code>server/db.js:2</code></div></td></tr>
-    <tr><td><b>DATABASE_URL</b></td><td data-th="Role"><div class="cell">The connection string the pool is built from. Nothing in the repo sets it: not CI, not the <code>Dockerfile</code>.</div></td><td data-th="Where"><div class="cell"><code>server/db.js:2</code></div></td></tr>
-    <tr><td><b>pg</b></td><td data-th="Role"><div class="cell">The node-postgres client package, range <code>^8.11.0</code>, no lockfile (see <a href="#postgresql-versions">Versions</a>).</div></td><td data-th="Where"><div class="cell"><code>package.json:10</code></div></td></tr>
+    <tr data-st="postgresql-usage.c4b12a"><td><b>Pool</b></td><td data-th="Role"><div class="cell">One <code>new Pool(…)</code>, created when <code>server/db.js</code> is first required and shared by every route.</div></td><td data-th="Where"><div class="cell"><code>server/db.js:2</code></div></td></tr>
+    <tr data-st="postgresql-usage.1047fd"><td><b>DATABASE_URL</b></td><td data-th="Role"><div class="cell">The connection string the pool is built from. Nothing in the repo sets it: not CI, not the <code>Dockerfile</code>.</div></td><td data-th="Where"><div class="cell"><code>server/db.js:2</code></div></td></tr>
+    <tr data-st="postgresql-usage.f15107"><td><b>pg</b></td><td data-th="Role"><div class="cell">The node-postgres client package, range <code>^8.11.0</code>, no lockfile (see <a href="#postgresql-versions">Versions</a>).</div></td><td data-th="Where"><div class="cell"><code>package.json:10</code></div></td></tr>
     <tr class="group" style="--accent: var(--c-data)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg></span>In the database</td></tr>
-    <tr><td><b>products</b></td><td data-th="Role"><div class="cell">Has an <code>id</code> column; other columns aren't visible in the code (<code>select *</code>).</div></td><td data-th="Where"><div class="cell">no schema in repo</div></td></tr>
-    <tr><td><b>orders</b></td><td data-th="Role"><div class="cell">Has <code>id</code> (generated by the database, since the insert doesn't set it) and <code>items</code>.</div></td><td data-th="Where"><div class="cell">no schema in repo</div></td></tr>
+    <tr data-st="postgresql-usage.90879e"><td><b>products</b></td><td data-th="Role"><div class="cell">Has an <code>id</code> column; other columns aren't visible in the code (<code>select *</code>).</div></td><td data-th="Where"><div class="cell">no schema in repo</div></td></tr>
+    <tr data-st="postgresql-usage.8a0c7f"><td><b>orders</b></td><td data-th="Role"><div class="cell">Has <code>id</code> (generated by the database, since the insert doesn't set it) and <code>items</code>.</div></td><td data-th="Where"><div class="cell">no schema in repo</div></td></tr>
   </table>
 </div></div>
 </div>
@@ -1199,45 +1235,45 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ GUIDED WALKTHROUGH ============ -->
 <section id="postgresql-walkthrough" class="sec walk">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Guided walkthrough</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Follow one write, placing an order with <code>POST /api/orders</code>, from the handler to PostgreSQL and back. The <a href="../shopfront-guide/shopfront-guide.html#express-walkthrough">Express walkthrough</a> covers the same request up to the handler; this one picks up there. Sources: <code>server/routes/orders.js</code>, <code>server/db.js</code>.</p>
+  <p class="sub" data-st="postgresql-walkthrough.fe4c23">Follow one write, placing an order with <code>POST /api/orders</code>, from the handler to PostgreSQL and back. The <a href="../shopfront-guide/shopfront-guide.html#express-walkthrough">Express walkthrough</a> covers the same request up to the handler; this one picks up there. Sources: <code>server/routes/orders.js</code>, <code>server/db.js</code>.</p>
   <div class="sec-body" id="postgresql-walkthrough-body">
   <div class="legend"><span class="lg-item"><span class="lg-badge c-blue"><svg viewBox="0 0 24 24"><g class="ln"><path d="m10.586 5.414-5.172 5.172"/><path d="m18.586 13.414-5.172 5.172"/><path d="M6 12h12"/><circle cx="12" cy="20" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="4" cy="12" r="2"/></g></svg></span>Edge &amp; messaging</span><span class="lg-item"><span class="lg-badge c-teal"><svg viewBox="0 0 24 24"><g class="ln"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></g></svg></span>Compute &amp; app code</span><span class="lg-item"><span class="lg-badge c-orange"><svg viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>Data store</span><span class="lg-sep"></span><span class="lg-item lg-line"><svg width="34" height="10"><path class="edge sync" d="M2,5 L32,5" marker-end="url(#arrow)"/></svg>Synchronous call</span><span class="lg-item lg-line"><svg width="34" height="10"><path class="edge async" d="M2,5 L32,5" marker-end="url(#arrow)"/></svg>Async or queued</span></div>
-  <div class="diagram" data-name="postgresql-flow"><svg class="dg" viewBox="0 0 1200 292" role="img" aria-label="How a query travels from a handler to PostgreSQL and back"><rect class="zone" x="16" y="20" width="700" height="256" rx="16"/><rect class="zone" x="736" y="20" width="448" height="256" rx="16"/><path class="edge sync" data-step="2" d="M224,90 L268.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="3" d="M456,90 L500.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="4" d="M700,90 L744.5,90" marker-end="url(#arrow)"/><path class="edge async" data-step="5" d="M882,130 L882,210 Q882,220 872,220 L707.5,220" marker-end="url(#arrow)"/><g class="node c-teal" data-step="1"><rect class="card" x="32" y="50" width="192" height="80" rx="12"/><rect class="wash" x="32" y="50" width="192" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="44" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="49" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg><text class="title" x="80" y="80">createOrder</text><rect class="row" x="40" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="50" y="112">orders.js:6</text><circle class="num" cx="204" cy="74" r="11"/><text class="num-t" x="204" y="78" text-anchor="middle">1</text></g><g class="node c-blue" data-step="2"><rect class="card" x="276" y="50" width="180" height="80" rx="12"/><rect class="wash" x="276" y="50" width="180" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="288" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg><text class="title" x="324" y="80">Pool</text><rect class="row" x="284" y="94" width="164" height="28" rx="6"/><text class="row-t first" x="294" y="112">server/db.js</text><circle class="num" cx="436" cy="74" r="11"/><text class="num-t" x="436" y="78" text-anchor="middle">2</text></g><g class="node c-blue" data-step="3"><rect class="card" x="508" y="50" width="192" height="80" rx="12"/><rect class="wash" x="508" y="50" width="192" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="520" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="525" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg><text class="title" x="556" y="80">Client</text><rect class="row" x="516" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="526" y="112">one connection</text><circle class="num" cx="680" cy="74" r="11"/><text class="num-t" x="680" y="78" text-anchor="middle">3</text></g><g class="node c-orange" data-step="4"><rect class="card" x="752" y="50" width="260" height="80" rx="12"/><rect class="wash" x="752" y="50" width="260" height="80" rx="12" fill="url(#wash-orange)"/><rect class="badge" x="764" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="769" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg><text class="title" x="800" y="80">INSERT … RETURNING</text><rect class="row" x="760" y="94" width="244" height="28" rx="6"/><text class="row-t first" x="770" y="112">orders table</text><circle class="num" cx="992" cy="74" r="11"/><text class="num-t" x="992" y="78" text-anchor="middle">4</text></g><g class="node c-teal" data-step="5"><rect class="card" x="276" y="180" width="424" height="80" rx="12"/><rect class="wash" x="276" y="180" width="424" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="288" y="192" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="197" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg><text class="title" x="324" y="210">Result</text><rect class="row" x="284" y="224" width="408" height="28" rx="6"/><text class="row-t first" x="294" y="242">rows[0].id → 201 { id }</text><circle class="num" cx="680" cy="204" r="11"/><text class="num-t" x="680" y="208" text-anchor="middle">5</text></g><circle class="port" cx="224" cy="90" r="4.5"/><circle class="port" cx="276" cy="90" r="4.5"/><circle class="port" cx="456" cy="90" r="4.5"/><circle class="port" cx="508" cy="90" r="4.5"/><circle class="port" cx="700" cy="90" r="4.5"/><circle class="port" cx="752" cy="90" r="4.5"/><circle class="port" cx="882" cy="130" r="4.5"/><circle class="port" cx="700" cy="220" r="4.5"/><rect class="zone-pill" x="28" y="11" width="158" height="18" rx="9"/><text class="zone-label" x="36" y="24">API PROCESS · SERVER/</text><rect class="zone-pill" x="748" y="11" width="84" height="18" rx="9"/><text class="zone-label" x="756" y="24">POSTGRESQL</text><rect class="edge-pill" x="861" y="162" width="42" height="20" rx="10"/><text class="edge-label" x="882" y="176" text-anchor="middle">rows</text></svg><ol class="dg-stack is-flow"><li class="st-node c-teal" data-step="1"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg></span><span class="st-text"><b>createOrder</b><span>orders.js:6</span></span><span class="num-ring">1</span></li><li class="st-node c-blue" data-step="2"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span><span class="st-text"><b>Pool</b><span>server/db.js</span></span><span class="num-ring">2</span></li><li class="st-node c-blue" data-step="3"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg></span><span class="st-text"><b>Client</b><span>one connection</span></span><span class="num-ring">3</span></li><li class="st-node c-orange" data-step="4"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span><span class="st-text"><b>INSERT … RETURNING</b><span>orders table</span></span><span class="num-ring">4</span></li><li class="st-node c-teal" data-step="5"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg></span><span class="st-text"><b>Result</b><span>rows[0].id → 201 { id }</span></span><span class="num-ring">5</span></li></ol></div>
+  <div class="diagram" data-name="postgresql-flow"><svg class="dg" viewBox="0 0 1200 292" role="img" aria-label="How a query travels from a handler to PostgreSQL and back"><rect class="zone" x="16" y="20" width="700" height="256" rx="16"/><rect class="zone" x="736" y="20" width="448" height="256" rx="16"/><path class="edge sync" data-step="2" d="M224,90 L268.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="3" d="M456,90 L500.5,90" marker-end="url(#arrow)"/><path class="edge sync" data-step="4" d="M700,90 L744.5,90" marker-end="url(#arrow)"/><path class="edge async" data-step="5" d="M882,130 L882,210 Q882,220 872,220 L707.5,220" marker-end="url(#arrow)"/><g class="node c-teal" data-step="1" data-st="postgresql-flow.6b83b3"><rect class="card" x="32" y="50" width="192" height="80" rx="12"/><rect class="wash" x="32" y="50" width="192" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="44" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="49" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg><text class="title" x="80" y="80">createOrder</text><rect class="row" x="40" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="50" y="112">orders.js:6</text><circle class="num" cx="204" cy="74" r="11"/><text class="num-t" x="204" y="78" text-anchor="middle">1</text></g><g class="node c-blue" data-step="2" data-st="postgresql-flow.4791b4"><rect class="card" x="276" y="50" width="180" height="80" rx="12"/><rect class="wash" x="276" y="50" width="180" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="288" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg><text class="title" x="324" y="80">Pool</text><rect class="row" x="284" y="94" width="164" height="28" rx="6"/><text class="row-t first" x="294" y="112">server/db.js</text><circle class="num" cx="436" cy="74" r="11"/><text class="num-t" x="436" y="78" text-anchor="middle">2</text></g><g class="node c-blue" data-step="3" data-st="postgresql-flow.1a4ad6"><rect class="card" x="508" y="50" width="192" height="80" rx="12"/><rect class="wash" x="508" y="50" width="192" height="80" rx="12" fill="url(#wash-blue)"/><rect class="badge" x="520" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="525" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg><text class="title" x="556" y="80">Client</text><rect class="row" x="516" y="94" width="176" height="28" rx="6"/><text class="row-t first" x="526" y="112">one connection</text><circle class="num" cx="680" cy="74" r="11"/><text class="num-t" x="680" y="78" text-anchor="middle">3</text></g><g class="node c-orange" data-step="4" data-st="postgresql-flow.8ae3ae"><rect class="card" x="752" y="50" width="260" height="80" rx="12"/><rect class="wash" x="752" y="50" width="260" height="80" rx="12" fill="url(#wash-orange)"/><rect class="badge" x="764" y="62" width="26" height="26" rx="8"/><svg class="glyph" x="769" y="67" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg><text class="title" x="800" y="80">INSERT … RETURNING</text><rect class="row" x="760" y="94" width="244" height="28" rx="6"/><text class="row-t first" x="770" y="112">orders table</text><circle class="num" cx="992" cy="74" r="11"/><text class="num-t" x="992" y="78" text-anchor="middle">4</text></g><g class="node c-teal" data-step="5" data-st="postgresql-flow.35e80d"><rect class="card" x="276" y="180" width="424" height="80" rx="12"/><rect class="wash" x="276" y="180" width="424" height="80" rx="12" fill="url(#wash-teal)"/><rect class="badge" x="288" y="192" width="26" height="26" rx="8"/><svg class="glyph" x="293" y="197" width="16" height="16" viewBox="0 0 24 24"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg><text class="title" x="324" y="210">Result</text><rect class="row" x="284" y="224" width="408" height="28" rx="6"/><text class="row-t first" x="294" y="242">rows[0].id → 201 { id }</text><circle class="num" cx="680" cy="204" r="11"/><text class="num-t" x="680" y="208" text-anchor="middle">5</text></g><circle class="port" cx="224" cy="90" r="4.5"/><circle class="port" cx="276" cy="90" r="4.5"/><circle class="port" cx="456" cy="90" r="4.5"/><circle class="port" cx="508" cy="90" r="4.5"/><circle class="port" cx="700" cy="90" r="4.5"/><circle class="port" cx="752" cy="90" r="4.5"/><circle class="port" cx="882" cy="130" r="4.5"/><circle class="port" cx="700" cy="220" r="4.5"/><rect class="zone-pill" x="28" y="11" width="158" height="18" rx="9"/><text class="zone-label" x="36" y="24">API PROCESS · SERVER/</text><rect class="zone-pill" x="748" y="11" width="84" height="18" rx="9"/><text class="zone-label" x="756" y="24">POSTGRESQL</text><rect class="edge-pill" x="861" y="162" width="42" height="20" rx="10"/><text class="edge-label" x="882" y="176" text-anchor="middle">rows</text></svg><ol class="dg-stack is-flow"><li class="st-node c-teal" data-step="1" data-st="postgresql-flow.6b83b3"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg></span><span class="st-text"><b>createOrder</b><span>orders.js:6</span></span><span class="num-ring">1</span></li><li class="st-node c-blue" data-step="2" data-st="postgresql-flow.4791b4"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></svg></span><span class="st-text"><b>Pool</b><span>server/db.js</span></span><span class="num-ring">2</span></li><li class="st-node c-blue" data-step="3" data-st="postgresql-flow.1a4ad6"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></g></svg></span><span class="st-text"><b>Client</b><span>one connection</span></span><span class="num-ring">3</span></li><li class="st-node c-orange" data-step="4" data-st="postgresql-flow.8ae3ae"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span><span class="st-text"><b>INSERT … RETURNING</b><span>orders table</span></span><span class="num-ring">4</span></li><li class="st-node c-teal" data-step="5" data-st="postgresql-flow.35e80d"><span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></g></svg></span><span class="st-text"><b>Result</b><span>rows[0].id → 201 { id }</span></span><span class="num-ring">5</span></li></ol></div>
 
 
   <div class="subsec step" id="postgresql-walkthrough--1-the-handler-calls-db-query" data-step="1"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--1-the-handler-calls-db-query-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label"><span class="step-n">1</span><span class="step-sep"> · </span><span>The handler calls db.query</span></span></button></h3><div class="subsec-body" id="postgresql-walkthrough--1-the-handler-calls-db-query-body">
-  <p><code>createOrder</code> passes two things: SQL with a <code>$1</code> placeholder, and an array of values. The cart is turned into a JSON string first. Concept: <a href="#postgresql-concepts">parameterized queries</a>.</p>
-  <figure class="code-block"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">server/routes/orders.js</span><span class="code-lines">lines 6–7</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl" data-n="6"><span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> db.<span class="tk-fn">query</span>(<span class="tk-str">'insert into orders(items) values ($1) returning id'</span>, [JSON.<span class="tk-fn">stringify</span>(req.body.items)]);
+  <p data-st="postgresql-walkthrough.7d8134"><code>createOrder</code> passes two things: SQL with a <code>$1</code> placeholder, and an array of values. The cart is turned into a JSON string first. Concept: <a href="#postgresql-concepts">parameterized queries</a>.</p>
+  <figure class="code-block" data-st="postgresql-walkthrough.8b4914"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">server/routes/orders.js</span><span class="code-lines">lines 6–7</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl" data-n="6"><span class="tk-kw">const</span> { rows } = <span class="tk-kw">await</span> db.<span class="tk-fn">query</span>(<span class="tk-str">'insert into orders(items) values ($1) returning id'</span>, [JSON.<span class="tk-fn">stringify</span>(req.body.items)]);
 </span><span class="cl" data-n="7">res.<span class="tk-fn">status</span>(<span class="tk-num">201</span>).<span class="tk-fn">json</span>({ <span class="tk-key">id</span>: rows[<span class="tk-num">0</span>].id });</span></code></pre></figure>
 
 </div></div>
 
   <div class="subsec step" id="postgresql-walkthrough--2-the-pool" data-step="2"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--2-the-pool-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label"><span class="step-n">2</span><span class="step-sep"> · </span><span>The pool</span></span></button></h3><div class="subsec-body" id="postgresql-walkthrough--2-the-pool-body">
-  <p><code>db</code> is the shared pool from <code>server/db.js</code>. <code>pool.query</code> borrows a connection, runs one statement on it, and gives the connection back. Concept: <a href="#postgresql-concepts">pool</a>.</p>
-  <figure class="code-block"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">server/db.js</span><span class="code-lines">lines 1–2</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl" data-n="1"><span class="tk-kw">const</span> { Pool } = <span class="tk-fn">require</span>(<span class="tk-str">'pg'</span>);
+  <p data-st="postgresql-walkthrough.e89789"><code>db</code> is the shared pool from <code>server/db.js</code>. <code>pool.query</code> borrows a connection, runs one statement on it, and gives the connection back. Concept: <a href="#postgresql-concepts">pool</a>.</p>
+  <figure class="code-block" data-st="postgresql-walkthrough.6d60d5"><figcaption><span class="code-lang">JavaScript</span><span class="code-title">server/db.js</span><span class="code-lines">lines 1–2</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-js"><span class="cl" data-n="1"><span class="tk-kw">const</span> { Pool } = <span class="tk-fn">require</span>(<span class="tk-str">'pg'</span>);
 </span><span class="cl" data-n="2">module.exports = <span class="tk-kw">new</span> <span class="tk-fn">Pool</span>({ <span class="tk-key">connectionString</span>: process.env.DATABASE_URL });</span></code></pre></figure>
 
 </div></div>
 
   <div class="subsec step" id="postgresql-walkthrough--3-a-connection-sends-the-query" data-step="3"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--3-a-connection-sends-the-query-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label"><span class="step-n">3</span><span class="step-sep"> · </span><span>A connection sends the query</span></span></button></h3><div class="subsec-body" id="postgresql-walkthrough--3-a-connection-sends-the-query-body">
-  <p>The SQL text and the values travel separately, so the cart's contents can't change the meaning of the SQL. PostgreSQL treats <code>$1</code> as data, whatever it contains.</p>
+  <p data-st="postgresql-walkthrough.5c874f">The SQL text and the values travel separately, so the cart's contents can't change the meaning of the SQL. PostgreSQL treats <code>$1</code> as data, whatever it contains.</p>
 
 </div></div>
 
   <div class="subsec step" id="postgresql-walkthrough--4-postgresql-runs-the-insert" data-step="4"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--4-postgresql-runs-the-insert-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label"><span class="step-n">4</span><span class="step-sep"> · </span><span>PostgreSQL runs the insert</span></span></button></h3><div class="subsec-body" id="postgresql-walkthrough--4-postgresql-runs-the-insert-body">
-  <p>PostgreSQL inserts a row into <code>orders</code> and, because of <code>returning id</code>, sends back the id it generated, in the same round trip. Where the flow stops today: the repo doesn't define the <code>orders</code> table, so the column types (is <code>items</code> <code>json</code>, <code>jsonb</code>, or <code>text</code>?) can only be read from a running database.</p>
+  <p data-st="postgresql-walkthrough.948d4d">PostgreSQL inserts a row into <code>orders</code> and, because of <code>returning id</code>, sends back the id it generated, in the same round trip. Where the flow stops today: the repo doesn't define the <code>orders</code> table, so the column types (is <code>items</code> <code>json</code>, <code>jsonb</code>, or <code>text</code>?) can only be read from a running database.</p>
   <figure class="code-block"><figcaption><span class="code-lang">SQL</span><span class="code-title">The statement PostgreSQL runs</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-sql"><span class="cl"><span class="tk-kw">insert</span> <span class="tk-kw">into</span> <span class="tk-fn">orders</span>(items) <span class="tk-kw">values</span> (<span class="tk-var">$1</span>) <span class="tk-kw">returning</span> id;
 </span><span class="cl"><span class="tk-com">-- $1 = '[{"productId":42,"qty":1}]'</span></span></code></pre></figure>
 
 </div></div>
 
   <div class="subsec step last-step" id="postgresql-walkthrough--5-the-result" data-step="5"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--5-the-result-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label"><span class="step-n">5</span><span class="step-sep"> · </span><span>The result</span></span></button></h3><div class="subsec-body" id="postgresql-walkthrough--5-the-result-body">
-  <p><code>db.query</code> resolves to a result object; Shopfront uses only <code>rows</code>, an array of plain objects keyed by column name. <code>rows[0].id</code> is the new order's id. If the query fails, the promise rejects, and because the handler has no <code>try/catch</code>, that crashes the process in Express 4 (see the <a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</p>
+  <p data-st="postgresql-walkthrough.42e54d"><code>db.query</code> resolves to a result object; Shopfront uses only <code>rows</code>, an array of plain objects keyed by column name. <code>rows[0].id</code> is the new order's id. If the query fails, the promise rejects, and because the handler has no <code>try/catch</code>, that crashes the process in Express 4 (see the <a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</p>
 
 </div></div>
 
   <div class="subsec" id="postgresql-walkthrough--try-it-yourself"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-walkthrough--try-it-yourself-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Try it yourself</span></button></h3><div class="subsec-body" id="postgresql-walkthrough--try-it-yourself-body">
-  <p>None of the repo's tests touch the database, and it has no schema, so you need a local PostgreSQL with an <code>orders</code> table you create yourself (<a href="#postgresql-recipes">recipe</a>). Then:</p>
+  <p data-st="postgresql-walkthrough.eb3481">None of the repo's tests touch the database, and it has no schema, so you need a local PostgreSQL with an <code>orders</code> table you create yourself (<a href="#postgresql-recipes">recipe</a>). Then:</p>
   <figure class="code-block"><figcaption><span class="code-lang">Shell</span><span class="code-title">Local only</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-bash"><span class="cl"><span class="tk-fn">export</span> DATABASE_URL=postgres://postgres:&lt;local-password&gt;@localhost:5432/postgres
 </span><span class="cl"><span class="tk-fn">npm</span> run dev
 </span><span class="cl"><span class="tk-fn">curl</span> <span class="tk-attr">-X</span> POST http://localhost:4000/api/orders \
@@ -1249,26 +1285,26 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ PATTERNS & GOTCHAS ============ -->
 <section id="postgresql-conventions" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-conventions-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Patterns &amp; gotchas</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Shopfront's database code gets the most important thing right: every value is parameterized. The gotchas are about what happens when something goes wrong. Sources: <code>server/db.js</code>, <code>server/routes/</code>.</p>
+  <p class="sub" data-st="postgresql-conventions.be7872">Shopfront's database code gets the most important thing right: every value is parameterized. The gotchas are about what happens when something goes wrong. Sources: <code>server/db.js</code>, <code>server/routes/</code>.</p>
   <div class="sec-body" id="postgresql-conventions-body">
   <div class="grid">
     <div class="card" style="--accent: var(--c-run)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></g></svg></span>Conventions here</h3>
       <ul>
-        <li><b>One shared pool</b>, required as <code>db</code> from <code>server/db.js</code>, the single module the node-postgres <a href="https://node-postgres.com/guides/project-structure" target="_blank" rel="noopener noreferrer">project-structure guide</a> recommends.</li>
-        <li><b>Always parameterized</b>: <code>$1</code> with a values array in all 4 queries, never string concatenation.</li>
-        <li><b>JSON is stringified on purpose</b>: <code>JSON.stringify(req.body.items)</code> (<code>server/routes/orders.js:6</code>). Passing the array itself would send a Postgres array, not JSON.</li>
-        <li><b>Ids come back with RETURNING</b> instead of a second query.</li>
+        <li data-st="postgresql-conventions.edb98f"><b>One shared pool</b>, required as <code>db</code> from <code>server/db.js</code>, the single module the node-postgres <a href="https://node-postgres.com/guides/project-structure" target="_blank" rel="noopener noreferrer">project-structure guide</a> recommends.</li>
+        <li data-st="postgresql-conventions.b2db78"><b>Always parameterized</b>: <code>$1</code> with a values array in all 4 queries, never string concatenation.</li>
+        <li data-st="postgresql-conventions.f74759"><b>JSON is stringified on purpose</b>: <code>JSON.stringify(req.body.items)</code> (<code>server/routes/orders.js:6</code>). Passing the array itself would send a Postgres array, not JSON.</li>
+        <li data-st="postgresql-conventions.0387ae"><b>Ids come back with RETURNING</b> instead of a second query.</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-ext)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></g></svg></span>Gotchas</h3>
       <ul>
-        <li><b>No pool error listener.</b> If the database drops an idle connection, node-postgres emits an <code>error</code> on the pool; with no <code>pool.on('error')</code> in <code>server/db.js</code>, that can crash the process (<a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a>).</li>
-        <li><b>Query errors crash the server too</b>: handlers <code>await db.query</code> with no <code>try/catch</code>, and Express 4 doesn't catch rejected promises (<a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</li>
-        <li><b>A missing DATABASE_URL fails quietly.</b> In current node-postgres releases, an undefined connection string falls back to <code>PG*</code> variables and localhost, so a misconfigured server starts fine and only fails on its first query.</li>
-        <li><b>No schema in the repo.</b> Column types, constraints, and indexes exist only in whatever database you point at. If <code>id</code> is a <code>bigint</code>, it comes back as a string (<code>"42"</code>, not <code>42</code>).</li>
-        <li><b>No connection timeout.</b> The pool's default is to wait forever for a free connection, so a leak or a stuck database makes requests hang rather than fail.</li>
+        <li data-st="postgresql-conventions.15dac0"><b>No pool error listener.</b> If the database drops an idle connection, node-postgres emits an <code>error</code> on the pool; with no <code>pool.on('error')</code> in <code>server/db.js</code>, that can crash the process (<a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool</a>).</li>
+        <li data-st="postgresql-conventions.460095"><b>Query errors crash the server too</b>: handlers <code>await db.query</code> with no <code>try/catch</code>, and Express 4 doesn't catch rejected promises (<a href="../shopfront-guide/shopfront-guide.html#express-conventions">Express gotchas</a>).</li>
+        <li data-st="postgresql-conventions.400123"><b>A missing DATABASE_URL fails quietly.</b> In current node-postgres releases, an undefined connection string falls back to <code>PG*</code> variables and localhost, so a misconfigured server starts fine and only fails on its first query.</li>
+        <li data-st="postgresql-conventions.8f22e8"><b>No schema in the repo.</b> Column types, constraints, and indexes exist only in whatever database you point at. If <code>id</code> is a <code>bigint</code>, it comes back as a string (<code>"42"</code>, not <code>42</code>).</li>
+        <li data-st="postgresql-conventions.038521"><b>No connection timeout.</b> The pool's default is to wait forever for a free connection, so a leak or a stuck database makes requests hang rather than fail.</li>
       </ul>
     </div>
   </div>
@@ -1277,19 +1313,19 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ COMMON CHANGES ============ -->
 <section id="postgresql-recipes" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-recipes-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Common changes</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Database changes you're likely to make in Shopfront. The repo has no schema, so start by creating one locally. Sources: <code>server/db.js</code>, <code>server/routes/</code>.</p>
+  <p class="sub" data-st="postgresql-recipes.5393d1">Database changes you're likely to make in Shopfront. The repo has no schema, so start by creating one locally. Sources: <code>server/db.js</code>, <code>server/routes/</code>.</p>
   <div class="sec-body" id="postgresql-recipes-body">
   <table>
     <tr><th style="width:22%">Task</th><th>Steps</th><th style="width:26%">Where</th></tr>
-    <tr><td><b>Run a local database</b></td><td data-th="Steps"><div class="cell">Start PostgreSQL in Docker, create the two tables (below), and set <code>DATABASE_URL</code> before <code>npm run dev</code>.</div></td><td data-th="Where"><div class="cell"><code>server/db.js</code></div></td></tr>
-    <tr><td><b>Add a query</b></td><td data-th="Steps"><div class="cell">Call <code>db.query(sql, values)</code> with <code>$1</code> placeholders; check <code>rows.length</code> for "not found"; wrap it in <code>try/catch</code> and call <code>next(err)</code>.</div></td><td data-th="Where"><div class="cell"><code>server/routes/</code></div></td></tr>
-    <tr><td><b>Write two things at once</b></td><td data-th="Steps"><div class="cell">Use a transaction on one client from <code>db.connect()</code>, and release it in <code>finally</code> (<a href="#postgresql-concepts">example</a>).</div></td><td data-th="Where"><div class="cell"><code>server/routes/orders.js</code></div></td></tr>
-    <tr><td><b>Make failures visible</b></td><td data-th="Steps"><div class="cell">Add <code>pool.on('error', …)</code> in <code>server/db.js</code>, and fail fast at startup if <code>DATABASE_URL</code> is missing.</div></td><td data-th="Where"><div class="cell"><code>server/db.js</code></div></td></tr>
+    <tr data-st="postgresql-recipes.3a1458"><td><b>Run a local database</b></td><td data-th="Steps"><div class="cell">Start PostgreSQL in Docker, create the two tables (below), and set <code>DATABASE_URL</code> before <code>npm run dev</code>.</div></td><td data-th="Where"><div class="cell"><code>server/db.js</code></div></td></tr>
+    <tr data-st="postgresql-recipes.370d64"><td><b>Add a query</b></td><td data-th="Steps"><div class="cell">Call <code>db.query(sql, values)</code> with <code>$1</code> placeholders; check <code>rows.length</code> for "not found"; wrap it in <code>try/catch</code> and call <code>next(err)</code>.</div></td><td data-th="Where"><div class="cell"><code>server/routes/</code></div></td></tr>
+    <tr data-st="postgresql-recipes.b1bba8"><td><b>Write two things at once</b></td><td data-th="Steps"><div class="cell">Use a transaction on one client from <code>db.connect()</code>, and release it in <code>finally</code> (<a href="#postgresql-concepts">example</a>).</div></td><td data-th="Where"><div class="cell"><code>server/routes/orders.js</code></div></td></tr>
+    <tr data-st="postgresql-recipes.966d43"><td><b>Make failures visible</b></td><td data-th="Steps"><div class="cell">Add <code>pool.on('error', …)</code> in <code>server/db.js</code>, and fail fast at startup if <code>DATABASE_URL</code> is missing.</div></td><td data-th="Where"><div class="cell"><code>server/db.js</code></div></td></tr>
   </table>
 
 
   <div class="subsec" id="postgresql-recipes--a-local-schema-that-matches-the-code"><h3 class="subsec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-recipes--a-local-schema-that-matches-the-code-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">A local schema that matches the code</span></button></h3><div class="subsec-body" id="postgresql-recipes--a-local-schema-that-matches-the-code-body">
-  <p>These tables are inferred from the queries (<code>id</code> is generated, <code>items</code> receives JSON). They aren't from the repo: check them against your real database before relying on them.</p>
+  <p data-st="postgresql-recipes.13da6a">These tables are inferred from the queries (<code>id</code> is generated, <code>items</code> receives JSON). They aren't from the repo: check them against your real database before relying on them.</p>
   <figure class="code-block example"><figcaption><span class="code-lang">SQL</span><span class="code-title">inferred from server/routes/</span><span class="code-example">Example</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></figcaption><pre><code class="lang-sql"><span class="cl"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> <span class="tk-fn">products</span> (
 </span><span class="cl">  id   serial <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,
 </span><span class="cl">  name text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>
@@ -1307,7 +1343,7 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 </span><span class="cl"><span class="tk-kw">const</span> pool = <span class="tk-kw">new</span> <span class="tk-fn">Pool</span>({ <span class="tk-key">connectionString</span>: process.env.DATABASE_URL, <span class="tk-key">connectionTimeoutMillis</span>: <span class="tk-num">5000</span> });
 </span><span class="cl">pool.<span class="tk-fn">on</span>(<span class="tk-str">'error'</span>, (err) =&gt; console.<span class="tk-fn">error</span>(<span class="tk-str">'postgres idle client error'</span>, err));
 </span><span class="cl">module.exports = pool;</span></code></pre></figure>
-  <p class="caption"><code>serial</code> ids keep <code>id</code> a JavaScript number; <code>bigserial</code> would return strings. The 5-second timeout is illustrative: pick one that fits your traffic.</p>
+  <p class="caption" data-st="postgresql-recipes.29f9c6"><code>serial</code> ids keep <code>id</code> a JavaScript number; <code>bigserial</code> would return strings. The 5-second timeout is illustrative: pick one that fits your traffic.</p>
 </div></div>
 </div>
 </section>
@@ -1319,43 +1355,43 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 <!-- ============ VERSIONS ============ -->
 <section id="postgresql-versions" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-versions-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Versions &amp; what changed</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Shopfront allows any <code>pg</code> 8.x from 8.11.0; with no lockfile, a fresh install gets the newest 8.x. The repo doesn't say which PostgreSQL server version it targets. Checked 2026-10-13. Sources: <code>package.json:10</code> (no lockfile committed).</p>
+  <p class="sub" data-st="postgresql-versions.4c67b6">Shopfront allows any <code>pg</code> 8.x from 8.11.0; with no lockfile, a fresh install gets the newest 8.x. The repo doesn't say which PostgreSQL server version it targets. Checked 2026-10-13. Sources: <code>package.json:10</code> (no lockfile committed).</p>
   <div class="sec-body" id="postgresql-versions-body">
   <table>
     <tr><th style="width:20%">Package</th><th style="width:18%">In Shopfront</th><th style="width:18%">Latest</th><th>What changed that matters here</th></tr>
-    <tr><td><b>pg</b> (node-postgres)</td><td data-th="In Shopfront"><div class="cell"><code>^8.11.0</code>; a fresh install resolves to 8.23.1</div></td><td data-th="Latest"><div class="cell">8.23.1, 2026-09-30 (<a href="https://registry.npmjs.org/pg" target="_blank" rel="noopener noreferrer">npm</a>)</div></td><td data-th="What changed that matters here"><div class="cell">No breaking changes or security fixes are labeled in 8.12–8.23 (<a href="https://raw.githubusercontent.com/brianc/node-postgres/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer">changelog</a>). Additions Shopfront could use: per-query timeouts (8.13), a minimum pool size (8.16). The docs site only covers the latest release.</div></td></tr>
-    <tr><td><b>PostgreSQL</b> (server)</td><td data-th="In Shopfront"><div class="cell">Not pinned in the repo</div></td><td data-th="Latest"><div class="cell">18, first released 2025-09-25</div></td><td data-th="What changed that matters here"><div class="cell">Each major version is supported for 5 years; 14 through 18 are supported now, and 14 reaches end of life on 2026-11-12 (<a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">versioning policy</a>). Check what your environments run.</div></td></tr>
+    <tr data-st="postgresql-versions.31038e"><td><b>pg</b> (node-postgres)</td><td data-th="In Shopfront"><div class="cell"><code>^8.11.0</code>; a fresh install resolves to 8.23.1</div></td><td data-th="Latest"><div class="cell">8.23.1, 2026-09-30 (<a href="https://registry.npmjs.org/pg" target="_blank" rel="noopener noreferrer">npm</a>)</div></td><td data-th="What changed that matters here"><div class="cell">No breaking changes or security fixes are labeled in 8.12–8.23 (<a href="https://raw.githubusercontent.com/brianc/node-postgres/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer">changelog</a>). Additions Shopfront could use: per-query timeouts (8.13), a minimum pool size (8.16). The docs site only covers the latest release.</div></td></tr>
+    <tr data-st="postgresql-versions.78bd2a"><td><b>PostgreSQL</b> (server)</td><td data-th="In Shopfront"><div class="cell">Not pinned in the repo</div></td><td data-th="Latest"><div class="cell">18, first released 2025-09-25</div></td><td data-th="What changed that matters here"><div class="cell">Each major version is supported for 5 years; 14 through 18 are supported now, and 14 reaches end of life on 2026-11-12 (<a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">versioning policy</a>). Check what your environments run.</div></td></tr>
   </table>
-  <p class="caption">Pin both: commit a lockfile for <code>pg</code>, and record the server version the app is tested against.</p>
+  <p class="caption" data-st="postgresql-versions.e516ce">Pin both: commit a lockfile for <code>pg</code>, and record the server version the app is tested against.</p>
 </div>
 </section>
 <!-- ============ OFFICIAL DOCS ============ -->
 <section id="postgresql-resources" class="sec">
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="postgresql-resources-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Official docs &amp; further reading</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Where to go next, in reading order. Links checked 2026-10-13.</p>
+  <p class="sub" data-st="postgresql-resources.3cad96">Where to go next, in reading order. Links checked 2026-10-13.</p>
   <div class="sec-body" id="postgresql-resources-body">
   <table class="stack">
     <colgroup><col style="width:30%"><col><col style="width:14%"></colgroup>
     <tr><th>Resource</th><th>What it covers</th><th>Checked</th></tr>
     <tr class="group" style="--accent: var(--c-data)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></g></svg></span>node-postgres</td></tr>
-    <tr><td><b><a href="https://node-postgres.com/features/connecting" target="_blank" rel="noopener noreferrer">Connecting</a></b></td><td data-th="What it covers"><div class="cell">Connection strings and <code>PG*</code> variables.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></b></td><td data-th="What it covers"><div class="cell">Parameters, value conversion, SQL injection.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool API</a></b></td><td data-th="What it covers"><div class="cell">Defaults, connect/release, the <code>error</code> event, <code>end()</code>.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">Transactions</a></b></td><td data-th="What it covers"><div class="cell">BEGIN / COMMIT / ROLLBACK on one client.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://node-postgres.com/features/types" target="_blank" rel="noopener noreferrer">Data types</a></b></td><td data-th="What it covers"><div class="cell">Dates, JSON, bigint as strings.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://node-postgres.com/guides/project-structure" target="_blank" rel="noopener noreferrer">Project structure</a></b></td><td data-th="What it covers"><div class="cell">A single db module, finding connection leaks.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.8da8f4"><td><b><a href="https://node-postgres.com/features/connecting" target="_blank" rel="noopener noreferrer">Connecting</a></b></td><td data-th="What it covers"><div class="cell">Connection strings and <code>PG*</code> variables.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.a68273"><td><b><a href="https://node-postgres.com/features/queries" target="_blank" rel="noopener noreferrer">Queries</a></b></td><td data-th="What it covers"><div class="cell">Parameters, value conversion, SQL injection.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.44effa"><td><b><a href="https://node-postgres.com/apis/pool" target="_blank" rel="noopener noreferrer">Pool API</a></b></td><td data-th="What it covers"><div class="cell">Defaults, connect/release, the <code>error</code> event, <code>end()</code>.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.fda8b3"><td><b><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">Transactions</a></b></td><td data-th="What it covers"><div class="cell">BEGIN / COMMIT / ROLLBACK on one client.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.c12da8"><td><b><a href="https://node-postgres.com/features/types" target="_blank" rel="noopener noreferrer">Data types</a></b></td><td data-th="What it covers"><div class="cell">Dates, JSON, bigint as strings.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.cbfc72"><td><b><a href="https://node-postgres.com/guides/project-structure" target="_blank" rel="noopener noreferrer">Project structure</a></b></td><td data-th="What it covers"><div class="cell">A single db module, finding connection leaks.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
     <tr class="group" style="--accent: var(--c-run)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>PostgreSQL</td></tr>
-    <tr><td><b><a href="https://www.postgresql.org/docs/current/tutorial-table.html" target="_blank" rel="noopener noreferrer">Tutorial: creating a table</a></b></td><td data-th="What it covers"><div class="cell">CREATE TABLE and psql basics.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">Error codes</a></b></td><td data-th="What it covers"><div class="cell">The SQLSTATE list.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">Versioning policy</a></b></td><td data-th="What it covers"><div class="cell">Supported versions and end-of-life dates.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
-    <tr><td><b><a href="https://hub.docker.com/_/postgres" target="_blank" rel="noopener noreferrer">Docker official image</a></b></td><td data-th="What it covers"><div class="cell">Running PostgreSQL locally.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.34f288"><td><b><a href="https://www.postgresql.org/docs/current/tutorial-table.html" target="_blank" rel="noopener noreferrer">Tutorial: creating a table</a></b></td><td data-th="What it covers"><div class="cell">CREATE TABLE and psql basics.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.4ab79f"><td><b><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">Error codes</a></b></td><td data-th="What it covers"><div class="cell">The SQLSTATE list.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.aaa839"><td><b><a href="https://www.postgresql.org/support/versioning/" target="_blank" rel="noopener noreferrer">Versioning policy</a></b></td><td data-th="What it covers"><div class="cell">Supported versions and end-of-life dates.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
+    <tr data-st="postgresql-resources.98cc32"><td><b><a href="https://hub.docker.com/_/postgres" target="_blank" rel="noopener noreferrer">Docker official image</a></b></td><td data-th="What it covers"><div class="cell">Running PostgreSQL locally.</div></td><td data-th="Checked"><div class="cell">2026-10-13</div></td></tr>
   </table>
 </div>
 </section>
 <!-- ============ GLOSSARY ============ -->
 <section id="glossary" class="sec" data-collapsed-default>
   <h2 class="sec-title"><button type="button" class="toggle" aria-expanded="true" aria-controls="glossary-body"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m9 18 6-6-6-6"/></g></svg><span class="toggle-label">Glossary</span></button><span class="sec-state">Collapsed</span></h2>
-  <p class="sub">Across the guide, the first mention of a term in each section is underlined: hover it for the definition, or click to jump here.</p>
+  <p class="sub" data-st="glossary.ae441e">Across the guide, the first mention of a term in each section is underlined: hover it for the definition, or click to jump here.</p>
   <div class="sec-body" id="glossary-body">
 
 
@@ -1364,15 +1400,15 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
     <colgroup><col style="width:20%"><col><col style="width:30%"></colgroup>
     <tr><th>Term</th><th>Meaning (as used in Shopfront)</th><th>Where it shows up (repo path)</th></tr>
     <tr class="group" data-collapsed-default style="--accent: var(--c-data)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></svg></span>PostgreSQL</td></tr>
-    <tr id="gl-postgresql-postgres"><td><b>PostgreSQL / Postgres</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The relational database that stores Shopfront&#39;s products and orders. See <a href="#postgresql-overview">What is PostgreSQL?</a>.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
-    <tr id="gl-parameterized-query-parameterized-sql"><td><b>Parameterized query / Parameterized SQL</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">SQL with <code>$1</code>, <code>$2</code>… placeholders and a separate values array, so values are never read as SQL. Every Shopfront query is one.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
-    <tr id="gl-returning"><td><b>RETURNING</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">SQL clause that makes an INSERT or UPDATE send back columns of the rows it changed, such as a generated id.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
-    <tr id="gl-transaction"><td><b>Transaction</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">Several statements that succeed or fail together (BEGIN … COMMIT, or ROLLBACK), run on one checked-out client. Not used in Shopfront yet.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
-    <tr id="gl-sqlstate"><td><b>SQLSTATE</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The five-character code on every PostgreSQL error (<code>err.code</code>), e.g. <code>23505</code> for a duplicate key.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
-    <tr id="gl-psql"><td><b>psql</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">PostgreSQL&#39;s command-line client, for running SQL by hand against a database.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://www.postgresql.org/docs/current/tutorial-table.html" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
+    <tr id="gl-postgresql-postgres" data-st="glossary.cfbf59"><td><b>PostgreSQL / Postgres</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The relational database that stores Shopfront&#39;s products and orders. See <a href="#postgresql-overview">What is PostgreSQL?</a>.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
+    <tr id="gl-parameterized-query-parameterized-sql" data-st="glossary.13f820"><td><b>Parameterized query / Parameterized SQL</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">SQL with <code>$1</code>, <code>$2</code>… placeholders and a separate values array, so values are never read as SQL. Every Shopfront query is one.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
+    <tr id="gl-returning" data-st="glossary.b04573"><td><b>RETURNING</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">SQL clause that makes an INSERT or UPDATE send back columns of the rows it changed, such as a generated id.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/routes/orders.js:6</code></div></td></tr>
+    <tr id="gl-transaction" data-st="glossary.d374b7"><td><b>Transaction</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">Several statements that succeed or fail together (BEGIN … COMMIT, or ROLLBACK), run on one checked-out client. Not used in Shopfront yet.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://node-postgres.com/features/transactions" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
+    <tr id="gl-sqlstate" data-st="glossary.ae5852"><td><b>SQLSTATE</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The five-character code on every PostgreSQL error (<code>err.code</code>), e.g. <code>23505</code> for a duplicate key.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://www.postgresql.org/docs/current/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
+    <tr id="gl-psql" data-st="glossary.1f13c9"><td><b>psql</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">PostgreSQL&#39;s command-line client, for running SQL by hand against a database.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><a href="https://www.postgresql.org/docs/current/tutorial-table.html" target="_blank" rel="noopener noreferrer">docs</a></div></td></tr>
     <tr class="group" data-collapsed-default style="--accent: var(--c-edge)"><td colspan="3"><span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ln"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></g></svg></span>Code &amp; config</td></tr>
-    <tr id="gl-pg-node-postgres-pool"><td><b>pg / node-postgres / Pool</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The Postgres client; one shared pool from <code>DATABASE_URL</code>, used through <code>db.query</code> with <code>$1</code> placeholders.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
-    <tr id="gl-database-url"><td><b>DATABASE_URL</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">PostgreSQL connection string read by the pool.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
+    <tr id="gl-pg-node-postgres-pool" data-st="glossary.722ce2"><td><b>pg / node-postgres / Pool</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">The Postgres client; one shared pool from <code>DATABASE_URL</code>, used through <code>db.query</code> with <code>$1</code> placeholders.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
+    <tr id="gl-database-url" data-st="glossary.1ba195"><td><b>DATABASE_URL</b></td><td data-th="Meaning (as used in Shopfront)"><div class="cell">PostgreSQL connection string read by the pool.</div></td><td data-th="Where it shows up (repo path)"><div class="cell"><code>server/db.js</code></div></td></tr>
   </table>
 </div></div>
 </div>
@@ -1382,6 +1418,7 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 
 <footer><p class="caption">Demo topic guide for <b>Shopfront</b>, a fictional app generated by <code>evals/_fixture/make-app.sh</code>, and the official PostgreSQL and node-postgres documentation linked in each section. Built with the topic-explainer skill.</p></footer>
 </main>
+<script type="application/json" id="sources-data">{"commit":"50ec275","of":{"postgresql-overview.e7a8b0":{"rests":["server/db.js"],"links":["https://node-postgres.com/","https://www.postgresql.org/support/versioning/"]},"postgresql-overview.209206":{"links":["https://node-postgres.com/apis/pool"]},"postgresql-overview.5e320d":{"links":["https://node-postgres.com/features/queries"]},"postgresql-overview.30a70a":{"links":["https://knexjs.org/guide/"]},"postgresql-overview.62dad6":{"rests":["server/db.js:1-2","server/routes/orders.js:6","server/routes/orders.js:10","server/routes/products.js:3-4"]},"postgresql-overview.9536a5":{"rests":["test/orders.test.js:3-5"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-concepts.02a644":{"rests":["server/db.js:2"],"links":["https://node-postgres.com/apis/pool"]},"postgresql-concepts.cb10d3":{"links":["https://node-postgres.com/apis/pool"]},"postgresql-concepts.b76a80":{"links":["https://node-postgres.com/features/transactions"]},"postgresql-concepts.611c7d":{"links":["https://node-postgres.com/features/connecting"]},"postgresql-concepts.5b137a":{"links":["https://node-postgres.com/features/queries"]},"postgresql-concepts.32f664":{"rests":["server/routes/orders.js:6"],"links":["https://node-postgres.com/features/queries"]},"postgresql-concepts.378341":{"links":["https://node-postgres.com/apis/result"]},"postgresql-concepts.4be50f":{"links":["https://node-postgres.com/features/queries"]},"postgresql-concepts.cdea02":{"links":["https://node-postgres.com/features/types"]},"postgresql-concepts.8f29b6":{"links":["https://www.postgresql.org/docs/current/errcodes-appendix.html"]},"postgresql-concepts.5139f5":{"links":["https://node-postgres.com/","https://hub.docker.com/_/postgres"]},"postgresql-concepts.895b43":{"rests":["server/db.js"]},"postgresql-concepts.0d5603":{"rests":["server/routes/orders.js:10"]},"postgresql-concepts.ca56e7":{"rests":["server/routes/orders.js:6"]},"postgresql-concepts.16964d":{"absent":[{"pattern":"query\\(.?(begin|commit)","in":["server/"]}]},"postgresql-concepts.295cd0":{"rests":["server/routes/orders.js:4-10","server/routes/products.js:3-6"],"absent":[{"pattern":"catch","in":["server/"]}]},"postgresql-usage.d0153b":{"rests":["server/db.js","server/routes/","package.json:10"]},"postgresql-usage.41ca5e":{"rests":["server/db.js:1-2","server/routes/orders.js:4-8"]},"postgresql-usage.930aa1":{"rests":["server/routes/products.js:3"]},"postgresql-usage.325829":{"rests":["server/routes/products.js:4"]},"postgresql-usage.fd17b5":{"rests":["server/routes/orders.js:6"]},"postgresql-usage.54f97a":{"rests":["server/routes/orders.js:10"]},"postgresql-usage.c4b12a":{"rests":["server/db.js","server/db.js:2"]},"postgresql-usage.1047fd":{"rests":["Dockerfile","server/db.js:2"]},"postgresql-usage.f15107":{"rests":["package.json:10"]},"postgresql-usage.90879e":{"rests":["server/routes/products.js:3-4"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-usage.8a0c7f":{"rests":["server/routes/orders.js:6","server/routes/orders.js:10"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-flow.6b83b3":{"rests":["server/routes/orders.js:6"]},"postgresql-flow.4791b4":{"rests":["server/db.js:1-2"]},"postgresql-flow.8ae3ae":{"rests":["server/routes/orders.js:6"]},"postgresql-flow.35e80d":{"rests":["server/routes/orders.js:6-7"]},"postgresql-walkthrough.fe4c23":{"rests":["server/routes/orders.js","server/db.js"]},"postgresql-walkthrough.7d8134":{"rests":["server/routes/orders.js:6"]},"postgresql-walkthrough.8b4914":{"rests":["server/routes/orders.js:6-7"]},"postgresql-walkthrough.e89789":{"rests":["server/db.js"]},"postgresql-walkthrough.6d60d5":{"rests":["server/db.js:1-2"]},"postgresql-walkthrough.5c874f":{"rests":["server/routes/orders.js:6"]},"postgresql-walkthrough.948d4d":{"rests":["server/routes/orders.js:6"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-walkthrough.42e54d":{"rests":["server/routes/orders.js:6-7"]},"postgresql-walkthrough.eb3481":{"rests":["test/orders.test.js:3-5"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-conventions.be7872":{"rests":["server/db.js","server/routes/"]},"postgresql-conventions.edb98f":{"rests":["server/db.js"],"links":["https://node-postgres.com/guides/project-structure"]},"postgresql-conventions.b2db78":{"rests":["server/routes/orders.js:6","server/routes/orders.js:10","server/routes/products.js:3-4"]},"postgresql-conventions.f74759":{"rests":["server/routes/orders.js:6"]},"postgresql-conventions.0387ae":{"rests":["server/routes/orders.js:6"]},"postgresql-conventions.15dac0":{"rests":["server/db.js"],"links":["https://node-postgres.com/apis/pool"]},"postgresql-conventions.460095":{"rests":["server/routes/orders.js:4-10","server/routes/products.js:3-6"],"absent":[{"pattern":"catch","in":["server/"]}]},"postgresql-conventions.400123":{"rests":["server/db.js:2"]},"postgresql-conventions.8f22e8":{"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-conventions.038521":{"rests":["server/db.js:2"]},"postgresql-recipes.5393d1":{"rests":["server/db.js","server/routes/"]},"postgresql-recipes.3a1458":{"rests":["server/db.js"]},"postgresql-recipes.370d64":{"rests":["server/routes/"]},"postgresql-recipes.b1bba8":{"rests":["server/routes/orders.js"]},"postgresql-recipes.966d43":{"rests":["server/db.js"]},"postgresql-recipes.13da6a":{"rests":["server/routes/orders.js:6","server/routes/orders.js:10"],"absent":[{"pattern":"create table|migrat|seed","in":["."]}]},"postgresql-versions.4c67b6":{"rests":["package.json:10"]},"postgresql-versions.31038e":{"links":["https://registry.npmjs.org/pg","https://raw.githubusercontent.com/brianc/node-postgres/master/CHANGELOG.md"]},"postgresql-versions.78bd2a":{"links":["https://www.postgresql.org/support/versioning/"]},"postgresql-resources.8da8f4":{"links":["https://node-postgres.com/features/connecting"]},"postgresql-resources.a68273":{"links":["https://node-postgres.com/features/queries"]},"postgresql-resources.44effa":{"links":["https://node-postgres.com/apis/pool"]},"postgresql-resources.fda8b3":{"links":["https://node-postgres.com/features/transactions"]},"postgresql-resources.c12da8":{"links":["https://node-postgres.com/features/types"]},"postgresql-resources.cbfc72":{"links":["https://node-postgres.com/guides/project-structure"]},"postgresql-resources.34f288":{"links":["https://www.postgresql.org/docs/current/tutorial-table.html"]},"postgresql-resources.4ab79f":{"links":["https://www.postgresql.org/docs/current/errcodes-appendix.html"]},"postgresql-resources.aaa839":{"links":["https://www.postgresql.org/support/versioning/"]},"postgresql-resources.98cc32":{"links":["https://hub.docker.com/_/postgres"]},"glossary.cfbf59":{"rests":["server/db.js"]},"glossary.13f820":{"rests":["server/routes/orders.js:6"]},"glossary.b04573":{"rests":["server/routes/orders.js:6"]},"glossary.d374b7":{"links":["https://node-postgres.com/features/transactions"]},"glossary.ae5852":{"links":["https://www.postgresql.org/docs/current/errcodes-appendix.html"]},"glossary.1f13c9":{"links":["https://www.postgresql.org/docs/current/tutorial-table.html"]},"glossary.722ce2":{"rests":["server/db.js"]},"glossary.1ba195":{"rests":["server/db.js"]}},"code":{"package.json:10":["<span class=\"tk-key\">\"dependencies\"<\/span>: { <span class=\"tk-key\">\"express\"<\/span>: <span class=\"tk-str\">\"^4.19.2\"<\/span>, <span class=\"tk-key\">\"pg\"<\/span>: <span class=\"tk-str\">\"^8.11.0\"<\/span>, <span class=\"tk-key\">\"react\"<\/span>: <span class=\"tk-str\">\"^18.3.1\"<\/span>, <span class=\"tk-key\">\"react-router-dom\"<\/span>: <span class=\"tk-str\">\"^6.23.0\"<\/span> },"],"server/db.js:1-2":["<span class=\"tk-kw\">const<\/span> { Pool } = <span class=\"tk-fn\">require<\/span>(<span class=\"tk-str\">'pg'<\/span>);","module.exports = <span class=\"tk-kw\">new<\/span> <span class=\"tk-fn\">Pool<\/span>({ <span class=\"tk-key\">connectionString<\/span>: process.env.DATABASE_URL });"],"server/db.js:2":["module.exports = <span class=\"tk-kw\">new<\/span> <span class=\"tk-fn\">Pool<\/span>({ <span class=\"tk-key\">connectionString<\/span>: process.env.DATABASE_URL });"],"server/routes/orders.js:10":["router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/:id'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from orders where id=$1'<\/span>, [req.params.id])).rows[<span class=\"tk-num\">0<\/span>]));"],"server/routes/orders.js:4-10":["<span class=\"tk-kw\">async<\/span> <span class=\"tk-kw\">function<\/span> <span class=\"tk-fn\">createOrder<\/span>(req, res) {","  <span class=\"tk-kw\">if<\/span> (!Array.<span class=\"tk-fn\">isArray<\/span>(req.body.items) || !req.body.items.length) <span class=\"tk-kw\">return<\/span> res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">400<\/span>).<span class=\"tk-fn\">json<\/span>({ <span class=\"tk-key\">error<\/span>: <span class=\"tk-str\">'empty cart'<\/span> });","  <span class=\"tk-kw\">const<\/span> { rows } = <span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'insert into orders(items) values ($1) returning id'<\/span>, [JSON.<span class=\"tk-fn\">stringify<\/span>(req.body.items)]);","  res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">201<\/span>).<span class=\"tk-fn\">json<\/span>({ <span class=\"tk-key\">id<\/span>: rows[<span class=\"tk-num\">0<\/span>].id });","}","router.<span class=\"tk-fn\">post<\/span>(<span class=\"tk-str\">'/'<\/span>, createOrder);","router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/:id'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from orders where id=$1'<\/span>, [req.params.id])).rows[<span class=\"tk-num\">0<\/span>]));"],"server/routes/orders.js:4-8":["<span class=\"tk-kw\">async<\/span> <span class=\"tk-kw\">function<\/span> <span class=\"tk-fn\">createOrder<\/span>(req, res) {","  <span class=\"tk-kw\">if<\/span> (!Array.<span class=\"tk-fn\">isArray<\/span>(req.body.items) || !req.body.items.length) <span class=\"tk-kw\">return<\/span> res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">400<\/span>).<span class=\"tk-fn\">json<\/span>({ <span class=\"tk-key\">error<\/span>: <span class=\"tk-str\">'empty cart'<\/span> });","  <span class=\"tk-kw\">const<\/span> { rows } = <span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'insert into orders(items) values ($1) returning id'<\/span>, [JSON.<span class=\"tk-fn\">stringify<\/span>(req.body.items)]);","  res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">201<\/span>).<span class=\"tk-fn\">json<\/span>({ <span class=\"tk-key\">id<\/span>: rows[<span class=\"tk-num\">0<\/span>].id });","}"],"server/routes/orders.js:6":["<span class=\"tk-kw\">const<\/span> { rows } = <span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'insert into orders(items) values ($1) returning id'<\/span>, [JSON.<span class=\"tk-fn\">stringify<\/span>(req.body.items)]);"],"server/routes/orders.js:6-7":["<span class=\"tk-kw\">const<\/span> { rows } = <span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'insert into orders(items) values ($1) returning id'<\/span>, [JSON.<span class=\"tk-fn\">stringify<\/span>(req.body.items)]);","res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">201<\/span>).<span class=\"tk-fn\">json<\/span>({ <span class=\"tk-key\">id<\/span>: rows[<span class=\"tk-num\">0<\/span>].id });"],"server/routes/products.js:3":["router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products'<\/span>)).rows));"],"server/routes/products.js:3-4":["router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products'<\/span>)).rows));","router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/:id'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products where id=$1'<\/span>, [req.params.id])).rows[<span class=\"tk-num\">0<\/span>]));"],"server/routes/products.js:3-6":["router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products'<\/span>)).rows));","router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/:id'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products where id=$1'<\/span>, [req.params.id])).rows[<span class=\"tk-num\">0<\/span>]));","router.admin = <span class=\"tk-fn\">require<\/span>(<span class=\"tk-str\">'express'<\/span>).<span class=\"tk-fn\">Router<\/span>();","router.admin.<span class=\"tk-fn\">post<\/span>(<span class=\"tk-str\">'/products'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">status<\/span>(<span class=\"tk-num\">201<\/span>).<span class=\"tk-fn\">json<\/span>(req.body));"],"server/routes/products.js:4":["router.<span class=\"tk-fn\">get<\/span>(<span class=\"tk-str\">'/:id'<\/span>, <span class=\"tk-kw\">async<\/span> (req, res) =&gt; res.<span class=\"tk-fn\">json<\/span>((<span class=\"tk-kw\">await<\/span> db.<span class=\"tk-fn\">query<\/span>(<span class=\"tk-str\">'select * from products where id=$1'<\/span>, [req.params.id])).rows[<span class=\"tk-num\">0<\/span>]));"],"test/orders.test.js:3-5":["<span class=\"tk-fn\">test<\/span>(<span class=\"tk-str\">'rejects an empty cart'<\/span>, <span class=\"tk-kw\">async<\/span> () =&gt; {","  <span class=\"tk-kw\">await<\/span> <span class=\"tk-fn\">request<\/span>(app).<span class=\"tk-fn\">post<\/span>(<span class=\"tk-str\">'/api/orders'<\/span>).<span class=\"tk-fn\">send<\/span>({ <span class=\"tk-key\">items<\/span>: [] }).<span class=\"tk-fn\">expect<\/span>(<span class=\"tk-num\">400<\/span>);","});"]}}</script>
 <script>
 /**
  * How the page behaves: one part shown at a time, sections and table groups that fold, the contents panel and its filter,
@@ -3055,6 +3092,320 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
     else { fallback(text); done(); }
   });
+})();
+</script>
+<script>
+/**
+ * What a statement rests on. Point at one and press the mark beside it, or press "Sources" to mark them all and move through
+ * them with the arrow keys. The lines come from the page itself, as they were at the commit the guide was built from.
+ */
+(function () {
+  var ICONS = {"check": "<g class=\"ln\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/></g>", "close": "<g class=\"ln\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></g>", "code": "<g class=\"ln\"><path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/></g>"};
+  var data = JSON.parse(document.getElementById('sources-data').textContent);
+  var body = document.body, main = document.getElementById('main');
+  var panel, toggle, mark, shown = null, back = null;
+
+  /**
+   * Draw an icon.
+   *
+   * Parameters
+   * ----------
+   * name : string
+   *     A key of ICONS.
+   *
+   * Returns
+   * -------
+   * string
+   *     SVG markup.
+   */
+  function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+  /**
+   * Make text safe to put in HTML.
+   *
+   * Parameters
+   * ----------
+   * s : string
+   *     The text.
+   *
+   * Returns
+   * -------
+   * string
+   *     The same, escaped.
+   */
+  function plain(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  /**
+   * Write a range of lines for people.
+   *
+   * Parameters
+   * ----------
+   * range : string
+   *     Such as `4-8`.
+   *
+   * Returns
+   * -------
+   * string
+   *     With an en dash.
+   */
+  function lines(range) { return range.replace(/-/g, '–'); }
+
+  /**
+   * Find the statement around an element.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     Anything on the page.
+   *
+   * Returns
+   * -------
+   * Element or null
+   *     The nearest statement that has a source.
+   */
+  function statement(el) {
+    var s = el.closest ? el.closest('[data-st]') : null;
+    return s && data.of[s.getAttribute('data-st')] ? s : null;
+  }
+
+  /**
+   * List the statements on show, in order.
+   *
+   * Returns
+   * -------
+   * array of Element
+   *     Those with a source that aren't folded away.
+   */
+  function all() {
+    return [].slice.call(main.querySelectorAll('.page:not([hidden]) [data-st]')).filter(function (el) {
+      return statement(el) === el && el.getClientRects().length > 0;
+    });
+  }
+
+  /**
+   * Group sources by file.
+   *
+   * Parameters
+   * ----------
+   * rests : array of string
+   *     Such as `server/app.js:4-8`.
+   *
+   * Returns
+   * -------
+   * array of object
+   *     `path`, and its `ranges`, which are empty for a whole file.
+   */
+  function byFile(rests) {
+    var out = [];
+    rests.forEach(function (ref) {
+      var m = /^(.+):(\d+(?:-\d+)?)$/.exec(ref), path = m ? m[1] : ref;
+      var file = out.filter(function (f) { return f.path === path; })[0];
+      if (!file) out.push(file = { path: path, ranges: [] });
+      if (m) file.ranges.push(m[2]);
+    });
+    return out;
+  }
+
+  /**
+   * Write one source's code.
+   *
+   * Parameters
+   * ----------
+   * ref : string
+   *     Its path and lines.
+   *
+   * Returns
+   * -------
+   * string
+   *     HTML, or nothing for a whole file.
+   */
+  function snippet(ref) {
+    var code = data.code[ref];
+    if (!code) return '';
+    var m = /^(.+):(\d+)(?:-(\d+))?$/.exec(ref), first = +m[2], last = +(m[3] || m[2]), n = last - first + 1;
+    return '<figure class="code-block"><figcaption><span class="code-title">' + plain(m[1]) + '</span><span class="code-lines">' +
+      (n > 1 ? 'lines ' + first + '–' + last : 'line ' + first) + '</span></figcaption><pre tabindex="0"><code>' +
+      code.map(function (line, i) { return '<span class="cl" data-n="' + (first + i) + '">' + line + '\n</span>'; }).join('') + '</code></pre>' +
+      (code.length < n ? '<p class="src-more">' + (n - code.length) + ' more lines in the file</p>' : '') + '</figure>';
+  }
+
+  /**
+   * Write what a statement rests on.
+   *
+   * Parameters
+   * ----------
+   * of : object
+   *     Its entry in the page's data.
+   *
+   * Returns
+   * -------
+   * string
+   *     HTML.
+   */
+  function contents(of) {
+    var html = '', files = byFile(of.rests || []);
+    if (files.length || of.absent) {
+      html += '<p class="src-state">' + icon('check') + '<b>Checked against the code</b> at <code>' + plain(data.commit) + '</code></p>';
+      html += (of.rests || []).map(snippet).join('');
+    }
+    if (files.length) {
+      html += '<h3>What it rests on</h3><ul class="src-files">' + files.map(function (f) {
+        return '<li><code>' + plain(f.path) + '</code> <span>' + (f.ranges.length ? f.ranges.map(lines).join(', ') : /\/$/.test(f.path) ? 'the folder' : 'the whole file') + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    if (of.absent) {
+      html += '<h3>Something that isn’t there</h3>' + of.absent.map(function (a) {
+        return '<p>Searched ' + (a['in'].join() !== '.' && a['in'].length ? a['in'].map(function (p) { return '<code>' + plain(p) + '</code>'; }).join(', ') : 'the whole repo') +
+          ' for <code>' + plain(a.pattern) + '</code>. Found none.</p>';
+      }).join('');
+    }
+    if (of.said) html += '<h3>Someone said so</h3><p>' + plain(of.said) + '. The code can’t show this.</p>';
+    if (of.links) {
+      html += '<h3>On the web</h3><ul class="src-files">' + of.links.map(function (u) {
+        return '<li><a href="' + plain(u) + '" target="_blank" rel="noopener noreferrer">' + plain(u.replace(/^https?:\/\//, '')) + '</a></li>';
+      }).join('') + '</ul>';
+    }
+    return html;
+  }
+
+  /**
+   * Show a statement's source.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   * focus : boolean
+   *     Move the keyboard into the panel, and back here when it closes.
+   */
+  function open(el, focus) {
+    var top = el.getBoundingClientRect().top;
+    if (shown) shown.classList.remove('is-sourced');
+    shown = el;
+    el.classList.add('is-sourced');
+    panel.querySelector('.src-body').innerHTML = contents(data.of[el.getAttribute('data-st')]);
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    body.classList.add('has-sources');
+    // The text gets narrower, so keep the statement where it was, or above the panel on a phone.
+    var at = el.getBoundingClientRect(), under = window.matchMedia('(max-width: 760px)').matches && at.bottom > panel.getBoundingClientRect().top;
+    window.scrollBy({ top: under ? at.top - 150 : at.top - top, behavior: 'instant' });
+    if (focus) { back = el; panel.focus(); } else back = null;
+  }
+
+  /** Close the panel, and give the keyboard back to where it was. */
+  function close() {
+    if (!shown) return;
+    shown.classList.remove('is-sourced');
+    shown = null;
+    panel.hidden = true;
+    body.classList.remove('has-sources');
+    if (back) back.focus({ preventScroll: true });
+    back = null;
+  }
+
+  /**
+   * Mark every statement that has a source, or stop.
+   *
+   * Parameters
+   * ----------
+   * on : boolean
+   *     True to mark them.
+   */
+  function setMarks(on) {
+    body.classList.toggle('show-sources', on);
+    toggle.setAttribute('aria-pressed', on);
+    mark.hidden = true;
+    [].forEach.call(main.querySelectorAll('[data-st]'), function (el) {
+      if (statement(el) !== el) return;
+      if (on) el.setAttribute('tabindex', '-1'); else el.removeAttribute('tabindex');
+    });
+    if (!on) { close(); return; }
+    var seen = all(), first = seen.filter(function (el) { return el.getBoundingClientRect().bottom > 120; })[0] || seen[0];
+    if (first) stop(first);
+  }
+
+  /**
+   * Make one statement the one that Tab reaches.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   */
+  function stop(el) {
+    [].forEach.call(main.querySelectorAll('[data-st][tabindex="0"]'), function (x) { x.setAttribute('tabindex', '-1'); });
+    el.setAttribute('tabindex', '0');
+  }
+
+  toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'icon-btn src-toggle';
+  toggle.title = 'Show what each statement rests on (S)';
+  toggle.setAttribute('aria-label', 'Sources');
+  toggle.setAttribute('aria-pressed', 'false');
+  toggle.innerHTML = icon('code');
+  document.getElementById('theme-toggle').before(toggle);
+  toggle.addEventListener('click', function () { setMarks(toggle.getAttribute('aria-pressed') !== 'true'); });
+
+  mark = document.createElement('button');
+  mark.type = 'button';
+  mark.className = 'src-mark';
+  mark.hidden = true;
+  mark.tabIndex = -1;
+  mark.setAttribute('aria-label', 'Show what this rests on');
+  mark.innerHTML = icon('code');
+  body.appendChild(mark);
+
+  panel = document.createElement('aside');
+  panel.className = 'src-panel';
+  panel.id = 'sources';
+  panel.hidden = true;
+  panel.tabIndex = -1;
+  panel.setAttribute('aria-label', 'What this statement rests on');
+  panel.innerHTML = '<div class="src-head"><h2>Source</h2><button type="button" class="icon-btn" aria-label="Close source">' + icon('close') + '</button></div><div class="src-body"></div>';
+  body.appendChild(panel);
+  panel.querySelector('button').addEventListener('click', close);
+
+  // With a mouse, a mark follows the statement being pointed at.
+  var over = null;
+  main.addEventListener('mouseover', function (e) {
+    var el = statement(e.target);
+    if (!el || body.classList.contains('show-sources') || !window.matchMedia('(hover: hover)').matches) return;
+    over = el;
+    var r = el.getBoundingClientRect();
+    mark.style.top = (r.top + window.scrollY + Math.min(4, r.height / 2 - 12)) + 'px';
+    mark.style.left = Math.min(r.right + 4, document.documentElement.clientWidth - 32) + window.scrollX + 'px';
+    mark.hidden = false;
+  });
+  document.addEventListener('mouseover', function (e) {
+    if (over && e.target !== mark && !mark.contains(e.target) && !over.contains(e.target)) { mark.hidden = true; over = null; }
+  });
+  mark.addEventListener('click', function () { if (over) open(over, false); });
+
+  main.addEventListener('click', function (e) {
+    if (!body.classList.contains('show-sources') || e.target.closest('a, button, summary, input') || String(window.getSelection())) return;
+    var el = statement(e.target);
+    if (!el) return;
+    // A diagram opens its viewer when it's pressed. Here, its boxes are statements.
+    e.stopPropagation();
+    stop(el);
+    open(el, false);
+  }, true);
+  main.addEventListener('keydown', function (e) {
+    var el = e.target;
+    if (!body.classList.contains('show-sources') || statement(el) !== el) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(el, true); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var seen = all(), next = seen[seen.indexOf(el) + (e.key === 'ArrowDown' ? 1 : -1)];
+      e.preventDefault();
+      if (next) { stop(next); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'center' }); if (shown) open(next, false); }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (document.querySelector('.dg-modal:not([hidden]), .shot-modal:not([hidden])')) return;
+    if (e.key === 'Escape' && shown) { e.stopPropagation(); close(); }
+    if (/^s$/i.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggle.click();
+  });
+  window.addEventListener('hashchange', function () { if (shown && !shown.getClientRects().length) close(); });
 })();
 </script>
 <script src="../shopfront-guides/nav.js" defer></script>
