@@ -7,18 +7,9 @@ CODE = ('.py', '.js', '.css', '.sh')
 SKIP = ('docs/demo/', 'evals/', 'skills/application-explainer/starter/', 'skills/topic-explainer/starter/')
 # Written before the standard. Take a file off this list when you bring it up to it; never add one.
 OLDER = {
-    'skills/application-explainer/engine/build.py', 'skills/application-explainer/engine/diagram.py',
-    'skills/application-explainer/engine/highlight.py', 'skills/application-explainer/engine/layout.py',
-    'skills/application-explainer/engine/code.js', 'skills/application-explainer/engine/diagram-viewer.js',
-    'skills/application-explainer/engine/glossary.js', 'skills/application-explainer/engine/layout.js',
-    'skills/application-explainer/engine/search.js', 'skills/application-explainer/engine/shots-viewer.js',
-    'skills/application-explainer/hub/build.py', 'skills/application-explainer/hub/nav.src.js',
-    'skills/application-explainer/scripts/changed_since.py', 'skills/application-explainer/scripts/extract_text.py',
-    'skills/application-explainer/scripts/fetch_icons.py', 'skills/application-explainer/scripts/merge_glossary.py',
-    'skills/application-explainer/scripts/new_guide.py', 'skills/application-explainer/scripts/new_hub.py',
-    'skills/application-explainer/scripts/qa_check.py', 'tests/helpers.py',
-    'tests/test_changed_since.py', 'tests/test_diagram.py', 'tests/test_glossary.py', 'tests/test_highlight.py',
-    'tests/test_hub.py', 'tests/test_scaffold_build.py', 'tests/test_topic.py',
+    'skills/application-explainer/scripts/changed_since.py', 'skills/application-explainer/scripts/merge_glossary.py',
+    'tests/helpers.py', 'tests/test_changed_since.py', 'tests/test_diagram.py', 'tests/test_glossary.py',
+    'tests/test_highlight.py', 'tests/test_hub.py', 'tests/test_scaffold_build.py', 'tests/test_topic.py',
 }
 
 

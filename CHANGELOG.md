@@ -3,9 +3,39 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
-## Unreleased
+## 1.7.0 (2026-12-23)
+
+Guides and hubs have a new look. To give it to a guide you already have, run
+`python3 <skill>/scripts/update_engine.py <guide>` and rebuild it. Its sections and diagrams don't need edits.
+
+### Guides
+
+- **New look**, from the Exocortex design system: dark by default with a light theme, new fonts (Urbanist and Atkinson
+  Hyperlegible Mono), Lucide icons, and one floating header. Teal marks what you can press or have picked, and nothing
+  else.
+- **Walkthroughs** have Previous and Next. The step you're on lights up in the section's diagram.
+- **Phones:** a diagram becomes a list of its boxes, tables become cards, and search and contents open over the page.
+- **Code** quoted from the repo shows its real line numbers, and can light the lines that matter (`data-mark`). Code
+  written for the guide has a dashed edge and an **Example** tag.
+- A guide without a logo shows the plugin's mark. `LOGO_SVG` still sets the app's own.
+- `DEPTH_CSS` does nothing now. A guide with its own `TOKENS_CSS` keeps its colours.
+
+### Hubs
+
+- The hub matches the guides. Its search also finds walkthrough steps, glossary terms and text inside sections, shows
+  where each match is, and marks the words in the guide you open.
+- The table says which commit each guide was built from.
+
+### Scripts
+
+- New `update_engine.py` brings a guide's or hub's `build/` up to date and keeps the guide's own tokens and icons.
+- `fetch_icons.py` fetches Lucide icons. Material icons that a guide already has keep working.
+- `qa_check.py` runs as root, as in most containers.
 
 ### Repo
+
+- The engine is in folders, `styles/`, `scripts/`, `fonts/` and `icons/`, each code folder has a README, and code has
+  NumPy-layout doc comments.
 
 - The plan for the next versions is in `PRD.md`: a new look, an easier start, statements tied to lines, guides that keep
   themselves current, and docs in pull requests. `CLAUDE.md`, `REVIEW.md` and a `code-standard` skill hold the rules.

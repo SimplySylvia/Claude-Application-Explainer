@@ -75,8 +75,11 @@ Write one file per section: `sections/<id>.html`. The build depends on this skel
 
 - Put it at block level (not inside a `<p>`), and escape `&`, `<`, `>` in the code as in any HTML. Common leading indentation is removed.
 - `data-lang`: `js` (also `jsx`, `ts`, `tsx`), `python`, `bash` (`sh`, `shell`, `console`), `json`, `sql`, `yaml`, `http`, `graphql`, or `text`. The build warns on unknown languages and on a bare `<pre>`.
-- `data-title`: where it came from. Use `path:lines` for code quoted from the repo, or "Example (v6 docs)" for an illustration, linked in the text next to it.
+- `data-title`: where it came from. Use `path:lines` for code quoted from the repo: the block then shows those line numbers. A title that starts with "Example", such as "Example (v6 docs)", marks an illustration. It gets a dashed edge and an **Example** tag, so nobody takes it for the app's own code. Link its source in the text next to it. Add `data-example` to mark any other block the same way.
+- `data-mark="5,7-8"`: lights the lines that the text is about. Use the repo's line numbers for a quote; otherwise count from 1.
 - Keep blocks short (about 15 lines). Point to the file for the rest. Never put secrets, tokens, or real data in examples: use placeholders like `<your-token>` and `42`.
+
+**Walkthrough.** Subsections whose titles start with a number and a dot, `<h3>1 · The shopper presses Pay</h3>`, become steps down a line. With three or more, the section gets **Previous** and **Next**. Put a diagram first in the section and give its boxes the same numbers (`num=1`): the box for the step being read lights up. One box can cover several steps, `num=(2, 3)`.
 
 **Route tree** (site map):
 
@@ -96,8 +99,8 @@ Write one file per section: `sections/<id>.html`. The build depends on this skel
 
 **Accent and icon variables:**
 
-- **Accents:** `--c-client` (blue), `--c-edge` (purple), `--c-run` (teal), `--c-data` (orange), `--c-ext` (pink), `--c-ci` (gray).
-- **Icon keys** for `data-icon`, `data-card-icon`, diagram nodes, and gallery areas: admin ai apps book build calendar chart chat check clock cloud code cog dash db eye filter fn folder globe hospital hub inbox key layers link list lock member merge monitor package person play pulse puzzle radio rocket search server shield sync table terminal tree upload users zap. Add more with `scripts/fetch_icons.py`.
+- **Accents:** `--c-client` (purple), `--c-edge` (blue), `--c-run` (teal), `--c-data` (orange), `--c-ext` (pink), `--c-ci` (yellow).
+- **Icon keys** for `data-icon`, `data-card-icon`, diagram nodes, and gallery areas: admin ai apps book build calendar chart chat check clock cloud code cog dash db eye filter fn folder globe hospital hub inbox key layers link list lock member merge monitor package person play pulse puzzle radio rocket search server shield sync table terminal tree upload users zap. Add more [Lucide icons](https://lucide.dev/icons/) with `scripts/fetch_icons.py`.
 
 ## Diagrams (`diagrams.py`)
 
@@ -116,22 +119,24 @@ def request():
 ```
 
 - **Node size and text:** node height is `50` with no lines, otherwise `46 + 16 × lines`. Keep each line short; the build warns on overflow.
+- **On phones** a diagram turns into a list of its boxes, top to bottom. That needs an order: number the boxes with `num=`, or pass `rows=True` to `Diagram` when it reads row by row instead of left to right.
 - **Categories:** `client`, `edge`, `run`, `data`, `ext`, `ci`. They set the node color and build the legend automatically.
 - **Connecting nodes:** `mid(rect, 'l'|'r'|'t'|'b', offset)` gives a node's edge midpoint. Edges must be horizontal or vertical segments. A connection between nodes of different heights produces a diagonal, so align them.
 - **Fix every warning the build prints:** overlaps, labels on nodes, edges through nodes, text overflow. Each diagram gets a fullscreen viewer with pan and zoom for free.
 
 ## Styling and branding
 
-- **Brand:** `BRAND_COLOR` and `LOGO_SVG` in `guide_config.py`. The logo is a white glyph on a brand-colored tile. On a guide hub, a topic guide's `BRAND_COLOR` is also its marker color there, so keep it distinct from the other guides' colors (`new_hub.py --connect` picks one).
-- **Depth:** `build/depth.css` layers the surfaces (a gray-blue page and white cards in light mode, deep navy in dark) and adds soft shadows and a frosted header. Color stays in small markers: the logo, part badges and topic rules. It overrides the tokens' background and border colors; set `DEPTH_CSS = False` to keep a custom `TOKENS_CSS`'s own.
-- **Design tokens:** `build/tokens.css` by default. To match the app's look, copy its token CSS into the guide and set `TOKENS_CSS`. It must define the variables the styles use; map missing ones to the app's equivalents:
-  - color families: blue, purple, teal, orange, pink, gray (`-bg`, `-fg`, `-fg-alt`)
-  - text, link, border, background, button, input, and nav colors
-  - spacing, radius, shadow, font, and z-index scales
+- **Brand:** `LOGO_SVG` in `guide_config.py` is the app's logo, as a white glyph on a tile. Without one, the header shows the plugin's mark. `BRAND_COLOR` colors the tile, the ring around the open part and the rule under a part's title. On a guide hub, a topic guide's `BRAND_COLOR` is also its marker, so keep it distinct from the other guides' (`new_hub.py --connect` picks one).
+- **What colors mean:** teal is for what you can press or have picked. Everything else is neutral, except a diagram's boxes and the brand color.
+- **Design tokens:** `build/styles/tokens.css`. To match the app's look instead, copy its token CSS into the guide and set `TOKENS_CSS`. `build/styles/bridge.css` then takes its colors from these names, so the app's file must define them, or map them to its own:
+  - `--color-bg`, `--color-bg-light`, `--color-text`, `--color-text-light`, `--color-link`, `--color-icon`
+  - `--color-border`, `--color-border-light`, `--color-button-primary`, `--color-button-primary-text`
+  - color families blue, purple, teal, orange, pink and gray: `--color-<name>`, with `-bg` and `-fg`
   - the same names under `[data-theme="dark"]`
 
-  To list them, diff `var(--…)` uses in `build/styles.css` and `build/layout.py` against the tokens file.
-- **Fonts:** `FONTS = [('Family', 400, 'fonts/x.woff2'), …]` embeds them. The tokens' `--font-family` must name the family.
+  `build/styles/aliases.css` lists every name with its default.
+- **Fonts:** Urbanist and Atkinson Hyperlegible Mono are built in. `FONTS = [('Family', 400, 'fonts/x.woff2'), …]` embeds more. The tokens' `--font-family` must name the family.
+- **Light and dark:** a guide opens dark, and remembers a reader's choice.
 
 ## Collapse defaults (`guide_config.py`)
 

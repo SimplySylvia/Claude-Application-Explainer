@@ -21,12 +21,14 @@ fictional app called Shopfront. A real app produces more sections and longer tab
 - **Optional sections** chosen to fit the app, such as request lifecycle, auth, data model, async jobs, data
   pipeline, observability, security, and AI features. See the full catalog in
   [`references/sections.md`](../skills/application-explainer/references/sections.md).
-- **SVG diagrams** with a pan/zoom viewer.
-- **Code blocks** with syntax highlighting and a Copy button, highlighted when the guide is built.
+- **SVG diagrams** with a pan/zoom viewer. On a phone, each becomes a list of its boxes.
+- **Walkthroughs** you step through with Previous and Next. The current step lights up in the diagram.
+- **Code blocks** with syntax highlighting and a Copy button. Quotes from the repo show their real line numbers, and code
+  written for the guide is tagged **Example**.
 - **A glossary** of domain, vendor, and internal terms, chosen by a scout agent that reads the guide as its audience
   would and flags terms that need a fuller explainer. Mentions of a term link to it and show its definition on hover.
 - **⌘K search** across all pages.
-- **Dark and light themes.**
+- **Dark and light themes.** Dark until the reader picks.
 - **An optional screenshot gallery**, captured only from an environment with synthetic data that you've approved.
 - **A footer** recording the source repo, branch, commit, and build date.
 
@@ -38,7 +40,7 @@ Before Claude hands the guide over, `qa_check.py` must pass on both HTML files w
     <td width="50%"><img src="images/guide-search.png" alt="Search results for &quot;order&quot;"></td>
   </tr>
   <tr>
-    <td><b>Glossary hover cards:</b> underlined terms show their definition and repo path (dark theme).</td>
+    <td><b>Glossary hover cards:</b> underlined terms show their definition and repo path.</td>
     <td><b>⌘K search</b> across every page; each result shows the page and section it's in.</td>
   </tr>
 </table>
@@ -70,7 +72,14 @@ last checked, and updates flag docs older than 90 days.
     <td><b>Deep dives live on one Topics page</b> of the main guide, each under its own topic banner and sidebar
     group, cited to the official Express 4 docs (↗) and the repo.</td>
     <td><b>Concepts in code:</b> a highlighted, copyable example for each idea, adapted from the docs for the version
-    the app pins (dark theme).</td>
+    the app pins.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="images/guide-walkthrough.png" alt="Guided walkthrough: numbered steps with Previous and Next, and the current step lit in the diagram"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><b>Guided walkthroughs</b> follow one real flow through the code. Previous and Next move between
+    steps, and the diagram shows where you are.</td>
   </tr>
   <tr>
     <td width="50%"><img src="images/guide-topic-link.png" alt="Tech stack table: the Express row links to the Express deep dive"></td>
@@ -88,7 +97,7 @@ last checked, and updates flag docs older than 90 days.
 
 Once a repo has two or more guides, ask Claude to link them (or run `new_hub.py`). A **hub** page, `<app>-guides/`,
 features the Product & Engineering Guide and lists topic guides in a sortable table with section previews. It
-searches every guide's sections and headings, and keeps a "Continue reading" list. Every connected guide gets a
+searches the text of every guide, and keeps a "Continue reading" list. Every connected guide gets a
 breadcrumb back to the hub, a **Guides** menu, a "Search all guides" link in its own search, and the hub's
 light/dark setting. New guides join the hub when they're scaffolded, and every guide build refreshes it, so the hub
 stays current as you add and update guides. See
@@ -96,19 +105,19 @@ stays current as you add and update guides. See
 
 <table>
   <tr>
-    <td width="50%"><img src="images/hub.png" alt="Hub page: headline, search, topic buttons, Continue reading cards, and the main guide with a tile per page"></td>
-    <td width="50%"><img src="images/hub-search.png" alt="Hub search for &quot;walkthrough&quot;: results grouped by guide, with sections and headings"></td>
+    <td width="50%"><img src="images/hub.png" alt="Hub page: headline, search, Continue reading cards, and the main guide with a tile per page"></td>
+    <td width="50%"><img src="images/hub-search.png" alt="Hub search for &quot;pool&quot;: results grouped by guide, with the word marked"></td>
   </tr>
   <tr>
-    <td><b>One front door:</b> the main guide with a tile per page, topic buttons, and "Continue reading" where you
+    <td><b>One front door:</b> the main guide with a tile per page, and "Continue reading" where you
     left off in each guide.</td>
-    <td><b>Search every guide</b> at once, down to the headings inside sections, grouped by guide (dark theme).</td>
+    <td><b>Search every guide</b> at once, down to the words inside sections, grouped by guide.</td>
   </tr>
   <tr>
     <td colspan="2"><img src="images/hub-table.png" alt="Topic guides table with the PostgreSQL row's sections previewed"></td>
   </tr>
   <tr>
-    <td colspan="2"><b>Topic guides stay a short table</b> as the list grows: filter it, sort by name, size, or date, and
+    <td colspan="2"><b>Topic guides stay a short table</b> as the list grows: filter it, sort by name, size, or age, and
     preview a guide's sections before opening it.</td>
   </tr>
 </table>

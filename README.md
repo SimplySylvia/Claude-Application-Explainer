@@ -101,7 +101,7 @@ kinds, built for a small fictional app called Shopfront.
 
 Five parts: what the product does, how it's built, how it ships, how the team works in it, and a reference with
 commands and a glossary. Sections for auth, the data model, background jobs, or security are added when the app has
-them. It works offline, in light and dark.
+them. It works offline, in dark and light, and on a phone.
 
 <p align="center">
   <img src="docs/images/guide-glossary.png" alt="The Product page in the dark theme, with a glossary term's definition and repo path shown on hover." width="880">
@@ -113,16 +113,16 @@ What it is, its core ideas as short code examples, where your app uses it, and o
 code. It's researched for the version your repo pins, and links to the official docs for it.
 
 <p align="center">
-  <img src="docs/images/guide-topic-code.png" alt="Concepts in code: highlighted Express examples, each with a Copy button, in the Express deep dive." width="880">
+  <img src="docs/images/guide-walkthrough.png" alt="A guided walkthrough in the Express deep dive: numbered steps with Previous and Next, and the current step lit in the diagram." width="880">
 </p>
 
 ### A hub for all of them
 
-One page that features the main guide, lists the topic guides, and searches every section and heading in all of them.
+One page that features the main guide, lists the topic guides, and searches the text of all of them.
 It refreshes each time a guide is built.
 
 <p align="center">
-  <img src="docs/images/hub.png" alt="The Shopfront hub: a search box, topic buttons, Continue reading cards, and the main guide with a tile for each part." width="880">
+  <img src="docs/images/hub.png" alt="The Shopfront hub: a search box, Continue reading cards, and the main guide with a tile for each part." width="880">
 </p>
 
 Every section, file, and option is in [What it generates](docs/WHAT-IT-GENERATES.md).
