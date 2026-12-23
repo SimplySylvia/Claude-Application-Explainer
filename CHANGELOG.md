@@ -7,8 +7,10 @@ copy with `/plugin marketplace update`.
 
 ### Repo
 
-- The plugin has an icon: `.claude-plugin/icon.png`, a guide with a check mark, rendered from
-  `docs/images/icon.svg`. The README header shows it in place of the book emoji.
+- The plugin has a new icon: `.claude-plugin/icon.png`, rendered from `docs/images/icon.svg`, which is the Engram mark
+  from the Exocortex design system. The plugin keeps its name.
+- The README is shorter and leads with why, how to start, and what you get. The full contents of a guide moved to
+  `docs/WHAT-IT-GENERATES.md`, and tests, evals, the demo and releasing to `CONTRIBUTING.md`.
 - CI: the unit-test job runs on `ubuntu-24.04`, because `ubuntu-latest` no longer offers Python 3.9.
 
 ## 1.6.1 (2026-10-14)
