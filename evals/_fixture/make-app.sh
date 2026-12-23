@@ -151,4 +151,4 @@ YML
 git init -q
 git -c user.name=eval -c user.email=eval@example.com add -A
 # A fixed date, so the commit has the same id every time.
-GIT_AUTHOR_DATE=2026-12-14T12:00:00Z GIT_COMMITTER_DATE=2026-12-14T12:00:00Z git -c user.name=eval -c user.email=eval@example.com commit -q -m "Shopfront fixture"
+GIT_AUTHOR_DATE=2026-12-14T12:00:00Z GIT_COMMITTER_DATE=2026-12-14T12:00:00Z git -c commit.gpgsign=false -c user.name=eval -c user.email=eval@example.com commit -q -m "Shopfront fixture"
