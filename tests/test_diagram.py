@@ -38,6 +38,9 @@ class DiagramTest(unittest.TestCase):
         self.assertIn('--readable: 858px', Diagram('t', 1100, 400).svg('A diagram'))    # a window 1280 px wide leaves 859
         self.assertIn('--readable: 936px', Diagram('t', 1200, 400).svg('A diagram'))
 
+    def test_a_diagram_never_grows_past_the_size_it_was_drawn(self):
+        self.assertIn('--drawn: 868px', Diagram('t', 868, 400).svg('A diagram'))    # else its text outgrows the page's
+
     def test_overlapping_nodes(self):
         def build(d):  # numpydoc ignore=GL08
             d.node('a', 40, 40, 200, 'client', 'monitor', 'A')

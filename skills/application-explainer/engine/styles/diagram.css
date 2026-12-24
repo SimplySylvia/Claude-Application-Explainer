@@ -7,7 +7,7 @@
 .lg-sep { width: 1px; height: 20px; background: var(--border); }
 .dg-expand { margin-left: auto; }
 .diagram { overflow-x: auto; padding: 16px; background: var(--mat), var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.diagram svg.dg { display: block; width: 100%; min-width: var(--readable, 936px); max-width: 1400px; height: auto; margin: 0 auto; cursor: zoom-in; }
+.diagram svg.dg { display: block; width: 100%; min-width: var(--readable, 936px); max-width: var(--drawn, 1100px); height: auto; margin: 0 auto; cursor: zoom-in; }
 .diagram.dg-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 64px), transparent); mask-image: linear-gradient(to right, black calc(100% - 64px), transparent); }
 .dg-scroll-hint { display: none; margin: 6px 0 0; font: 450 14px/20px var(--font-sans); color: var(--text-secondary); }
 .diagram.dg-overflow + .dg-scroll-hint { display: block; }

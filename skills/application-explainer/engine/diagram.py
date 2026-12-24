@@ -328,11 +328,11 @@ class Diagram:
         Returns
         -------
         str
-            One ``<svg class="dg">``, with the width below which it scrolls. It needs ``DEFS`` once on the page.
+            One ``<svg class="dg">``, with the width below which it scrolls and the one it never grows past. It needs ``DEFS`` once on the page.
         """
         lines, dots = self._edges()
         body = ''.join(self.layers['zone'] + self.layers['edge'] + lines + self.layers['node'] + dots + self.layers['label'])
-        return (f'<svg class="dg" style="--readable: {round(self.w * READABLE)}px" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{html.escape(aria)}">'
+        return (f'<svg class="dg" style="--readable: {round(self.w * READABLE)}px; --drawn: {self.w}px" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{html.escape(aria)}">'
                 f'{body}</svg>')
 
     def stack(self):

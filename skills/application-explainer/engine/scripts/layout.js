@@ -256,6 +256,9 @@
   /**
    * Put a place in the address bar. A move to another part adds to the history, so Back returns from it.
    *
+   * The address is written in full: in a preview frame, a bare `#place` counts from the page around the guide, which the
+   * browser refuses.
+   *
    * Parameters
    * ----------
    * id : string
@@ -264,7 +267,10 @@
    *     True after a move to another part.
    */
   function setHash(id, pageChanged) {
-    if (pageChanged) history.pushState(null, '', '#' + id); else history.replaceState(null, '', '#' + id);
+    var address = location.href.split('#')[0] + '#' + id;
+    try {
+      if (pageChanged) history.pushState(null, '', address); else history.replaceState(null, '', address);
+    } catch (e) { /* the guide works without an address */ }
   }
   /**
    * Like `reveal()`, for an element that may have no id. Also puts a new part in the address bar.
@@ -280,7 +286,23 @@
     if (currentPage !== before) setHash(el.id || ('part-' + currentPage.getAttribute('data-page')), true);
     openAround(el);
   }
-  window.guideDoc = { revealElement: revealElement, setHash: function (id) { history.replaceState(null, '', '#' + id); } };
+  window.guideDoc = { revealElement: revealElement, setHash: function (id) { setHash(id, false); } };
+
+  /**
+   * Keep links between sections inside the guide when it's shown in a preview frame, where they'd open the page around it.
+   */
+  function initFramedLinks() {
+    if (document.baseURI.split('#')[0] === location.href.split('#')[0]) return;
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || e.defaultPrevented) return;
+      e.preventDefault();
+      var hash = a.getAttribute('href');
+      if (location.hash !== hash) { location.hash = hash; return; }
+      var target = reveal(decodeURIComponent(hash.slice(1)));
+      if (target) scrollToTarget(target, true);
+    });
+  }
 
   // ---------------------------------------------------------------- sidebar tree
   var body = document.body;
@@ -313,7 +335,10 @@
     body.addEventListener('click', function (e) {
       if (!wide.matches && body.classList.contains('sidebar-open') && !sidebar.contains(e.target) && !e.target.closest('#sidebar-open')) setSidebar(false, false);
     });
-    wide.addEventListener('change', function () { setSidebar(wide.matches && localStorage.getItem(SIDEBAR_KEY) !== 'closed', false); });
+    wide.addEventListener('change', function () {
+      try { pref = localStorage.getItem(SIDEBAR_KEY); } catch (e) { /* ignore */ }
+      setSidebar(wide.matches && pref !== 'closed', false);
+    });
 
     sidebar.querySelectorAll('.tree-part-toggle').forEach(function (btn) {
       btn.addEventListener('click', function () { btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true')); });
@@ -474,7 +499,7 @@
           var a = document.createElement('a');
           a.href = '#' + t.id;
           a.textContent = t.label;
-          a.addEventListener('click', function (e) { e.preventDefault(); var el = reveal(t.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', '#' + t.id); });
+          a.addEventListener('click', function (e) { e.preventDefault(); var el = reveal(t.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); setHash(t.id, false); });
           crumb.appendChild(a);
         });
       }
@@ -515,6 +540,7 @@
     syncTree();
     initScrollSpy();
     initStickyShadows();
+    initFramedLinks();
     if (location.hash.length > 1) {
       var target = reveal(decodeURIComponent(location.hash.slice(1)));
       if (target) requestAnimationFrame(function () { scrollToTarget(target, false); });

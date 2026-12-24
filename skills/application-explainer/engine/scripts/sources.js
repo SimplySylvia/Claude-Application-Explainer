@@ -231,7 +231,7 @@
   function setMarks(on) {
     body.classList.toggle('show-sources', on);
     toggle.setAttribute('aria-pressed', on);
-    mark.hidden = true;
+    point(null);
     [].forEach.call(main.querySelectorAll('[data-st]'), function (el) {
       if (statement(el) !== el) return;
       if (on) el.setAttribute('tabindex', '-1'); else el.removeAttribute('tabindex');
@@ -269,8 +269,8 @@
   mark.className = 'src-mark';
   mark.hidden = true;
   mark.tabIndex = -1;
-  mark.setAttribute('aria-label', 'Show what this rests on');
-  mark.innerHTML = icon('code');
+  mark.title = 'Show the code this statement rests on';
+  mark.innerHTML = icon('code') + 'Source';
   body.appendChild(mark);
 
   panel = document.createElement('aside');
@@ -283,21 +283,45 @@
   body.appendChild(panel);
   panel.querySelector('button').addEventListener('click', close);
 
-  // With a mouse, a mark follows the statement being pointed at.
-  var over = null;
-  main.addEventListener('mouseover', function (e) {
-    var el = statement(e.target);
-    if (!el || body.classList.contains('show-sources') || !window.matchMedia('(hover: hover)').matches) return;
+  // With a mouse, a mark follows the statement being pointed at. It waits a moment before it leaves, so the pointer can reach it.
+  var over = null, next = null, timer = null;
+  /**
+   * Put the mark by a statement, or take it away.
+   *
+   * It goes beside text that has room next to it, and otherwise on the statement's top right corner.
+   *
+   * Parameters
+   * ----------
+   * el : Element or null
+   *     The statement.
+   */
+  function point(el) {
+    clearTimeout(timer);
+    timer = null;
     over = el;
-    var r = el.getBoundingClientRect();
-    mark.style.top = (r.top + window.scrollY + Math.min(4, r.height / 2 - 12)) + 'px';
-    mark.style.left = Math.min(r.right + 4, document.documentElement.clientWidth - 32) + window.scrollX + 'px';
-    mark.hidden = false;
-  });
+    mark.hidden = !el;
+    if (!el) return;
+    var r = el.getBoundingClientRect(), w = mark.offsetWidth, h = mark.offsetHeight, page = document.documentElement.clientWidth;
+    var beside = !el.closest('svg') && page - r.right > w + 8;
+    mark.style.top = r.top + window.scrollY + (beside ? Math.min(0, (r.height - h) / 2) : -h / 2) + 'px';
+    mark.style.left = (beside ? r.right : Math.min(r.right + 8, page - 8) - w) + window.scrollX + 'px';
+  }
   document.addEventListener('mouseover', function (e) {
-    if (over && e.target !== mark && !mark.contains(e.target) && !over.contains(e.target)) { mark.hidden = true; over = null; }
+    if (body.classList.contains('show-sources') || !window.matchMedia('(hover: hover)').matches) return;
+    var el = main.contains(e.target) ? statement(e.target) : null;
+    if (mark.contains(e.target) || el === over) { clearTimeout(timer); timer = null; return; }
+    if (!over) { point(el); return; }
+    if (timer && el === next) return;
+    clearTimeout(timer);
+    next = el;
+    timer = setTimeout(function () { point(next); }, 300);
   });
-  mark.addEventListener('click', function () { if (over) open(over, false); });
+  document.addEventListener('guide:pagechange', function () { point(null); });
+  mark.addEventListener('click', function () {
+    var el = over;
+    point(null);
+    if (el) open(el, false);
+  });
 
   main.addEventListener('click', function (e) {
     if (!body.classList.contains('show-sources') || e.target.closest('a, button, summary, input') || String(window.getSelection())) return;
