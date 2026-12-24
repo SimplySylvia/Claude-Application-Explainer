@@ -1,0 +1,85 @@
+/* Older names for the tokens. Guides' own inline styles (style="--accent: var(--c-run)"), and pages built with an
+   earlier engine, use these. New styles use the names in tokens.css. Left out when a guide has its own TOKENS_CSS,
+   which defines these itself. */
+:root, [data-theme='light'], [data-theme='dark'] {
+  --color-bg: var(--surface-0);
+  --color-bg-light: var(--surface-1);
+  --color-text: var(--text-primary);
+  --color-text-light: var(--text-secondary);
+  --color-text-danger: var(--text-danger);
+  --color-link: var(--text-link);
+  --color-icon: var(--text-secondary);
+  --color-icon-hover: var(--text-primary);
+  --color-icon-light: var(--border-strong);
+  --color-border: var(--border-strong);
+  --color-border-light: var(--border);
+  --color-input-bg: var(--surface-2);
+  --color-input-border: var(--border-strong);
+  --color-input-border-focus: var(--focus);
+  --color-focus-glow: var(--halo-accent);
+  --color-button-default: var(--surface-2);
+  --color-button-default-hover: var(--surface-3);
+  --color-button-default-active: var(--surface-3);
+  --color-button-default-border: var(--border);
+  --color-button-primary: var(--fill-accent);
+  --color-button-primary-hover: var(--fill-accent);
+  --color-button-primary-text: var(--on-accent);
+  --color-button-icon: transparent;
+  --color-button-icon-hover: var(--surface-3);
+  --color-menu-item-hover: var(--surface-2);
+  --color-tag-default: var(--surface-3);
+  --color-tag-default-hover: var(--surface-3);
+  --color-toast-bg: var(--surface-3);
+  --color-toast-text: var(--text-primary);
+
+  --color-purple: var(--kind-ui);
+  --color-blue: var(--kind-edge);
+  --color-teal: var(--kind-api);
+  --color-orange: var(--kind-data);
+  --color-pink: var(--kind-ext);
+  --color-yellow: var(--kind-ci);
+  --color-green: var(--kind-test);
+  --color-gray: var(--kind-docs);
+  --color-red: var(--fill-danger);
+  --color-purple-bg: color-mix(in srgb, var(--kind-ui) 16%, var(--surface-1));
+  --color-blue-bg: color-mix(in srgb, var(--kind-edge) 16%, var(--surface-1));
+  --color-teal-bg: color-mix(in srgb, var(--kind-api) 16%, var(--surface-1));
+  --color-orange-bg: color-mix(in srgb, var(--kind-data) 16%, var(--surface-1));
+  --color-pink-bg: color-mix(in srgb, var(--kind-ext) 16%, var(--surface-1));
+  --color-yellow-bg: color-mix(in srgb, var(--kind-ci) 16%, var(--surface-1));
+  --color-green-bg: color-mix(in srgb, var(--kind-test) 16%, var(--surface-1));
+  --color-gray-bg: var(--surface-3);
+  --color-red-bg: var(--bg-danger);
+  --color-purple-fg: var(--kind-ui);
+  --color-blue-fg: var(--kind-edge);
+  --color-teal-fg: var(--kind-api);
+  --color-orange-fg: var(--kind-data);
+  --color-pink-fg: var(--kind-ext);
+  --color-yellow-fg: var(--kind-ci);
+  --color-green-fg: var(--text-success);
+  --color-gray-fg: var(--text-secondary);
+  --color-red-fg: var(--text-danger);
+
+  --font-family: var(--font-sans);
+  --font-weight-regular: 450;
+  --font-weight-emphasis: 600;
+  --font-size-body-lg: 18px;
+  --font-size-body-md: 16px;
+  --font-size-body-sm: 14px;
+  --border-radius-sm: var(--radius-xs);
+  --border-radius-md: var(--radius-sm);
+  --border-radius-lg: var(--radius-md);
+  --border-radius-full: var(--radius-full);
+  --shadow-lv1: var(--shadow-panel);
+  --shadow-lv2: var(--shadow-panel);
+  --guide-brand: var(--brand);
+}
+/* What each accent means, in a section or a diagram. */
+:root {
+  --c-client: var(--color-purple);
+  --c-edge: var(--color-blue);
+  --c-run: var(--color-teal);
+  --c-data: var(--color-orange);
+  --c-ext: var(--color-pink);
+  --c-ci: var(--color-yellow);
+}

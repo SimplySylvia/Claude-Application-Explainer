@@ -3,8 +3,8 @@
 TITLE = '__TOPIC__ in __APP__ — Topic Guide'       # browser tab and header tooltip
 SHORT_TITLE = '__TOPIC__ in __APP__'               # shown in the header
 OUTPUT_NAME = '__SLUG__-__TOPIC_SLUG__-guide'      # writes __SLUG__-__TOPIC_SLUG__-guide.html
-BRAND_COLOR = '#1f6feb'                           # logo tile, part badges; use the app's primary brand color
-LOGO_SVG = ('<svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>')  # white glyph on the brand tile
+BRAND_COLOR = '#1f6feb'                           # logo tile and part marks. This blue means the plugin's own; use the app's brand color
+LOGO_SVG = None                                   # the app's own logo, as a white glyph on the brand tile; None shows the plugin's
 
 GUIDE_KIND = 'topic'                               # 'app' (whole-app guide) or 'topic'; the hub lists them separately
 
@@ -13,12 +13,11 @@ GUIDE_KIND = 'topic'                               # 'app' (whole-app guide) or 
 HUB_URL = None       # path to the hub's index.html; adds the breadcrumb root, Guides menu, and cross-guide search
 HUB_TITLE = None     # breadcrumb label: the hub's TITLE
 THEME_KEY = None     # localStorage key for light/dark, shared with the hub so all guides match
-DEPTH_CSS = True     # build/depth.css surfaces and shadows; False keeps a custom TOKENS_CSS's own backgrounds
 
-# Design tokens. Default: build/tokens.css. Point at the app's own token CSS (copied into this folder) if it has one;
+# Design tokens. Default: build/styles/tokens.css. Point at the app's own token CSS (copied into this folder) if it has one;
 # it must define the variables the styles use (see "Styling and branding" in application-explainer's references/authoring.md).
 TOKENS_CSS = None
-# Embedded fonts: [(family, weight, path-relative-to-this-folder), ...]. Fonts must be referenced by the tokens' font-family.
+# More fonts to embed: [(family, weight, path-relative-to-this-folder), ...]. Your tokens' font-family must name them.
 FONTS = []
 
 # Where the guide's facts come from. scripts/changed_since.py diffs SOURCE_REPO from SOURCE_COMMIT to find sections

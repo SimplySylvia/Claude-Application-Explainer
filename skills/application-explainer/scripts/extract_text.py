@@ -12,9 +12,26 @@ Writes, for the glossary-scout and glossary-drafter agents:
                        sections they appear in: "count<TAB>term<TAB>section-ids". A starting point only; lowercase
                        jargon isn't detected, which is what glossary-scout is for.
 """
-import collections, html, os, re, sys
+import collections
+import html
+import os
+import re
+import sys
+
 
 def aliases(term):
+    """List a glossary term's names.
+
+    Parameters
+    ----------
+    term : str
+        The term as it is written in the glossary.
+
+    Returns
+    -------
+    list of str
+        Its names, in lowercase.
+    """
     t = html.unescape(re.sub(r'<[^>]+>', '', term))
     paren = re.search(r'\(([^)]*)\)', t)
     out = [a for a in re.split(r'\s+/\s+', re.sub(r'\s*\([^)]*\)', '', t)) if a]
@@ -22,17 +39,20 @@ def aliases(term):
         out += [a.strip() for a in re.split(r'\s*[,/]\s*', re.sub('["“”…]', '', paren.group(1))) if a.strip()]
     return [a.lower() for a in out]
 
+
 def main():
+    """Write the four text files."""
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     s = open(src, encoding='utf-8').read()
     s = re.sub(r'<script.*?</script>|<style.*?</style>|<svg.*?</svg>', '', s, flags=re.S)
-    # Page chrome isn't guide text: Copy buttons, collapse-state badges, group previews, code-block language labels.
+    # Page chrome isn't guide text: Copy buttons, collapse-state badges, group counts and previews, code-block language
+    # labels, and the text version of a diagram.
     # (Section titles live inside their toggle buttons, so other buttons stay.)
-    s = re.sub(r'<button type="button" class="code-copy"[^>]*>.*?</button>|'
-               r'<span class="(?:sec-state|group-preview|code-lang)[^"]*"[^>]*>.*?</span>', '', s, flags=re.S)
+    s = re.sub(r'<ol class="dg-stack.*?</ol>|<button type="button" class="code-copy"[^>]*>.*?</button>|'
+               r'<span class="(?:sec-state|group-preview|group-count|code-lang)[^"]*"[^>]*>.*?</span>', '', s, flags=re.S)
     parts, alltext, gloss, by_section = [], '', '', {}
     for sid, body in re.findall(r'<section id="([\w-]+)"[^>]*>(.*?)</section>', s, flags=re.S):
         if sid == 'glossary':
@@ -46,7 +66,7 @@ def main():
         alltext += t + '\n'
         by_section[sid] = t
     open(os.path.join(out, 'guide-text.txt'), 'w').write(''.join(parts))
-    terms = [html.unescape(re.sub(r'<[^>]+>', '', t)) for t in re.findall(r'<tr[^>]*><td><b>(.*?)</b>', gloss)]
+    terms = [html.unescape(re.sub(r'<[^>]+>', '', t)) for t in re.findall(r'<tr[^>]*><td[^>]*><b>(.*?)</b>', gloss)]
     open(os.path.join(out, 'glossary-terms.txt'), 'w').write('\n'.join(terms))
     known = {a for t in terms for a in aliases(t)}
     usage = []
@@ -69,6 +89,7 @@ def main():
     cand = sorted(((v, k) for k, v in c.items() if k.lower() not in known and k not in ordinary and v >= 2), reverse=True)
     open(os.path.join(out, 'candidates.txt'), 'w').write('\n'.join(f'{v}\t{k}\t{",".join(where[k])}' for v, k in cand))
     print(f'{len(alltext.split())} words, {len(terms)} glossary terms, {len(cand)} candidates -> {out}')
+
 
 if __name__ == '__main__':
     main()

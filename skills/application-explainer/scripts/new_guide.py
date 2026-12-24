@@ -12,7 +12,14 @@ smaller guide about one technology and how the app uses it. --into adds that top
 guide instead: a group on its Topics page (created before Reference on first use), with sections prefixed by the
 topic slug and glossary rows merged into the guide's own glossary. The target application repo is only read (for its name, branch, and commit).
 """
-import argparse, ast, datetime, os, re, shutil, subprocess, sys
+import argparse
+import ast
+import datetime
+import os
+import re
+import shutil
+import subprocess
+import sys
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOPIC_STARTER = os.path.join(os.path.dirname(SKILL), 'topic-explainer', 'starter')
@@ -20,6 +27,20 @@ TEXT_FILES = ('.py', '.html', '.md')
 
 
 def git(repo, *args):
+    """Run a git command that only reads.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+    *args : str
+        The command.
+
+    Returns
+    -------
+    str
+        What it printed, or ``unknown`` if it didn't work.
+    """
     try:
         return subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True, check=True).stdout.strip()
     except Exception:
@@ -27,16 +48,51 @@ def git(repo, *args):
 
 
 def slugify(s):
+    """Turn a name into one that fits a folder or an id.
+
+    Parameters
+    ----------
+    s : str
+        The name.
+
+    Returns
+    -------
+    str
+        Lowercase words with dashes between them.
+    """
     return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
 
 
 def fill(text, values):
+    """Fill in the placeholders of a starter file.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+    values : dict
+        What replaces each ``__NAME__``.
+
+    Returns
+    -------
+    str
+        The text, filled in.
+    """
     for k, v in values.items():
         text = text.replace(k, v)
     return text
 
 
 def fill_tree(dest, values):
+    """Fill in the placeholders of every text file in a guide, leaving its engine alone.
+
+    Parameters
+    ----------
+    dest : str
+        The guide's folder.
+    values : dict
+        What replaces each ``__NAME__``.
+    """
     for root, _, files in os.walk(dest):
         if os.sep + 'build' in root or os.sep + '.git' in root:
             continue
@@ -48,12 +104,39 @@ def fill_tree(dest, values):
 
 
 def config_value(src, key):
+    """Read one setting without running the file.
+
+    Parameters
+    ----------
+    src : str
+        The text of a settings file.
+    key : str
+        The setting's name.
+
+    Returns
+    -------
+    object
+        Its value. None if it isn't there.
+    """
     m = re.search(rf'^{key} = (.+)$', src, re.M)
     return ast.literal_eval(m.group(1).split('  #')[0].strip()) if m else None
 
 
 def set_topics(src, topics):
-    """Rewrite (or append) the one-line TOPICS registry that changed_since.py reads."""
+    """Write the one-line TOPICS setting that changed_since.py reads.
+
+    Parameters
+    ----------
+    src : str
+        The text of guide_config.py.
+    topics : dict
+        The deep dives, by slug.
+
+    Returns
+    -------
+    str
+        The new text.
+    """
     line = f'TOPICS = {topics!r}'
     if re.search(r'^TOPICS = ', src, re.M):
         return re.sub(r'^TOPICS = .*$', lambda _: line, src, flags=re.M)
@@ -63,6 +146,18 @@ def set_topics(src, topics):
 
 
 def repo_values(repo):
+    """Work out the placeholders that come from the repo.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+
+    Returns
+    -------
+    dict
+        What replaces each one.
+    """
     return {
         '__REPO_NAME__': os.path.basename(repo), '__DATE__': datetime.date.today().isoformat(),
         '__BRANCH__': git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'),
@@ -72,6 +167,20 @@ def repo_values(repo):
 
 
 def topic_values(topic, prefix):
+    """Work out the placeholders that come from the topic.
+
+    Parameters
+    ----------
+    topic : str
+        Its name.
+    prefix : str
+        What section ids start with. Empty for a guide of its own.
+
+    Returns
+    -------
+    dict
+        What replaces each one.
+    """
     tslug = slugify(topic)
     return {'__TOPIC__': topic, '__TOPIC_SLUG__': tslug,
             # Section ids and diagram names get a prefix only when added to an existing guide; function names too.
@@ -79,6 +188,13 @@ def topic_values(topic, prefix):
 
 
 def new_guide(a):
+    """Create a guide in a folder of its own.
+
+    Parameters
+    ----------
+    a : argparse.Namespace
+        The command line.
+    """
     repo = os.path.abspath(os.path.expanduser(a.repo))
     slug = slugify(a.app)
     tslug = slugify(a.topic) if a.topic else ''
@@ -90,7 +206,8 @@ def new_guide(a):
         sys.exit(f'{dest} already exists and is not empty.')
 
     shutil.copytree(TOPIC_STARTER if a.topic else os.path.join(SKILL, 'starter'), dest, dirs_exist_ok=True)
-    shutil.copytree(os.path.join(SKILL, 'engine'), os.path.join(dest, 'build'), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(SKILL, 'engine'), os.path.join(dest, 'build'), dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     if not a.topic:
         os.makedirs(os.path.join(dest, 'screenshots'), exist_ok=True)
     os.makedirs(os.path.join(dest, 'qa'), exist_ok=True)
@@ -109,7 +226,7 @@ def new_guide(a):
                   '- `guide_config.py`: title, parts/pages, source repo and commit, and when the docs were last checked\n'
                   '- `sections/<id>.html`: one file per section\n'
                   '- `diagrams.py`: SVG diagrams (`@diagram(name)`), placed with `<div class="diagram" data-diagram="name"></div>`\n'
-                  '- `build/`: the engine (copied from the skill; update it by re-copying)\n')
+                  '- `build/`: the engine (copied from the skill; update it with its scripts/update_engine.py)\n')
     else:
         readme = (f'# {a.app} — Product & Engineering Guide\n\n'
                   f'Internal guide to the `{values["__REPO_NAME__"]}` repository, built with the application-explainer skill.\n\n'
@@ -119,7 +236,7 @@ def new_guide(a):
                   '- `sections/<id>.html`: one file per section\n'
                   '- `diagrams.py`: SVG diagrams (`@diagram(name)`), placed with `<div class="diagram" data-diagram="name"></div>`\n'
                   '- `shots.py` + `screenshots/`: optional screenshots\n'
-                  '- `build/`: the engine (copied from the skill; update it by re-copying)\n')
+                  '- `build/`: the engine (copied from the skill; update it with its scripts/update_engine.py)\n')
     open(os.path.join(dest, 'README.md'), 'w').write(readme)
     subprocess.run(['git', 'init', '-q', dest])
     print(f'Created {dest}')
@@ -138,7 +255,13 @@ def new_guide(a):
 
 
 def add_topic(a):
-    """Add the topic starter to an existing guide as a group on its Topics page, creating the page if needed."""
+    """Add a topic to a guide as a group on its Topics page, which is created if needed.
+
+    Parameters
+    ----------
+    a : argparse.Namespace
+        The command line.
+    """
     guide = os.path.abspath(os.path.expanduser(a.into))
     cfg_path = os.path.join(guide, 'guide_config.py')
     if not os.path.exists(cfg_path):
@@ -216,6 +339,7 @@ def add_topic(a):
 
 
 def main():
+    """Read the command line, and create a guide or add a topic to one."""
     ap = argparse.ArgumentParser()
     ap.add_argument('--repo', help='path to the application repository (read-only); optional with --into')
     ap.add_argument('--app', required=True, help='display name of the application, e.g. "Acme Portal"')

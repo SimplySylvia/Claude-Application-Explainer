@@ -4,8 +4,8 @@ has the same SOURCE_REPO) and writes index.html and nav.js here."""
 APP = '__APP__'                      # used in the headline and section intros
 TITLE = '__APP__ guides'             # header, browser tab, and the breadcrumb root and Guides menu label in every guide
 HEADLINE = None                      # hero heading; default "Learn the <APP> codebase"
-BRAND_COLOR = '#1f6feb'              # logo tile, buttons, focus rings
-LOGO_SVG = None                      # white glyph on the brand tile; default: a 2×2 grid
+BRAND_COLOR = '#1f6feb'              # logo tile
+LOGO_SVG = None                      # white glyph on the brand tile; default: the plugin's mark
 
 # Design tokens and fonts, as in guide_config.py. Use the same TOKENS_CSS as the guides so the pages match.
 TOKENS_CSS = None

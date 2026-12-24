@@ -1,0 +1,14 @@
+/* On paper: light values (the build adds them), everything open, and none of the controls. */
+@media print {
+  body { background: none; }
+  .page[hidden], .sec.collapsed > .sec-body, .subsec.collapsed > .subsec-body { display: block !important; }
+  tr.row-hidden { display: table-row !important; }
+  header.topbar, h2.sec-title, .walk.is-stepping .diagram.pins { position: static !important; box-shadow: none; }
+  header.topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sidebar, .page-tabs, .pager, .doc-search, .search-open, .icon-btn, .hub-link, .gnav, .dg-expand, .dg-scroll-hint, .walk-nav, .code-copy, .sec-state, .gl-tip, .dg-modal, .shot-modal { display: none !important; }
+  main { max-width: none; margin: 0 !important; padding: 0; }
+  a.gl-term { text-decoration: none; }
+  .diagram svg.dg { min-width: 0; }
+  .code-block, .diagram, div.card, tr { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+}

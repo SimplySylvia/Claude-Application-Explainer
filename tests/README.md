@@ -11,6 +11,7 @@
 | `test_glossary.py` | Glossary extraction and merging |
 | `test_highlight.py` | Syntax highlighting |
 | `test_hub.py` | Creating a hub and connecting guides to it |
+| `test_look.py` | Diagrams on phones, labelled tables, examples, colours, and bringing an older guide up to date |
 | `test_scaffold_build.py` | Scaffolding a guide, and building the starter and the demo |
 | `test_topic.py` | Topic guides and deep dives |
 

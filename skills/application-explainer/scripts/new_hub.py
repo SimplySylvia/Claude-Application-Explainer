@@ -15,24 +15,55 @@ README.md and a git repo, connects every guide already sitting next to it for th
 guide still on the default brand color a color of its own. Guides then refresh the hub whenever they build.
 The application repo is only read.
 """
-import argparse, os, re, shutil, subprocess, sys
+import argparse
+import os
+import re
+import subprocess
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from new_guide import SKILL, config_value, fill, git, slugify  # noqa: E402
+from new_guide import SKILL, config_value, fill, slugify  # noqa: E402
+from update_engine import update_guide, update_hub  # noqa: E402
 
 HUB = os.path.join(SKILL, 'hub')
-ENGINE = os.path.join(SKILL, 'engine')
 DEFAULT_BRAND = '#1f6feb'
-# Same order as the hub's PALETTE: one per topic guide, so each is easy to tell apart in the hub and Guides menu.
-PALETTE = ['#905d9a', '#49786d', '#ad5900', '#a9527c', '#437e00', '#0064fa']
-HUB_ENGINE_FILES = [(HUB, 'build.py'), (HUB, 'nav.src.js'), (ENGINE, 'tokens.css'), (ENGINE, 'depth.css')]
+# One for each topic guide, so they're easy to tell apart in the hub and the Guides menu.
+PALETTE = ['#56b6c2', '#f78c6c', '#c58af9', '#f58fc2', '#e8b04b', '#4eba65']
 
 
 def resolve(path, base):
+    """Resolve a path from a settings file.
+
+    Parameters
+    ----------
+    path : str
+        The path as it's written there.
+    base : str
+        The folder a relative path starts from.
+
+    Returns
+    -------
+    str
+        The full path, with links followed.
+    """
     return os.path.realpath(os.path.join(base, os.path.expanduser(path)))
 
 
 def read_config(folder, name):
+    """Read a settings file, or stop if it is missing.
+
+    Parameters
+    ----------
+    folder : str
+        The guide or hub.
+    name : str
+        The file's name.
+
+    Returns
+    -------
+    tuple of str
+        Its path and its text.
+    """
     path = os.path.join(folder, name)
     if not os.path.exists(path):
         sys.exit(f'{folder} has no {name}.')
@@ -40,7 +71,24 @@ def read_config(folder, name):
 
 
 def set_value(src, key, value, before='\n# Design tokens.'):
-    """Set a one-line `KEY = value` in a config, keeping its trailing comment; insert it if the key is missing."""
+    """Set a one-line ``KEY = value``, keeping the comment after it.
+
+    Parameters
+    ----------
+    src : str
+        The text of a settings file.
+    key : str
+        The setting's name.
+    value : object
+        Its value.
+    before : str, optional
+        Where to add it if the file lacks it.
+
+    Returns
+    -------
+    str
+        The new text.
+    """
     line = f'{key} = {value!r}'
     m = re.search(rf'^{key} = .*?(\s+#.*)?$', src, re.M)
     if m:
@@ -51,7 +99,20 @@ def set_value(src, key, value, before='\n# Design tokens.'):
 
 
 def guides_beside(hub_dir, repo):
-    """Sibling folders of the hub holding a guide for repo."""
+    """Find the guides for a repo next to a hub.
+
+    Parameters
+    ----------
+    hub_dir : str
+        The hub's folder.
+    repo : str
+        The repo.
+
+    Returns
+    -------
+    list of str
+        Their folders.
+    """
     parent = os.path.dirname(hub_dir)
     found = []
     for name in sorted(os.listdir(parent)):
@@ -66,7 +127,20 @@ def guides_beside(hub_dir, repo):
 
 
 def hubs_beside(folder, repo):
-    """Hub folders next to folder whose SOURCE_REPO is repo."""
+    """Find the hubs for a repo next to a folder.
+
+    Parameters
+    ----------
+    folder : str
+        A guide.
+    repo : str
+        The repo.
+
+    Returns
+    -------
+    list of str
+        Their folders.
+    """
     parent = os.path.dirname(os.path.abspath(folder))
     out = []
     for name in sorted(os.listdir(parent)):
@@ -80,24 +154,36 @@ def hubs_beside(folder, repo):
 
 
 def engine_supports_hub(guide):
+    """Check that a guide's engine knows about hubs.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+
+    Returns
+    -------
+    bool
+        False for one made before 1.6.
+    """
     layout = os.path.join(guide, 'build', 'layout.py')
     return os.path.exists(layout) and 'hub_url' in open(layout, encoding='utf-8').read()
 
 
-def update_engine(guide):
-    """Re-copy the engine into guide/build, keeping a customized tokens.css and icons.py."""
-    dest = os.path.join(guide, 'build')
-    for name in os.listdir(ENGINE):
-        src, target = os.path.join(ENGINE, name), os.path.join(dest, name)
-        if name in ('tokens.css', 'icons.py') and os.path.exists(target):
-            continue
-        if os.path.isdir(src):
-            shutil.copytree(src, target, dirs_exist_ok=True)
-        elif not name.endswith('.pyc'):
-            shutil.copy2(src, target)
-
-
 def connect(guide, hub, update=False, quiet=False):
+    """Point a guide at a hub, and give a topic guide a colour of its own.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+    hub : str
+        The hub's folder.
+    update : bool, optional
+        True to update both engines first.
+    quiet : bool, optional
+        True to print nothing.
+    """
     guide, hub = os.path.realpath(guide), os.path.realpath(hub)
     cfg_path, src = read_config(guide, 'guide_config.py')
     _, hub_src = read_config(hub, 'hub_config.py')
@@ -107,11 +193,12 @@ def connect(guide, hub, update=False, quiet=False):
         sys.exit(f'{guide} documents {guide_repo}, but the hub at {hub} is for {hub_repo}.')
     if os.path.dirname(guide) != os.path.dirname(hub):
         sys.exit(f'Keep the guide and hub side by side: {guide} and {hub} are in different folders.')
-    if not engine_supports_hub(guide):
-        if not update:
-            sys.exit(f'{guide}/build predates hub support. Re-run with --update-engine to re-copy the engine '
-                     '(a customized tokens.css and icons.py are kept).')
-        update_engine(guide)
+    if update:
+        update_guide(guide)
+        update_hub(hub)
+    elif not engine_supports_hub(guide):
+        sys.exit(f'{guide}/build predates hub support. Re-run with --update-engine to update it '
+                 "(the guide's own tokens.css and icons are kept).")
 
     src = set_value(src, 'HUB_URL', os.path.relpath(os.path.join(hub, 'index.html'), guide))
     src = set_value(src, 'HUB_TITLE', config_value(hub_src, 'TITLE'))
@@ -129,12 +216,31 @@ def connect(guide, hub, update=False, quiet=False):
 
 
 def build_hub(hub):
+    """Build a hub and print what it says.
+
+    Parameters
+    ----------
+    hub : str
+        The hub's folder.
+
+    Returns
+    -------
+    int
+        0 if it worked.
+    """
     r = subprocess.run([sys.executable, os.path.join(hub, 'build', 'build.py')], capture_output=True, text=True)
     print(r.stdout.strip() or r.stderr.strip())
     return r.returncode
 
 
 def new_hub(a):
+    """Create a hub, connect the guides beside it, and build it.
+
+    Parameters
+    ----------
+    a : argparse.Namespace
+        The command line.
+    """
     repo = os.path.realpath(os.path.expanduser(a.repo))
     slug = slugify(a.app)
     dest = os.path.abspath(os.path.expanduser(a.dest or os.path.join(os.path.dirname(repo), f'{slug}-guides')))
@@ -142,9 +248,7 @@ def new_hub(a):
         sys.exit(f'Refusing to create the hub inside the application repo ({repo}). Pick a --dest outside it.')
     if os.path.exists(dest) and os.listdir(dest):
         sys.exit(f'{dest} already exists and is not empty.')
-    os.makedirs(os.path.join(dest, 'build'), exist_ok=True)
-    for folder, name in HUB_ENGINE_FILES:
-        shutil.copy2(os.path.join(folder, name), os.path.join(dest, 'build', name))
+    update_hub(dest)
     values = {'__APP__': a.app, '__SLUG__': slug, '__REPO_PATH__': repo.replace('\\', '\\\\').replace("'", "\\'")}
     open(os.path.join(dest, 'hub_config.py'), 'w', encoding='utf-8').write(
         fill(open(os.path.join(HUB, 'hub_config.py'), encoding='utf-8').read(), values))
@@ -157,8 +261,8 @@ def new_hub(a):
         '- Guides in sibling folders with the same `SOURCE_REPO` are listed on their own. Each connected guide rebuilds '
         'this hub when it builds, so it rarely needs a manual run.\n'
         '- `hub_config.py`: title, brand, tokens and fonts, one-line blurbs per guide\n'
-        '- `build/`: the hub engine (copied from the skill; update it by re-copying `hub/` and `engine/tokens.css`, '
-        '`engine/depth.css`)\n'
+        '- `build/`: the hub engine (copied from the skill; update it with the skill\'s '
+        '`scripts/update_engine.py`)\n'
         '- Links are relative, so keep the hub and its guides side by side, also when you host them.\n')
     subprocess.run(['git', 'init', '-q', dest])
     connected = []
@@ -175,13 +279,14 @@ def new_hub(a):
 
 
 def main():
+    """Read the command line, and create a hub or connect a guide to one."""
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--repo', help='path to the application repository (read-only)')
     ap.add_argument('--app', help='display name of the application, e.g. "Acme Portal"')
     ap.add_argument('--dest', help='where to create the hub (default: a sibling folder <app>-guides)')
     ap.add_argument('--connect', metavar='GUIDE', help='connect this guide to a hub instead of creating one')
     ap.add_argument('--hub', help='with --connect: the hub folder (default: the hub next to the guide for the same repo)')
-    ap.add_argument('--update-engine', action='store_true', help="re-copy the engine into guides that predate hub support")
+    ap.add_argument('--update-engine', action='store_true', help="update the engine in the guide and the hub (see update_engine.py)")
     a = ap.parse_args()
     if a.connect:
         guide = os.path.realpath(os.path.expanduser(a.connect))

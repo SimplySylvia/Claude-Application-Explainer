@@ -1,0 +1,40 @@
+/* The floating header: logo, title, part tabs, guides button, search and theme. Guide and hub share it. */
+header.topbar { position: sticky; top: 12px; z-index: var(--z-fullpage); display: flex; align-items: center; gap: 12px; height: var(--bar-height);
+  margin: 12px var(--gutter) 0; padding: 0 12px; background: var(--scrim); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--border-float); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); }
+.topbar .logo { display: grid; place-items: center; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--brand-from), var(--brand-to)); box-shadow: 0 0 0 1px var(--border), 0 8px 18px -8px var(--brand-to); }
+.topbar .logo img { display: block; width: 100%; height: 100%; }
+.topbar .logo svg { width: 20px; height: 20px; fill: var(--hex-white); color: var(--hex-white); }
+.topbar-title { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.topbar h1, .topbar .brand { flex: 0 1 auto; min-width: 0; margin: 0; font: 500 17px/24px var(--font-display); letter-spacing: -.01em; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.topbar .brand { flex: 1; }
+.topbar-spacer { display: none; }
+.hub-crumb { flex: none; font: 500 14px/20px var(--font-sans); color: var(--text-secondary); text-decoration: none; }
+.hub-crumb:hover { color: var(--text-primary); text-decoration: underline; }
+.hub-crumb-sep { flex: none; margin: 0 -6px; color: var(--text-muted); }
+/* The trail is kept for the hub's "Continue reading"; the contents and the part tabs already say where you are. */
+.topbar-crumb { display: none; }
+.hub-link { gap: 6px; }
+.hub-link-text { display: none; }
+body.sidebar-open #sidebar-open { display: none; }
+
+.page-tabs { position: relative; flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; margin: 0 auto; padding: 4px 6px; overflow-x: auto; scrollbar-width: none; }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs a { flex: none; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 13px 0 6px; border-radius: var(--radius-full);
+  font: 500 14px/20px var(--font-sans); color: var(--text-secondary); text-decoration: none; white-space: nowrap; }
+.page-tabs a:hover { color: var(--text-primary); background: var(--surface-3); }
+.page-tabs a[aria-current="page"] { color: var(--text-accent); font-weight: 650; background: var(--bg-accent);
+  box-shadow: inset 0 0 0 1px var(--border-accent), 0 0 24px -8px var(--halo-accent); }
+.page-tabs a:focus-visible { outline-offset: -2px; }
+.page-tabs.compact a:not([aria-current]) .page-tab-label { display: none; }
+.page-tabs.compact a:not([aria-current]) { padding-right: 6px; }
+@media (max-width: 1500px) { .hub-crumb, .hub-crumb-sep { display: none; } }
+@media (max-width: 760px) {
+  header.topbar { top: 8px; margin-top: 8px; padding: 0 8px 0 10px; gap: 8px; }
+  .page-tabs, .topbar #theme-toggle { display: none; }
+  .hub-page .topbar #theme-toggle { display: grid; }
+  .topbar h1 { flex: 1; }
+  #sidebar-open { order: 9; }
+}

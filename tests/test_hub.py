@@ -24,7 +24,7 @@ class HubTest(TempDirCase):
         self.assertIn('Connected 2 guide(s)', r.stdout)
         hub = self.path('shopfront-guides')
         for p in ['hub_config.py', 'README.md', '.gitignore', '.git', 'build/build.py', 'build/nav.src.js',
-                  'build/tokens.css', 'build/depth.css', 'index.html', 'nav.js']:
+                  'build/hub.css', 'build/hub.js', 'build/styles/tokens.css', 'build/scripts/theme.js', 'index.html', 'nav.js']:
             self.assertTrue(os.path.exists(os.path.join(hub, p)), p)
         self.assertIsNone(re.search(r'__[A-Z_]+__', read(os.path.join(hub, 'hub_config.py'))))
         for g in ['shopfront-guide', 'shopfront-graphql-guide']:
@@ -46,10 +46,12 @@ class HubTest(TempDirCase):
             self.assertIn('hub: OK', r.stdout)
         hub = self.path('shopfront-guides')
         html = read(os.path.join(hub, 'index.html'))
-        self.assertIn('Learn the Shopfront codebase', html)
+        self.assertIn('Learn the <b>Shopfront</b> codebase', html)
         self.assertNotRegex(html, r'<(script|link)[^>]+(src|href)="https?://', 'hub must be self-contained')
         index = json.loads(re.search(r'id="search-index">(.*?)</script>', html, re.S).group(1))
-        self.assertTrue(any(e['k'] == 'Heading' for e in index), 'headings inside sections are searchable')
+        kinds = {e['k'] for e in index}
+        self.assertLessEqual({'Guide', 'Part', 'Section', 'Heading', 'Step', 'Term'}, kinds, 'each kind is searchable')
+        self.assertEqual([e['x'] for e in index if '<' in e['x'] or 'dg-stack' in e['x']], [], 'snippets are plain text')
         hrefs = set(re.findall(r'href="(\.\./[^"]+)"', html)) | {e['h'] for e in index}
         for href in hrefs:
             target, _, frag = href.partition('#')
@@ -65,7 +67,7 @@ class HubTest(TempDirCase):
         self.assertIn('<script src="../shopfront-guides/nav.js" defer></script>', guide)
         self.assertIn('class="hub-crumb" href="../shopfront-guides/index.html">Shopfront guides</a>', guide)
         self.assertIn("localStorage.getItem('shopfront-guides-theme')", guide)
-        self.assertIn('--surface-2', guide, 'depth.css is built in')
+        self.assertIn('--surface-2', guide, 'the design tokens are built in')
 
     def test_new_guide_connects_to_existing_hub(self):
         self.two_guides_and_hub()

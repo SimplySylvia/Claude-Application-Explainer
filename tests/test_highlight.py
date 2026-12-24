@@ -30,10 +30,10 @@ class HighlightTest(unittest.TestCase):
         src = ('<pre class="code" data-lang="js" data-title="server/x.js:1-2"><code>\n    const a = 1;\n      a &amp;&amp; b;\n</code></pre>')
         out = highlight.render_blocks(src, warned.append)
         self.assertEqual(warned, [])
-        self.assertIn('<span class="code-lang">JavaScript</span><span class="code-title">server/x.js:1-2</span>', out)
+        self.assertIn('<span class="code-lang">JavaScript</span><span class="code-title">server/x.js</span><span class="code-lines">lines 1–2</span>', out)
         self.assertIn('class="code-copy"', out)
-        self.assertIn('<code class="lang-js"><span class="tk-kw">const</span> a', out)
-        self.assertIn('\n  a &amp;&amp; b;', out)
+        self.assertIn('<code class="lang-js"><span class="cl" data-n="1"><span class="tk-kw">const</span> a', out)
+        self.assertIn('>  a &amp;&amp; b;', out)
         highlight.render_blocks('<pre class="code" data-lang="cobol"><code>x</code></pre>', warned.append)
         self.assertIn('unknown code language', warned[0])
 

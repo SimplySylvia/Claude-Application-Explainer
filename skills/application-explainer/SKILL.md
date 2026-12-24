@@ -101,7 +101,7 @@ When the code has moved on since a guide was built, update only what changed:
    It diffs the repo from `SOURCE_COMMIT` in `guide_config.py` and lists the **affected** sections (they cite a changed file or folder) and changed files that **no section cites**. If the guide has technology deep dives (`TOPICS`), it also flags their docs as `DOCS STALE` after 90 days: refresh those with the topic-explainer skill's Updating steps.
 2. Tell the user what changed and which sections you plan to re-check. Don't rebuild sections nobody asked about.
 3. Run a `section-verifier` on each affected section, and a `repo-researcher` on any area with significant uncited changes (a new service, routes, jobs, or infra). Apply findings as in phase 4.
-4. To pick up engine fixes, re-copy `SKILL_DIR/engine/` over `GUIDE/build/`, keeping any custom `tokens.css` or `icons.py` registrations (`new_hub.py --connect GUIDE --update-engine` does this for a guide that isn't on a hub yet).
+4. To pick up the newest look and fixes, run `python3 SKILL_DIR/scripts/update_engine.py GUIDE` (and the hub's folder, if it has one). It keeps the guide's own `tokens.css` and icons.
 5. Rebuild, run QA on both outputs, then record the new commit and commit the guide:
    ```bash
    python3 SKILL_DIR/scripts/changed_since.py GUIDE --mark
@@ -116,10 +116,10 @@ When a repo has more than one guide, a hub links them: one page that features th
 
 | Path | What |
 |---|---|
-| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `icons.py` (+ `icons/`), `styles.css`, `tokens.css`, `depth.css`, and the page scripts |
-| `hub/` | Guide hub engine, copied into each hub as `build/`: `build.py`, `nav.src.js` (the Guides menu and reading position, written out as `nav.js`), and the `hub_config.py` template |
+| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `icons.py` (+ `icons/`), `styles/`, `scripts/`, `fonts/`. Its `README.md` names every file |
+| `hub/` | Guide hub engine, copied into each hub as `build/`: `build.py`, `hub.css`, `hub.js`, `nav.src.js` (the Guides menu and reading position, written out as `nav.js`), and the `hub_config.py` template |
 | `starter/` | New-guide template: `guide_config.py`, `diagrams.py`, `shots.py`, `PROGRESS.md`, skeleton `sections/` |
-| `scripts/` | `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
+| `scripts/` | `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `update_engine.py` newest engine for a guide or hub · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
 | `references/` | `workflow.md` phase details · `sections.md` catalog · `authoring.md` HTML/diagram/styling · `agent-prompts.md` · `screenshots.md` · `sharing.md` · `hub.md` guide hubs · `lessons.md` tooling gotchas |
 | `apps-script/Code.gs` | Optional: serve the guide from Google Drive to signed-in company accounts |
 | `PROMPT.md` | Kickoff prompt for agents that don't load skills |
