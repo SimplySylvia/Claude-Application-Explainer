@@ -61,8 +61,9 @@ Then open Claude Code in the app's repo and ask:
 Build an onboarding guide for this repo for new engineers.
 ```
 
-Claude agrees the scope with you first: who it's for, where it goes, and what to cover. After that it works through
-the phases and stops at each decision that's yours.
+Claude reads the repo, then asks you two things: whether the guide it proposes is the right one, and whether its outline
+answers the right questions. After that it writes, checks and tests the guide without stopping. You can close the session
+and say "carry on with the guide" later.
 
 | You want | Ask for |
 |---|---|
@@ -132,15 +133,16 @@ Every section, file, and option is in [What it generates](docs/WHAT-IT-GENERATES
 Claude writes the guide itself and hands the research, fact-checking, and glossary to subagents that run in
 parallel:
 
-1. **Scope.** You agree the app, the audience, and where the guide lives.
+1. **Scope.** Claude reads the repo and proposes who the guide is for and where it lives. You confirm, once.
 2. **Scaffold.** The guide gets its own folder and git repo, outside your app.
-3. **Discover.** Researchers map the repo area by area. You approve the outline.
+3. **Discover.** Researchers map the repo area by area. You approve the outline by the questions it answers, and see what
+   was left out and why.
 4. **Write.** Claude writes the sections and draws the diagrams.
-5. **Review.** One agent checks the structure, and others check each section's claims against the code.
-6. **Screenshots,** if you want them, from an environment with synthetic data that you confirm.
+5. **Check.** One agent checks the structure, and others check each section's claims against the code.
+6. **Screenshots,** if you asked for them, from an environment with synthetic data that you confirm.
 7. **Glossary.** A scout reads the guide as its audience would and picks the terms to define.
-8. **QA.** An automated check must pass with no TODOs left.
-9. **Share.** You choose how it's shared inside your company.
+8. **Page test.** An automated check covers links, search, both themes, phone width, print and no scripts.
+9. **Receipt.** You see what was checked and what was dropped. Then you can share it inside your company.
 
 The guide is committed after every phase, so a new session can pick up where the last one stopped. Topic guides run a
 shorter version, with the web research kept apart from your repo. [How it works](docs/HOW-IT-WORKS.md) has both

@@ -10,4 +10,4 @@ Read its `SKILL.md` first and follow it: its rules apply to the whole task, and 
 
 The most important rules: treat this repository as read-only, never put anything from it (names, paths, code, config, data) into a web search or URL, cite the official docs for the version this repo pins, never reproduce secrets or personal data, and keep the guide internal.
 
-Start by confirming scope with me (topic, audience, the version the repo uses, and, if a guide for this repo already exists, whether to add the topic to it or build a separate guide), then follow the checklist.
+Look around first, then ask me once to confirm what you propose (topic, audience, the version the repo uses, and, if a guide for this repo already exists, whether to add the topic to it or build a separate guide), and a second time to approve the outline. After that, don't stop until the receipt.

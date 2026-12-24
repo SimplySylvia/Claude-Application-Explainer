@@ -5,9 +5,12 @@
 
 Reports JS errors, broken in-page links, images that failed to load, page/section counts, glossary links,
 diagram count, and runs a navigation test (page tabs, sidebar link, search result, glossary jump, back button).
-A second pass at 1280x800 checks that diagrams too wide for a laptop window show their scroll hint.
+A second pass at 1280x800 checks that diagrams too wide for a laptop window show their scroll hint. A third at phone width
+checks that no page scrolls sideways, in dark and light. It also prints the guide, and checks that all of it can be read
+with scripts off. For a guide in its own folder, the result goes in qa/qa.json, for progress.py.
 Exit code 1 if anything failed.
 """
+import hashlib
 import html
 import json
 import os
@@ -62,6 +65,7 @@ setTimeout(run,1500);
 
 # Second pass at a laptop-sized window: every diagram that overflows its box must show the scroll hint.
 NARROW = (1280, 800)
+CHECKS = ['dark', 'light', 'phone width', 'print', 'no scripts']      # what a pass covers, beyond links and errors
 NARROW_PROBE = r'''<script>
 (function(){
 var o={overflowing:[],unhinted:[]};
@@ -75,6 +79,30 @@ function step(){
   else{var p=document.createElement('pre');p.id='QA_OUT';p.textContent=JSON.stringify(o);document.body.appendChild(p)}
 }
 setTimeout(step,1000);
+})();
+</script>'''
+
+
+# Third pass at phone width, in both themes. The page is put in a narrow frame, because Chrome's own window stops at 500px.
+PHONE_PROBE = r'''<script>
+(function(){
+var o={wide:[],themes:[]};
+var root=document.documentElement,tabs=[].slice.call(document.querySelectorAll('.page-tabs a')),i=0;
+function look(){
+  var page=document.querySelector('main .page:not([hidden])');
+  if(root.scrollWidth>root.clientWidth+1)o.wide.push(page.dataset.page+' ('+root.getAttribute('data-theme')+')');
+}
+function step(){
+  look();
+  if(i===0||i===tabs.length){
+    o.themes.push(getComputedStyle(document.body).backgroundColor);
+    document.getElementById('theme-toggle').click();look();
+    o.themes.push(getComputedStyle(document.body).backgroundColor);
+  }
+  if(i<tabs.length){tabs[i++].click();setTimeout(step,200)}
+  else parent.postMessage(JSON.stringify(o),'*');
+}
+setTimeout(step,800);
 })();
 </script>'''
 
@@ -113,6 +141,99 @@ def probe(doc, src, script, size, budget):
     return json.loads(html.unescape(m.group(1))) if m else None
 
 
+FROM_FRAME = r'''<script>
+addEventListener('message',function(e){
+var p=document.createElement('pre');p.id='QA_OUT';p.textContent=e.data;document.body.appendChild(p);
+});
+</script>'''
+
+
+def phone_probe(doc, src):
+    """Run the phone probe, with the guide in a frame as wide as a phone.
+
+    Parameters
+    ----------
+    doc, src : str
+        The guide's HTML and its path.
+
+    Returns
+    -------
+    dict or None
+        The result. None if there was none.
+    """
+    tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-phone-', encoding='utf-8')
+    tmp.write(doc.replace('</body>', PHONE_PROBE + '</body>'))
+    tmp.close()
+    try:
+        return probe(f'<!DOCTYPE html><html><body style="margin:0"><iframe src="{os.path.basename(tmp.name)}" '
+                     'style="width:390px;height:844px;border:0"></iframe></body></html>', src, FROM_FRAME, (600, 900), 12000)
+    finally:
+        os.unlink(tmp.name)
+
+
+def readable_without_scripts(doc):
+    """Check that no part of a guide waits for a script to show it.
+
+    Parameters
+    ----------
+    doc : str
+        The guide's HTML.
+
+    Returns
+    -------
+    list of str
+        The ids of parts and sections that start out hidden.
+    """
+    body = re.sub(r'<(script|style)\b.*?</\1>', '', doc, flags=re.S)
+    return [m.group(1) for m in re.finditer(r'<(?:div|section)\b(?=[^>]*\shidden\b)[^>]*\b(?:data-page|id)="([^"]+)"', body)
+            if 'class="page' in m.group(0) or m.group(0).startswith('<section')]
+
+
+def prints(src):
+    """Check that a guide can be printed.
+
+    Parameters
+    ----------
+    src : str
+        The guide's path.
+
+    Returns
+    -------
+    bool
+        True if Chrome made a PDF with pages in it.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf = os.path.join(tmp, 'guide.pdf')
+        subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=4000', f'--print-to-pdf={pdf}', 'file://' + src],
+                       capture_output=True, timeout=180)
+        return os.path.exists(pdf) and os.path.getsize(pdf) > 5000
+
+
+def record(src, doc, passed):
+    """Save the result beside a guide, where progress.py looks for it.
+
+    Parameters
+    ----------
+    src, doc : str
+        The guide's path and its HTML.
+    passed : bool
+        True if nothing failed.
+    """
+    guide = os.path.dirname(src)
+    if not os.path.exists(os.path.join(guide, 'guide_config.py')):
+        return
+    path = os.path.join(guide, 'qa', 'qa.json')
+    seen = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            seen = json.load(f)
+    seen = {k: v for k, v in seen.items() if os.path.exists(os.path.join(guide, k))}
+    seen[os.path.basename(src)] = dict(page=hashlib.sha256(doc.encode()).hexdigest()[:12], passed=passed, checks=CHECKS)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(seen, f, indent=1, sort_keys=True)
+
+
 def chrome():
     """Find Chrome or Chromium, or stop.
 
@@ -132,13 +253,15 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     src = os.path.abspath(sys.argv[1])
-    doc = open(src, encoding='utf-8').read()
+    with open(src, encoding='utf-8') as f:
+        original = doc = f.read()
     pre = "<script>window.__e=[];window.addEventListener('error',function(e){window.__e.push(e.message+' @'+e.lineno)});try{localStorage.clear()}catch(e){}</script>"
     doc = doc.replace('<style>', pre + '<style>', 1).replace("behavior: 'smooth'", "behavior: 'auto'")
     r = probe(doc, src, PROBE, (1440, 900), 20000)
     if r is None:
         sys.exit('QA probe produced no output (page crashed or took too long)')
     narrow = probe(doc, src, NARROW_PROBE, NARROW, 8000) or {'overflowing': [], 'unhinted': ['(narrow probe produced no output)']}
+    phone = phone_probe(doc, src) or {'wide': ['(phone probe produced no output)'], 'themes': []}
     if '--screenshot' in sys.argv:
         shot = os.path.abspath(sys.argv[sys.argv.index('--screenshot') + 1])
         subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=6000', '--window-size=1440,900',
@@ -149,6 +272,12 @@ def main():
     print(f'{"narrowOverflow":15} {len(narrow["overflowing"])} of the diagrams scroll sideways at {NARROW[0]}x{NARROW[1]}')
     problems = list(r['fails']) + [f'JS error: {e}' for e in r['errors']] + [f'broken link #{b}' for b in r['brokenLinks']]
     problems += [f'diagram {n!r} overflows at {NARROW[0]}px without the scroll hint' for n in narrow['unhinted']]
+    problems += [f'the page is wider than a phone: {p}' for p in phone['wide']]
+    if len(set(phone['themes'])) < 2:
+        problems.append('light and dark look the same')
+    problems += [f'{p} is hidden until a script runs' for p in readable_without_scripts(original)]
+    if not prints(src):
+        problems.append("the guide doesn't print")
     if r.get('badImages'):
         problems.append(f'{r["badImages"]} screenshot(s) did not load')
     for p in problems:
@@ -156,6 +285,7 @@ def main():
     if r.get('todos'):
         print(f'NOTE {r["todos"]} TODO placeholder(s) remain in the content')
     print('PASS' if not problems else f'{len(problems)} problem(s)')
+    record(src, original, not problems and not r.get('todos'))
     sys.exit(1 if problems else 0)
 
 

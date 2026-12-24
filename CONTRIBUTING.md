@@ -15,6 +15,7 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `agents/` | Subagents the skills fan out to: `repo-researcher`, `structure-reviewer`, `section-verifier`, `glossary-scout`, `glossary-drafter`, and for topics `tech-researcher` and `source-verifier` (web) |
 | `docs/` | [`HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) workflow and agents; [`WHAT-IT-GENERATES.md`](docs/WHAT-IT-GENERATES.md) what is in each guide; `demo/` live demo (a hub, the main guide, and a topic guide) and their sources; `images/` screenshots for the README and docs (served by GitHub Pages) |
 | `evals/` | `claude plugin eval` suite: trigger, near-miss, and end-to-end cases on a small fixture app |
+| `hooks/` | The panel beside the chat and the band above the prompt ([README](hooks/README.md)). `types/` has the shape of the status file they read |
 | `tests/` | Unit tests for the scaffold, build, hub, diagrams, and glossary scripts |
 | [`PRD.md`](PRD.md) · [`CLAUDE.md`](CLAUDE.md) · [`REVIEW.md`](REVIEW.md) | The build plan · rules for Claude Code in this repo · what a review looks for |
 | `.github/` | CI workflow, issue templates, and the pull request template |
@@ -41,7 +42,9 @@ Fast checks on the engine and scripts (standard library only, about two seconds)
 python3 -m unittest discover -s tests -t tests
 ```
 
-CI runs these on every push and pull request, along with the demo build and QA. On pull requests, it also checks
+The panel and band have their own tests, which run inside Claude Code: `claude plugin test .`.
+
+CI runs all of these on every push and pull request, along with the demo build and QA. On pull requests, it also checks
 that changes to `skills/` or `agents/` bump the version.
 
 ## Evals

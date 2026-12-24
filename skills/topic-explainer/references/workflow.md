@@ -1,13 +1,15 @@
 # Workflow details, phase by phase
 
-The phase numbers match the checklist in `SKILL.md`, which also gives each phase's **Done when** criteria. Each phase ends with a build (`python3 GUIDE/build/build.py`), an update to `GUIDE/PROGRESS.md`, a commit of the guide folder, and a short update to the user.
+The phase numbers match the checklist in `SKILL.md`, which also gives each phase's **Done when** criteria. Each phase ends with a build (`python3 GUIDE/build/build.py`), an update to `GUIDE/PROGRESS.md`, a commit of the guide folder, and what `AE_DIR/scripts/progress.py GUIDE` prints, pasted in the chat.
 
-## 0 · Scope (ask the user)
+## 0 · Scope (one card)
 
-- **Topic and repo.** Name the technology precisely: "Apollo Client" and "GraphQL" are different guides. If the user's topic spans several packages (for example `graphql`, `@apollo/server`, `@graphql-codegen/cli`), list them and confirm.
-- **Version.** Find each package in the manifests and read the resolved version from the lockfile. If the repo has several versions (a monorepo with two apps on different majors), say so and agree which one the guide follows.
+Find these out yourself, then propose them all in one card (`AE_DIR/references/moments.md`, "Scope"). The user confirms or corrects.
+
+- **Topic and repo.** Name the technology precisely: "Apollo Client" and "GraphQL" are different guides. If the user's topic spans several packages (for example `graphql`, `@apollo/server`, `@graphql-codegen/cli`), list them on the card.
+- **Version.** Find each package in the manifests and read the resolved version from the lockfile. If the repo has several versions (a monorepo with two apps on different majors), say so and propose which one the guide follows.
 - **Audience.** New engineers who've never used it, or experienced engineers new to this repo? This decides how long the concept part is.
-- **Separate guide or deep dive.** Look for an existing guide: sibling folders matching `*-guide/` whose `guide_config.py` has `SOURCE_REPO` pointing at this repo, or one the user names. If you find one, ask which they want:
+- **Separate guide or deep dive.** Look for an existing guide: sibling folders matching `*-guide/` whose `guide_config.py` has `SOURCE_REPO` pointing at this repo, or one the user names. If you find one, ask which they want, even if everything else is settled:
   - *Separate topic guide (default):* `<app>-<topic>-guide/`, own git repo, shared on its own. Best for a quick learning aid or when the main guide is owned by someone else.
   - *Deep dive in `<existing guide>`:* adds a topic group to its Topics page. Best when the team keeps that guide as its main internal doc, so the topic stays current alongside everything else, and updates and sharing happen once.
 - **Location** for a separate guide: default sibling `<app>-<topic>-guide/`. Never inside the app repo; `new_guide.py` refuses that.
@@ -44,7 +46,7 @@ The prompt contains only the technology, version, audience, and generic question
 
 Save the report to `GUIDE/research/<topic-slug>.md` (it's committed with the guide, so the next update can see what was checked). Spot-check its key claims, at least the version facts and anything security-related, by opening the cited pages yourself: they're public docs, and the URLs carry nothing from the repo. Record the date and what you checked under Sources checked in `PROGRESS.md`, then `changed_since.py GUIDE --mark-docs <topic-slug>`.
 
-Show the user the outline: the sections you'll keep, the flow the walkthrough follows, and the version gap.
+Fill in `outline.json` (`AE_DIR/references/workflow.md`, phase 2) and paste what `progress.py GUIDE outline` prints. Under it, say which flow the walkthrough follows and what changed since the version the repo pins. That's the last thing you ask until the receipt.
 
 ## 3 · Write
 

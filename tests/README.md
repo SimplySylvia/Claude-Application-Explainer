@@ -12,7 +12,10 @@
 | `test_highlight.py` | Syntax highlighting |
 | `test_hub.py` | Creating a hub and connecting guides to it |
 | `test_look.py` | Diagrams on phones, labelled tables, examples, colours, and bringing an older guide up to date |
+| `test_progress.py` | The first look at a repo, quotes against the repo, and what is written, checked and finished |
 | `test_scaffold_build.py` | Scaffolding a guide, and building the starter and the demo |
 | `test_topic.py` | Topic guides and deep dives |
 
 The fixture app comes from `evals/_fixture/make-app.sh`.
+
+[`panel/`](panel/) tests the panel and band. Those run in Claude Code: `claude plugin test .`.

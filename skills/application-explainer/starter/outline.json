@@ -1,0 +1,12 @@
+{
+ "questions": {
+  "product": ["What is it?", "Who uses it?", "What can they do?"],
+  "engineering": ["How do the pieces fit?", "What is each tool for?"],
+  "operations": ["Where does it run?", "How does a change get there?"],
+  "process": ["How do I run it?", "How do I test it?"],
+  "reference": ["What was that command?", "What does this word mean?"]
+ },
+ "left_out": [],
+ "unanswered": [],
+ "look": []
+}
