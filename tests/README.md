@@ -24,4 +24,6 @@
 
 The fixture app comes from `evals/_fixture/make-app.sh`.
 
+[`assets/`](assets/) tests the release scripts in `assets/src/`, with bats: `bats tests/assets`. `helpers.bash` is what they share.
+
 [`panel/`](panel/) tests the panel and band. Those run in Claude Code: `claude plugin test .`.

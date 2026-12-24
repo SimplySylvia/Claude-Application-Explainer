@@ -65,25 +65,45 @@ jobs:
       - name: Panel tests
         run: claude plugin test .
 
-  version:
-    name: Version bumped when the skill changes
+  release-scripts:
+    name: Release notes and release scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y bats shellcheck jq
+      - name: shellcheck
+        run: shellcheck assets/src/*.sh
+      - name: Release notes
+        # A bump without its CHANGELOG section fails here, before the release workflow would publish it.
+        run: assets/src/release-notes.sh check
+      - name: bats
+        run: bats tests/assets
+
+  notes:
+    name: Release notes when the plugin changes
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Compare plugin.json version with the base branch
+      - name: Look for a changelog fragment, or a release
         run: |
           base=origin/${{ github.base_ref }}
-          if git diff --quiet "$base"...HEAD -- skills/ agents/; then
-            echo "skills/ and agents/ unchanged; no bump needed."
+          if git diff --quiet "$base"...HEAD -- skills/ agents/ hooks/; then
+            echo "skills/, agents/ and hooks/ unchanged; no release note needed."
             exit 0
           fi
-          old=$(git show "$base":.claude-plugin/plugin.json | python -c 'import json,sys; print(json.load(sys.stdin)["version"])')
-          new=$(python -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')
+          fragments=$(git diff --name-only --diff-filter=AMR "$base"...HEAD -- 'changelog.d/*.md' ':!changelog.d/README.md')
+          if [ -n "$fragments" ]; then
+            echo "Release notes in: $fragments"
+            exit 0
+          fi
+          old=$(git show "$base":.claude-plugin/plugin.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          new=$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')
           if [ "$old" = "$new" ]; then
-            echo "::error file=.claude-plugin/plugin.json::skills/ or agents/ changed but version is still $old. Bump it and add a CHANGELOG entry."
+            echo "::error::skills/, agents/ or hooks/ changed with no release note. Add changelog.d/<slug>.md (CONTRIBUTING.md, Releasing)."
             exit 1
           fi
-          echo "Version $old -> $new"
+          echo "A release: $old -> $new"
