@@ -37,6 +37,7 @@ DEFS = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true">
         + ''.join(f'<radialGradient id="wash-{color}" class="c-{color}" cx="0" cy="0" r="1"><stop class="wash-stop"/>'
                   '<stop class="wash-end" offset="1"/></radialGradient>' for color, _, _ in CATS.values())
         + '</defs></svg>')
+READABLE = .78  # how far a diagram may shrink before it scrolls: its smallest names are about 9.4 px then
 PORT = 4.5      # radius of the dot where an edge meets a box
 CORNER = 10     # radius of an edge's bends
 
@@ -327,11 +328,11 @@ class Diagram:
         Returns
         -------
         str
-            One ``<svg class="dg">``. It needs ``DEFS`` once on the page.
+            One ``<svg class="dg">``, with the width below which it scrolls and the one it never grows past. It needs ``DEFS`` once on the page.
         """
         lines, dots = self._edges()
         body = ''.join(self.layers['zone'] + self.layers['edge'] + lines + self.layers['node'] + dots + self.layers['label'])
-        return (f'<svg class="dg" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{html.escape(aria)}">'
+        return (f'<svg class="dg" style="--readable: {round(self.w * READABLE)}px; --drawn: {self.w}px" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{html.escape(aria)}">'
                 f'{body}</svg>')
 
     def stack(self):

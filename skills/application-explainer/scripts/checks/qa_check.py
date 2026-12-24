@@ -7,7 +7,8 @@ Reports JS errors, broken in-page links, images that failed to load, page/sectio
 diagram count, and runs a navigation test (page tabs, sidebar link, search result, glossary jump, back button, a statement's
 source).
 A second pass at 1280x800 checks that diagrams too wide for a laptop window show their scroll hint. A third at phone width
-checks that no page scrolls sideways, in dark and light. It also prints the guide, and checks that all of it can be read
+checks that no page scrolls sideways, in dark and light. A fourth opens the guide in a preview frame, as chat apps do, and
+moves around in it. It also prints the guide, and checks that all of it can be read
 with scripts off. For a guide in its own folder, the result goes in qa/qa.json, for progress.py.
 Exit code 1 if anything failed.
 """
@@ -44,7 +45,10 @@ then(function(){
   o.badImages=[].filter.call(document.querySelectorAll('img[data-shot]'),function(i){return !i.src||i.src.indexOf('data:image')!==0}).length;
   var ids={};document.querySelectorAll('[id]').forEach(function(e){ids[e.id]=1});
   o.brokenLinks=[].map.call(document.querySelectorAll('a[href^="#"]'),function(a){return a.getAttribute('href').slice(1)}).filter(function(id){return id&&!ids[decodeURIComponent(id)]}).filter(function(v,i,a){return a.indexOf(v)===i});
-  o.todos=(document.querySelector('main').textContent.match(/\bTODO\b/g)||[]).length;
+  // A TODO in code quoted from the repo is the app's own. Only a quote's caption has line numbers.
+  var text=document.querySelector('main').cloneNode(true);
+  text.querySelectorAll('.code-block').forEach(function(b){if(b.querySelector('.code-lines'))b.querySelector('pre').remove()});
+  o.todos=(text.textContent.match(/\bTODO\b/g)||[]).length;
   if(o.pages<1)fail('no pages');
   if(visible().length!==1)fail('expected exactly one visible page, got '+visible().length);
 });
@@ -73,7 +77,7 @@ setTimeout(run,1500);
 
 # Second pass at a laptop-sized window: every diagram that overflows its box must show the scroll hint.
 NARROW = (1280, 800)
-CHECKS = ['dark', 'light', 'phone width', 'print', 'no scripts']      # what a pass covers, beyond links and errors
+CHECKS = ['dark', 'light', 'phone width', 'preview frame', 'print', 'no scripts']      # what a pass covers, beyond links and errors
 NARROW_PROBE = r'''<script>
 (function(){
 var o={overflowing:[],unhinted:[]};
@@ -111,6 +115,21 @@ function step(){
   else parent.postMessage(JSON.stringify(o),'*');
 }
 setTimeout(step,800);
+})();
+</script>'''
+
+
+# Fourth pass in a preview frame, where the guide has no address of its own and a bare "#place" means the page around it.
+FRAME_PROBE = r'''<script>
+(function(){
+var o={errors:window.__e,fails:[]};
+var tabs=document.querySelectorAll('.page-tabs a'),last=tabs[tabs.length-1];
+setTimeout(function(){last.click()},800);
+setTimeout(function(){
+  if(document.querySelector('main .page:not([hidden])').dataset.page!==last.dataset.page)o.fails.push('page tab did not switch pages');
+  var term=document.querySelector('main a.gl-term');if(term)term.click();
+},1200);
+setTimeout(function(){parent.postMessage(JSON.stringify(o),'*')},1600);
 })();
 </script>'''
 
@@ -177,6 +196,24 @@ def phone_probe(doc, src):
                      'style="width:390px;height:844px;border:0"></iframe></body></html>', src, FROM_FRAME, (600, 900), 12000)
     finally:
         os.unlink(tmp.name)
+
+
+def frame_probe(doc, src):
+    """Run the frame probe, with the guide written into a frame.
+
+    Parameters
+    ----------
+    doc, src : str
+        The guide's HTML and its path.
+
+    Returns
+    -------
+    dict or None
+        The result. None if there was none, such as when a link left the guide.
+    """
+    inside = json.dumps(doc.replace('</body>', FRAME_PROBE + '</body>')).replace('<', '\\u003c')
+    return probe('<!DOCTYPE html><html><body><iframe style="width:1200px;height:800px"></iframe></body></html>', src,
+                 f'{FROM_FRAME}<script>document.querySelector("iframe").srcdoc={inside}</script>', (1280, 900), 8000)
 
 
 def readable_without_scripts(doc):
@@ -270,6 +307,7 @@ def main():
         sys.exit('QA probe produced no output (page crashed or took too long)')
     narrow = probe(doc, src, NARROW_PROBE, NARROW, 8000) or {'overflowing': [], 'unhinted': ['(narrow probe produced no output)']}
     phone = phone_probe(doc, src) or {'wide': ['(phone probe produced no output)'], 'themes': []}
+    framed = frame_probe(doc, src) or {'errors': [], 'fails': ['a link left the guide']}
     if '--screenshot' in sys.argv:
         shot = os.path.abspath(sys.argv[sys.argv.index('--screenshot') + 1])
         subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=6000', '--window-size=1440,900',
@@ -281,6 +319,7 @@ def main():
     problems = list(r['fails']) + [f'JS error: {e}' for e in r['errors']] + [f'broken link #{b}' for b in r['brokenLinks']]
     problems += [f'diagram {n!r} overflows at {NARROW[0]}px without the scroll hint' for n in narrow['unhinted']]
     problems += [f'the page is wider than a phone: {p}' for p in phone['wide']]
+    problems += [f'in a preview frame: {p}' for p in framed['fails'] + framed['errors']]
     if len(set(phone['themes'])) < 2:
         problems.append('light and dark look the same')
     problems += [f'{p} is hidden until a script runs' for p in readable_without_scripts(original)]
