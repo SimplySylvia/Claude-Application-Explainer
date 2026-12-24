@@ -8,7 +8,7 @@ The user answers twice, at the scope and at the outline. Nothing after that wait
 
 ## 0 · Scope (one card)
 
-Run `scan_repo.py <repo>` first, and look at the README. Then you can propose an answer to each of these, with its reason, in one card (`moments.md`, "Scope"):
+Run `scan_repo.py <repo>` first, and look at the README. Then you can propose an answer to each of these, with its reason, in one card (`moments.md`, "Scope"). **Runs as** comes from the scripts in `package.json`, because no file for deploying says it: check it before you write that something is deployed.
 
 - **App name and repo path.** The repo is read-only: never edit, commit to, or run mutating commands in it.
 - **Who it's for.** New engineers unless the user said otherwise. It decides how deep the engineering parts go.
