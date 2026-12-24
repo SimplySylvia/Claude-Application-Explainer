@@ -91,8 +91,12 @@ They only read the status file that the scripts write.
 ## What a statement rests on
 
 Each paragraph, bullet, table row, quote and diagram box is a **statement**. In the section file it names its source:
-lines of code, a search that finds nothing, a page on the web, or a person. `ledger.py` writes them all to
+lines of code, a search that finds nothing, a page on the web, or a person. It can add what happened when the code was
+run. `ledger.py` writes them all to
 `statements.json`, with a fingerprint of each set of lines, and the build puts the lines into the page.
+
+Lines can be there and still be the wrong ones. `ledger.py` points out a statement that names something its lines don't
+have, and `--show` prints each statement above its lines for whoever checks it.
 
 Later, `check_statements.py` compares those fingerprints with the repo as it is now:
 

@@ -28,6 +28,7 @@ PARTS = [
         ('overview', 'What is Shopfront?'),
         ('features', 'Features'),
         ('sitemap', 'Site map & navigation'),
+        ('problems', 'Known problems'),
     ]),
     ('engineering', 'Engineering', 'How it is built: architecture, stack, data, and code layout.', [
         ('arch', 'Architecture'),
@@ -39,6 +40,7 @@ PARTS = [
     ('process', 'Working process', 'How engineers work in the repo, from setup to a merged PR.', [
         ('localdev', 'Local development'),
         ('testing', 'Testing strategy'),
+        ('changing', 'Making a change'),
     ]),
     ('topics', 'Topics', 'Deep dives into the technologies Shopfront is built on.', [
         ('express', 'Express', 'What Express is and how Shopfront uses it.', [

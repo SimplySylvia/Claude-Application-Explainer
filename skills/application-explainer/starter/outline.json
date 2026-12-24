@@ -1,9 +1,9 @@
 {
  "questions": {
-  "product": ["What is it?", "Who uses it?", "What can they do?"],
+  "product": ["What is it?", "Who uses it?", "What can they do?", "What is known to be wrong?"],
   "engineering": ["How do the pieces fit?", "What is each tool for?"],
   "operations": ["Where does it run?", "How does a change get there?"],
-  "process": ["How do I run it?", "How do I test it?"],
+  "process": ["How do I run it?", "How do I test it?", "Where does my change go?"],
   "reference": ["What was that command?", "What does this word mean?"]
  },
  "left_out": [],

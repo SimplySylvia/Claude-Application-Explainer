@@ -3,10 +3,13 @@
 
     python3 ledger.py <guide>          # writes <guide>/statements.json, and says what has no source
     python3 ledger.py <guide> --list   # and names each statement that has none
+    python3 ledger.py <guide> --show features arch   # only prints: each statement in these sections, above the lines it rests on
 
 A statement is one paragraph, bullet, table row, code quote or diagram box; engine/evidence/statements.py says how one names its
 source. Lines are read at the guide's SOURCE_COMMIT, so the same guide and commit always give the same file. A source that
 can't be right stops it with exit code 1: a file that isn't there, lines past its end, or a search that finds something.
+Lines that are there can still be the wrong ones. It says so when they're empty, or when a statement names something in the code
+that its lines don't have and the rest of the file does. That is a reason to look, so it stops nothing.
 
 A statement that a later commit may have broken has ``behind`` in statements.json. It keeps the lines it was written from, as
 ``path:lines@commit``, until update.py says that someone read it again. This script never clears that by itself.
@@ -28,6 +31,8 @@ SHOWN = 14      # how many lines of code one source shows on the page
 SECRET = re.compile(r'''(?ix) -----BEGIN | \b(?:AKIA|ghp_|gho_|github_pat_|sk-|xox[abp]-|AIza)[\w-]{8,}
     | (?:secret|token|passw(?:or)?d|api_?key|private_?key|credential)\w*["']?\s*[:=]\s*["'][^"'\s$<{]{6,}["'] | ://[^/\s:@]+:[^/\s@${<]+@''')
 PATH = re.compile(r'^[\w.@()\[\]-]+(?:/[\w.@()\[\]-]+)*/?$')
+NAME = re.compile(r'^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?:\(.*\))?$')     # orders, req.body or createOrder()
+FILE = re.compile(r'\.(?:[cm]?[jt]sx?|json|md|ya?ml|toml|py|rb|go|rs|java|kt|php|css|html|sql|sh|prisma|env|lock)$')
 
 _SEARCHED = {}  # what each search found, because the same commit always gives the same answer
 
@@ -302,6 +307,8 @@ def row_for(s, repo, lines):
             if first:
                 lines[ref]['code'] = ['(left out: this line may hold a secret)' if SECRET.search(x) else x
                                       for x in repo.lines(found)[first - 1:min(last, first + SHOWN - 1)]]
+    if s['ran'] and not rests and not wrong:
+        wrong.append(f'{s["section"]}: name the lines that ran in data-src, so a change to them is noticed, for “{s["text"][:70]}”')
     for pattern, where in statements.searches(s['absent']):
         hits = repo.matches(pattern, where)
         if hits:
@@ -317,10 +324,84 @@ def row_for(s, repo, lines):
         row['source'] = 'none'
     elif s['section'] == 'glossary' and s['kind'] == 'row':
         row['source'] = 'general'
-    for key, value in (('rests', list(dict.fromkeys(rests))), ('absent', absent), ('said', s['said']), ('links', s['links'])):
+    for key, value in (('rests', list(dict.fromkeys(rests))), ('absent', absent), ('ran', s['ran']), ('said', s['said']), ('links', s['links'])):
         if value:
             row[key] = value
     return row, wrong
+
+
+def doubts(s, repo):
+    """Find signs that a statement points at the wrong lines.
+
+    Parameters
+    ----------
+    s : dict
+        The statement, with its section.
+    repo : Repo
+        The repo, at the commit to read it at.
+
+    Returns
+    -------
+    list of str
+        What to look at. Nothing for one that rests on a whole file, or that doesn't say what it rests on.
+    """
+    spots = [(repo.find(path), first, last) for path, first, last in statements.places(s['src'])]
+    if s['kind'] == 'quote' or not spots or not all(path and first for path, first, _ in spots):
+        return []
+    texts = ['\n'.join(repo.lines(path)[first - 1:last]) for path, first, last in spots]
+    out = [f'{name_of(*spot)} has nothing on it' for spot, text in zip(spots, texts) if not re.search(r'\w', text)]
+    for code in dict.fromkeys(s['codes']):
+        m = NAME.match(code)
+        if not m or len(m.group(1)) < 3 or FILE.search(code):
+            continue
+        word = re.compile(rf'(?<![\w$]){re.escape(m.group(1).split(".")[-1])}(?![\w$])')
+        if any(word.search(text) for text in texts):
+            continue
+        for path in dict.fromkeys(path for path, _, _ in spots):
+            at = [i for i, line in enumerate(repo.lines(path), 1) if word.search(line)]
+            if at:
+                out.append(f'{code} is not on the lines given. In {path} it is on line {", ".join(map(str, at[:4]))}{" and more" if len(at) > 4 else ""}')
+    return out
+
+
+def beside(guide, sections):
+    """Write statements above the lines they rest on, for someone to check that the lines show it.
+
+    Parameters
+    ----------
+    guide : str
+        Its folder.
+    sections : list of str
+        The sections' ids.
+
+    Returns
+    -------
+    list of str
+        Its lines. One that may hold a secret is left out. Stops at a section that isn't in the guide.
+    """
+    cfg = settings(guide)
+    known = [sid for part in parts(cfg) for sid, _title in part['sections']]
+    unknown = [sid for sid in sections if sid not in known]
+    if unknown:
+        sys.exit(f'Not a section of this guide: {", ".join(unknown)}')
+    repo, out = Repo(repo_of(guide, cfg), getattr(cfg, 'SOURCE_COMMIT', '') or 'HEAD'), []
+    for s in all_statements(guide, cfg):
+        if s['section'] not in sections:
+            continue
+        row, wrong = row_for(s, repo, {})
+        out += ['', f'● {s["section"]} ({s["kind"]}): {s["text"]}']
+        for ref in row.get('rests', []):
+            (path, first, last), = statements.places(ref)
+            out.append(f'  {ref}' + ('' if first else '  (which files are in it)' if path.endswith('/') else '  (the whole file)'))
+            code = repo.lines(path)[first - 1:last] if first else []
+            out += [f'  {first + i:>5}  ' + ('(left out: this line may hold a secret)' if SECRET.search(x) else x) for i, x in enumerate(code[:SHOWN])]
+            out += [f'         … {len(code) - SHOWN} more'] if len(code) > SHOWN else []
+        out += [f'  no {a["pattern"]} in {" ".join(a["in"]) or "the repo"}' for a in row.get('absent', [])]
+        out += [f'  tried: {row["ran"]}'] if 'ran' in row else []
+        out += [f'  said by: {row["said"]}'] if 'said' in row else []
+        out += [f'  no source ({row["source"]})'] if row['source'] in ('unsourced', 'none', 'general') else []
+        out += [f'  ✗ {w}' for w in wrong] + [f'  ? {d}' for d in doubts(s, repo)]
+    return out[1:]
 
 
 def load(guide):
@@ -424,8 +505,10 @@ def summary(ledger):
     words = [('code', 'rest on the code'), ('web', 'link to a page on the web'), ('person', 'come from a person'),
              ('general', 'define a general term'), ('none', 'say nothing about the app'), ('unsourced', 'have no source')]
     n = {key: sum(s['source'] == key for s in ledger['statements']) for key, _ in words}
+    ran = sum('ran' in s for s in ledger['statements'])
     old = sum(bool(s.get('behind')) for s in ledger['statements'])
     return (f'{len(ledger["statements"])} statements: ' + ', '.join(f'{n[k]} {w}' for k, w in words if n[k])
+            + (f'. {ran} of them {"was" if ran == 1 else "were"} tried by running the code' if ran else '')
             + (f'. {old} behind the code' if old else ''))
 
 
@@ -434,8 +517,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('--list', action='store_true', help='name each statement that has no source')
+    ap.add_argument('--show', nargs='+', metavar='SECTION', help='print the statements of these sections above the lines they rest on')
     a = ap.parse_args()
     guide = os.path.abspath(os.path.expanduser(a.guide))
+    if a.show:
+        print('\n'.join(beside(guide, a.show)))
+        return
     ledger, wrong = make(guide)
     for line in wrong:
         print('✗', line)
@@ -443,6 +530,14 @@ def main():
         for s in ledger['statements']:
             if s['source'] == 'unsourced':
                 print(f'○ {s["section"]} ({s["kind"]}): {s["text"][:150]}')
+    cfg = settings(guide)
+    repo = Repo(repo_of(guide, cfg), ledger['commit'])
+    behind = {s['id'] for s in ledger['statements'] if s.get('behind')}
+    unsure = [(s, d) for s in all_statements(guide, cfg) if s['id'] not in behind for d in doubts(s, repo)]
+    if unsure:
+        print(f'? {len(unsure)} to look at, because the lines may be the wrong ones:')
+    for s, d in unsure:
+        print(f'  · {s["section"]} ({s["kind"]}): “{s["text"][:70]}” {d}')
     if wrong:
         print(f'{len(wrong)} to fix. Nothing was written.')
         sys.exit(1)

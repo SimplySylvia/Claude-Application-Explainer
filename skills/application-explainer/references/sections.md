@@ -11,6 +11,7 @@ For each section: what it answers, where to look, and the expected shape.
 | `overview` | core | What is it, who uses it, what does it do, where does it run? | README, docs, product copy, role and permission enums, deploy config | 3–4 cards |
 | `features` | core | Everything a user can do, by area: route, code location, rollout | Router, nav menus, feature-flag registry, API domains | Grouped table (`data-screens` for screenshots) |
 | `sitemap` | core | Every route and how to reach it | Router files, nested routes, header and menus, permission gates | Nav table + `<div class="sitemap">` route tree + `<!-- SCREEN GALLERY -->` |
+| `problems` | core | What is known to be wrong with the app? | `outline.json`, `look`: what turned up while reading | Table, the most serious first: problem, what someone sees, where |
 | `journey` | optional | The lifecycle of the main entity (user, order, patient…) from start to end | State enums, status transitions, workflows, emails or notifications | Diagram + stage table |
 | `domain` | optional | Business segments that change behavior (markets, tenants, plans, regions) | Config per tenant, enums, conditionals on tenant or partner | Grouped table + "where checks happen" cards |
 | `content` | optional | Configurable content (templates, rules, CMS), who edits it, and how it ships | Content packages, admin UIs, seeds | Table + cards |
@@ -47,6 +48,7 @@ For each section: what it answers, where to look, and the expected shape.
 |---|---|---|---|---|
 | `localdev` | core | Machine setup → running app → daily loop → recipes for common changes | README, setup scripts, package scripts, env templates, git hooks | Numbered subsections with tables + a copy-paste quick-start code block |
 | `testing` | core | Test layers, tools, where tests live, how to run one, what CI runs | Test configs, CI, test helpers and factories | Table + cards + one real test as a code block |
+| `changing` | core | Where do the common changes go, and how is one handed in? | One existing example of each kind of change, CONTRIBUTING, git hooks, CI, PR template | Table (add a page, an endpoint, a job, a table) + steps to hand it in |
 
 ## Part 5 · Reference
 
@@ -54,6 +56,14 @@ For each section: what it answers, where to look, and the expected shape.
 |---|---|---|---|---|
 | `cheatsheet` | core | Weekly commands and lookups | Package scripts, Makefiles, CLIs | Table + copy-paste code block |
 | `glossary` | core | Every domain, vendor, and internal term in the guide | The guide text itself + the repo | Grouped 3-column table (term · meaning · where) |
+
+## Known problems
+
+- Every `look` item goes in, except a suspected secret: tell the user that one, with its file and line, and leave it out of the page.
+- Say what someone would see. "Every new user after the first is refused" helps; "`discordId` is always empty" doesn't.
+- Try it where that is safe, on a copy with made-up data, and say so with `data-ran` (`authoring.md`, "Sources").
+- If you found nothing, take the section out and put "Known problems" in `left_out`: "None turned up while reading".
+- When a problem is fixed, its lines change, so the update review brings the row up again.
 
 ## Verification notes
 

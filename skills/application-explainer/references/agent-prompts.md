@@ -53,8 +53,11 @@ Review the guide built at {GUIDE}/{OUTPUT}.html. Text dump: {TEXT_DUMP}. Section
 
 ## 4. Section verification (`section-verifier`, one per section or small group)
 
+First: `python3 {SKILL_DIR}/scripts/upkeep/ledger.py {GUIDE} --show {IDS} > {WORK}/sources.txt`
+
 ```
 Verify sections {IDS} of the guide (text dump: {TEXT_DUMP}; source: {GUIDE}/sections/) against the repo at {REPO}.
+Each statement above the lines it rests on: {WORK}/sources.txt.
 ```
 
 ## 5. Glossary scouting (`glossary-scout`, one for the whole guide)

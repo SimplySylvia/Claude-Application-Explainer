@@ -270,7 +270,7 @@ def check(guide, at='HEAD'):
         rests = [links[ref] for ref in s.get('rests', [])] + [checker.search(a) for a in s.get('absent', [])]
         state = max((r['state'] for r in rests), key=STATES.index, default='')
         row = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source=s['source'], state=state, links=rests)
-        out.append(dict(row, behind=s['behind']) if s.get('behind') else row)
+        out.append(dict(row, **{k: s[k] for k in ('ran', 'behind') if s.get(k)}))
     return {'from': ledger['commit'], 'to': checker.new.commit, 'statements': out}
 
 
@@ -314,6 +314,8 @@ def lines_for(s):
         after = {'unchanged': '', 'moved': f' is now {r.get("now")}', 'changed': ' changed',
                  'found': f': found {r.get("times")}, first in {r.get("now")}'}[r['state']]
         out.append(f'    {r["what"]}{after}')
+    if s.get('ran'):
+        out.append(f'    tried: {s["ran"]}' + (' (before the change)' if s['state'] in ('changed', 'found') else ''))
     return out
 
 

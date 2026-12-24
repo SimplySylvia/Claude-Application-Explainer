@@ -140,9 +140,10 @@ table row, code quote or diagram box. Each has:
 - what it **rests on**: files with line ranges and a hash of those lines, and, for "nothing does this", the pattern
   that was searched for, where, and how many matches there were;
 - its **source**: the code, a page on the web, a person (with the name they gave), a general term in the glossary, none
-  because it says nothing about the app, or `unsourced`.
+  because it says nothing about the app, or `unsourced`;
+- if someone **ran** it, what happened and when. It needs the lines that ran, and comes off when they change.
 
-Sections carry the links in the markup (`data-src`, `data-absent`, `data-said`), so the text and what it rests on are
+Sections carry the links in the markup (`data-src`, `data-absent`, `data-said`, `data-ran`), so the text and what it rests on are
 edited together and reviewed together. Statements written before this are read as well as they can be from the paths
 they cite, and the ones with no source are listed instead of guessed.
 

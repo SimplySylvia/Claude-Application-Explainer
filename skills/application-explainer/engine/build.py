@@ -30,6 +30,8 @@ import diagrams  # noqa: E402,F401  (registers diagram builders)
 CITED_PATH = re.compile(r'<code>[^<]*(/|\.[A-Za-z]{1,6}\b|Makefile|Dockerfile)[^<]*</code>')
 # A link to an outside page: topic guides cite official docs this way. Opened in a new tab, without a referrer.
 EXTERNAL_LINK = re.compile(r'<a href="(https?://[^"]+)"(?![^>]*\btarget=)')
+# A statement that names its source on its own tag.
+OWN_SOURCE = re.compile(r'\sdata-(?:src|absent|said)="(?!none")[^"]')
 DIAGRAM = re.compile(r'<div class="diagram" data-diagram="([\w-]+)"></div>')
 SCRIPTS = ('layout', 'walkthrough', 'diagram-viewer', 'shots-viewer', 'search', 'glossary', 'code', 'sources', 'history')
 
@@ -57,8 +59,8 @@ def read_sections(parts):
             src = assets.read(path)
             assert f'<section id="{sid}">' in src, f'{path} must contain <section id="{sid}">'
             out[sid] = EXTERNAL_LINK.sub(r'<a href="\1" target="_blank" rel="noopener noreferrer"', src.strip())
-            if 'TODO' not in src and 'Sources:' not in src and not CITED_PATH.search(src) and not EXTERNAL_LINK.search(src):
-                warnings.append(f'section {sid!r} cites no repo paths: add a "Sources:" line or paths in a Where/Code column')
+            if 'TODO' not in src and 'Sources:' not in src and not any(p.search(src) for p in (CITED_PATH, OWN_SOURCE, EXTERNAL_LINK)):
+                warnings.append(f'section {sid!r} names no source: give its statements a data-src, or cite paths in a Where/Code column')
     return out
 
 

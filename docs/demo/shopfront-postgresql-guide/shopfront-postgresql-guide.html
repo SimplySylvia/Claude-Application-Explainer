@@ -3362,6 +3362,7 @@ li[data-behind] { padding-right: 8px; }
           ' for <code>' + plain(a.pattern) + '</code>. Found none.</p>';
       }).join('');
     }
+    if (of.ran) html += '<h3>Tried by running it</h3><p>' + plain(of.ran) + (of.behind ? '. That was the code before it changed.' : '') + '</p>';
     if (of.said) html += '<h3>Someone said so</h3><p>' + plain(of.said) + '. The code can’t show this.</p>';
     if (of.links) {
       html += '<h3>On the web</h3><ul class="src-files">' + of.links.map(function (u) {

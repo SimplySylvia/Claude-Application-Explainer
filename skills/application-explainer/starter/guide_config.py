@@ -34,6 +34,7 @@ PARTS = [
         ('overview', 'What is __APP__?'),
         ('features', 'Features'),
         ('sitemap', 'Site map & navigation'),
+        ('problems', 'Known problems'),
     ]),
     ('engineering', 'Engineering', 'How it is built: architecture, stack, data, and code layout.', [
         ('arch', 'Architecture'),
@@ -45,6 +46,7 @@ PARTS = [
     ('process', 'Working process', 'How engineers work in the repo, from setup to a merged PR.', [
         ('localdev', 'Local development'),
         ('testing', 'Testing strategy'),
+        ('changing', 'Making a change'),
     ]),
     ('reference', 'Reference', 'Quick lookups: commands and terms.', [
         ('cheatsheet', 'Cheat sheet'),

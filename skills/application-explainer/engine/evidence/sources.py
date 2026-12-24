@@ -85,7 +85,7 @@ def payload(ledger):
     of = {}
     for s in ledger['statements']:
         if s['source'] in NEEDS:
-            of[s['id']] = {k: s[k] for k in ('rests', 'absent', 'said', 'links') if k in s}
+            of[s['id']] = {k: s[k] for k in ('rests', 'absent', 'ran', 'said', 'links') if k in s}
             if s.get('behind'):
                 of[s['id']]['behind'] = dict(at=s['behind']['at'][:7], wrong=bool(s['behind'].get('wrong')))
     code = {ref: _coloured(ref, x['code']) for ref, x in ledger['lines'].items() if 'code' in x}

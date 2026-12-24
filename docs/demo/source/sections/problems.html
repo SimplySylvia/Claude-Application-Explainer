@@ -1,0 +1,12 @@
+<!-- ============ KNOWN PROBLEMS ============ -->
+<section id="problems">
+  <h2>Known problems</h2>
+  <p class="sub" data-src="none">Problems found in the code while this guide was written, the most serious first.</p>
+  <table>
+    <tr><th style="width:28%">Problem</th><th>What happens</th><th style="width:26%">Where</th></tr>
+    <tr data-src="server/auth.js:2-3" data-ran="Sent the header by hand on a local copy, 23 Dec 2026: let in, and refused without it"><td><b>The staff check trusts a header</b></td><td>Anyone who sends an <code>x-staff-role</code> header counts as staff, unless a proxy in front of the API takes it off.</td><td><code>server/auth.js</code></td></tr>
+    <tr data-src="server/routes/orders.js:6,10; server/routes/products.js:3-4" data-absent="catch in server/" data-ran="Asked for an order with the database off, on a local copy with Node 22, 23 Dec 2026: the server stopped"><td><b>One failed query stops the API</b></td><td>No handler catches a database error, so Node ends the process and every shopper is cut off.</td><td><code>server/routes/</code></td></tr>
+    <tr data-src="server/routes/products.js:6" data-ran="Added a product on a local copy with no database, 23 Dec 2026: answered 201 all the same"><td><b>New products aren't saved</b></td><td>The admin endpoint answers 201 with what it was sent, and never writes it to the database.</td><td><code>server/routes/products.js</code></td></tr>
+    <tr data-src="server/routes/orders.js:10; server/routes/products.js:4"><td><b>A missing order looks fine</b></td><td>Asking for an order or product that doesn't exist answers 200 with nothing in it, not 404.</td><td><code>server/routes/orders.js</code></td></tr>
+  </table>
+</section>

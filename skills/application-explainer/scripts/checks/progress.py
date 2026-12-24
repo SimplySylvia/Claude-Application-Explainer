@@ -332,6 +332,8 @@ def receipt_text(s):
     lines += [f'  {k:<11} {v}' for k, v in s['receipt']]
     if s['dropped']:
         lines += ['', "Left out because the code doesn't show it"] + [f'  · “{d["what"]}” {d["why"]}' for d in s['dropped']]
+    if s['look']:
+        lines += ['', 'Worth a look in your code'] + [f'  · {r["what"]}  ({r["where"]})' for r in s['look']]
     if s['unanswered']:
         lines += ['', 'Answers that would make it better'] + [f'  · {q["question"]}' for q in s['unanswered']]
     return lines + ['', f'▶ Open {s["page"]}', f'▶ Next ask me anything about {s["app"]}']

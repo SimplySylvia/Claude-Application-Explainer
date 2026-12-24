@@ -8,6 +8,7 @@ rests on with attributes:
     data-src="none"                                               it says nothing about the app, like "Select a row to open it"
     data-absent="\\.catch\\( in server/; catch in server/"          searches that find nothing, as git grep -E patterns
     data-said="Dana, 14 Dec 2026"                                 someone said so; the code can't show it
+    data-ran="npm test, 14 Dec 2026: 10 of 10 pass"               it was tried, beside the lines that ran
 
 A diagram box says the same with ``src=`` on ``node()``. A statement with none of these is read from the paths it cites.
 """
@@ -19,7 +20,7 @@ from html.parser import HTMLParser
 from evidence import behind
 
 KINDS = {'p': 'paragraph', 'li': 'bullet', 'tr': 'row', 'pre': 'quote'}
-OWN = ('data-src', 'data-absent', 'data-said')
+OWN = ('data-src', 'data-absent', 'data-said', 'data-ran')
 PLACE = re.compile(r'^(.+?):(\d+(?:[-–]\d+)?(?:, ?\d+(?:[-–]\d+)?)*)$')
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 
@@ -144,7 +145,7 @@ def in_section(source, sid):
     Returns
     -------
     list of dict
-        ``id``, ``kind``, ``text``, ``src``, ``absent``, ``said``, ``codes`` and where each starts (``code_at``), ``links``,
+        ``id``, ``kind``, ``text``, ``src``, ``absent``, ``said``, ``ran``, ``codes`` and where each starts (``code_at``), ``links``,
         where its tag starts and ends (``at``, ``end``), and where the whole of it ends (``stop``). Header rows, and code blocks that aren't quotes from the repo, are left out.
     """
     out, seen = [], {}
@@ -159,7 +160,7 @@ def in_section(source, sid):
         out.append(dict(id=make_id(sid, title + ' ' + text if s['kind'] == 'quote' else text, seen), kind=s['kind'],
                         text=title if s['kind'] == 'quote' else text,
                         src=attrs.get('data-src') or (title if s['kind'] == 'quote' else ''), absent=attrs.get('data-absent') or '',
-                        said=attrs.get('data-said') or '', codes=[c.strip() for c in s['codes']], links=s['links'],
+                        said=attrs.get('data-said') or '', ran=attrs.get('data-ran') or '', codes=[c.strip() for c in s['codes']], links=s['links'],
                         code_at=s['code_at'], at=s['at'], end=s['end'], stop=s.get('stop', len(source))))
     return out
 
@@ -180,7 +181,7 @@ def in_diagram(drawing, sid):
         As ``in_section()`` gives them, without a place in the text.
     """
     return [dict(id=drawing.ids[nid], kind='box', text=' · '.join((title, *lines)), src=drawing.sources.get(nid, ''), absent='',
-                 said='', codes=list(lines), links=[], section=sid)
+                 said='', ran='', codes=list(lines), links=[], section=sid)
             for nid, (_color, _icon, title, lines, _num) in drawing.details.items()]
 
 

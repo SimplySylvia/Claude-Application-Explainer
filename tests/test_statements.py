@@ -166,6 +166,36 @@ class CheckTest(TempDirCase):
             self.assertIn(said, r.stdout)
         self.assertEqual(read(os.path.join(self.guide, 'statements.json')), before)
 
+    def test_lines_that_may_be_the_wrong_ones_are_pointed_out(self):
+        path = os.path.join(self.guide, 'sections', 'features.html')
+        text = read(path)
+        for tag, words in (('data-src="server/index.js:2"', '<code>requireStaff</code> guards it.'), ('data-src="server/index.js:5"', 'It starts here.')):
+            write(path, text.replace('</section>', f'<p {tag}>{words}</p></section>'))
+            r = self.script('ledger.py', self.guide)
+            self.assertEqual(r.returncode, 0, r.stdout)
+            self.assertIn('? 1 to look at', r.stdout)
+        self.assertIn('server/index.js:5 has nothing on it', r.stdout)
+        write(path, text.replace('</section>', '<p data-src="server/index.js:4,10"><code>requireStaff</code> guards it.</p></section>'))
+        self.assertNotIn('to look at', self.script('ledger.py', self.guide).stdout)
+
+    def test_statements_are_shown_above_their_lines(self):
+        out = self.script('ledger.py', self.guide, '--show', 'problems').stdout
+        self.assertIn('server/routes/products.js:6\n      6  router.admin.post(', out)
+        self.assertIn('no catch in server/', out)
+        self.assertNotIn('● features', out)
+        self.assertIn('Not a section of this guide: nope', self.script('ledger.py', self.guide, '--show', 'nope').stderr)
+
+    def test_what_running_it_showed_needs_the_lines_that_ran(self):
+        path = os.path.join(self.guide, 'sections', 'problems.html')
+        text = read(path)
+        write(path, text.replace('</section>', '<p data-ran="npm test, 14 Dec 2026: passes">Tests pass.</p></section>'))
+        self.assertIn('name the lines that ran', self.script('ledger.py', self.guide).stdout)
+        write(path, text.replace('</section>', '<p data-src="package.json:7" data-ran="npm test, 14 Dec 2026: passes">Tests pass.</p></section>'))
+        self.assertIn('1 of them was tried by running the code', self.script('ledger.py', self.guide).stdout)
+        write(os.path.join(self.app, 'package.json'), read(os.path.join(self.app, 'package.json')).replace('"jest"', '"vitest"'))
+        self.commit()
+        self.assertIn('tried: npm test, 14 Dec 2026: passes (before the change)', self.script('check_statements.py', self.guide).stdout)
+
     def test_a_question_finds_its_statements_from_the_repo(self):
         out = self.script('check_statements.py', self.app, '--about', 'empty cart').stdout
         self.assertIn('✓ True · features · Place an order', out)

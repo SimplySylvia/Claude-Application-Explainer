@@ -1,0 +1,18 @@
+<!-- ============ MAKING A CHANGE ============ -->
+<section id="changing">
+  <h2>Making a change</h2>
+  <p class="sub" data-src="none">Where the most common changes go, and how to hand one in.</p>
+  <table>
+    <tr><th style="width:22%">I want to add</th><th>Do this</th><th style="width:26%">Copy from</th></tr>
+    <tr data-src="client/src/routes.jsx:8-14"><td><b>A page</b></td><td>Make <code>client/src/pages/&lt;Name&gt;.jsx</code>, then import it and give it a path in <code>client/src/routes.jsx</code>.</td><td><code>client/src/pages/Order.jsx</code></td></tr>
+    <tr data-src="server/index.js:2-3,8-9"><td><b>An API resource</b></td><td>Make a router in <code>server/routes/</code>, then mount it in <code>server/index.js</code>. See <a href="#express-recipes">the steps in code</a>.</td><td><code>server/routes/orders.js</code></td></tr>
+    <tr data-src="client/src/flags.js:1; client/src/routes.jsx:13"><td><b>A screen behind a flag</b></td><td>Add the flag to <code>client/src/flags.js</code>, and add the route only when it's on.</td><td><code>client/src/routes.jsx</code></td></tr>
+  </table>
+
+  <h3 style="margin-top:24px">Handing it in</h3>
+  <ul>
+    <li data-src=".github/workflows/ci.yml:2,9-11"><b>Push your branch.</b> CI runs the linter and the tests on every push.</li>
+    <li data-src=".github/workflows/ci.yml:12-15"><b>Merge to <code>main</code> to ship it.</b> Once the tests pass, the deploy job runs. See <a href="#envs">Environments &amp; deployments</a>.</li>
+    <li data-src="none">The repo doesn't say how to name a branch or a commit, or who reviews.</li>
+  </ul>
+</section>
