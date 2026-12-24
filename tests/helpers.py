@@ -1,5 +1,5 @@
 """Shared paths and helpers for the tests."""
-import glob, os, shutil, subprocess, sys, tempfile, unittest
+import glob, json, os, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(ROOT, 'skills', 'application-explainer')
@@ -118,3 +118,94 @@ class TempDirCase(unittest.TestCase):
             What it printed and its exit code.
         """
         return run(sys.executable, os.path.join(guide, 'build', 'build.py'), *extra, check=False)
+
+
+class GuideCase(TempDirCase):
+    """Gives each test the demo guide, finished, next to an app that can get commits."""
+
+    def setUp(self):
+        super().setUp()
+        self.scaffold('Shopfront', '--no-hub')
+        self.guide = os.path.join(self.tmp, 'shopfront-guide')
+        shutil.copytree(os.path.join(ROOT, 'docs', 'demo', 'source'), self.guide, dirs_exist_ok=True)
+        self.script('ledger.py', self.guide)
+        self.git(self.guide, 'config', 'engram.check', 'true')
+        self.commit(self.guide)
+        self.orders = os.path.join(self.app, 'server', 'routes', 'orders.js')
+
+    def script(self, name, *args, stdin=None):
+        """Run one of the skill's scripts.
+
+        Parameters
+        ----------
+        name : str
+            The script.
+        *args : str
+            Its command line.
+        stdin : str, optional
+            What it reads.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What it printed and its exit code.
+        """
+        return subprocess.run([sys.executable, tool(name), *args], input=stdin, capture_output=True, text=True, encoding='utf-8')
+
+    def git(self, folder, *args):
+        """Run git.
+
+        Parameters
+        ----------
+        folder : str
+            Where.
+        *args : str
+            The command.
+
+        Returns
+        -------
+        str
+            What it printed.
+        """
+        return run('git', '-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@example.com', *args).stdout
+
+    def commit(self, folder):
+        """Commit everything in a folder.
+
+        Parameters
+        ----------
+        folder : str
+            The repo.
+        """
+        self.git(folder, 'add', '-A')
+        self.git(folder, 'commit', '-qm', 'Change')
+
+    def break_it(self):
+        """Commit the change that the boards show: createOrder passes its errors on."""
+        run('bash', os.path.join(ROOT, 'evals', '_fixture', 'catch-order-errors.sh'), cwd=self.tmp)
+
+    def hook(self, **call):
+        """Do what Claude Code does after a command.
+
+        Parameters
+        ----------
+        **call : object
+            What differs from ``git commit`` in the app.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            What the hook printed.
+        """
+        call = {'hook_event_name': 'PostToolUse', 'cwd': self.app, 'tool_input': {'command': 'cd server && git commit -qm x'}, **call}
+        return self.script('keep_current.py', '--hook', stdin=json.dumps(call))
+
+    def behind(self):
+        """List what is behind.
+
+        Returns
+        -------
+        dict
+            The statements, by id.
+        """
+        return {s['id']: s for s in json.loads(read(os.path.join(self.guide, 'statements.json')))['statements'] if s.get('behind')}

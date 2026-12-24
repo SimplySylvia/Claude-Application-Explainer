@@ -5,6 +5,7 @@ Guides for Shopfront, a small fictional app, built by the current engine and pub
 | File or folder | What it is |
 |---|---|
 | `make-demo.sh` | Builds everything here from the sources, tests it, and takes the README's pictures |
+| `update-demo.sh` | Puts one approved update in the main guide, for the pictures |
 | `capture.py` | Takes those pictures. `make-demo.sh` runs it |
 | `source/` | The main guide's sections, diagrams and settings, with an Express deep dive |
 | `source-postgresql/` | A topic guide's |

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Capture the README screenshots of the built demo with headless Chrome.
 
-    python3 capture.py docs/demo out_dir/ [behind.html]
+    python3 capture.py docs/demo out_dir/ [behind.html updated.html]
 
 Main guide: guide-engineering.png (light theme), guide-glossary.png and guide-search.png, and four shots of the Express
 deep dive on its Topics page: guide-topic.png, guide-walkthrough.png, guide-sources.png, guide-topic-code.png and guide-topic-link.png. Hub:
 hub.png (with "Continue reading"), hub-search.png and hub-table.png (a topic guide's sections previewed), plus
 guide-menu.png, the PostgreSQL topic guide with its Guides menu open. guide-behind.png is the main guide after a commit,
-when it's given as behind.html. All at 1800px wide, dark unless noted.
+when it's given as behind.html, and
+guide-history.png the same guide after an update. All at 1800px wide, dark unless noted.
 Each shot is a copy of a page, written beside it in a temporary copy of the demo so relative links and the hub's
 nav.js still load, with a small script that sets up the view on load. Headless Chrome renders blank once a page has
 scrolled, so guide shots switch pages by clicking the header tab instead of using a URL hash, and FOCUS brings a
@@ -28,6 +29,7 @@ MAIN = 'shopfront-guide/shopfront-guide.html'
 TOPIC = 'shopfront-postgresql-guide/shopfront-postgresql-guide.html'
 HUB = 'shopfront-guides/index.html'
 BEHIND = 'shopfront-guide/behind.html'
+UPDATED = 'shopfront-guide/updated.html'
 LIGHT = "if (document.documentElement.getAttribute('data-theme') !== 'light') document.getElementById('theme-toggle').click();"
 DARK = "if (document.documentElement.getAttribute('data-theme') === 'light') document.getElementById('theme-toggle').click();"
 # Hide everything before element `id` inside <main>, so it renders at the top of the viewport without scrolling.
@@ -58,6 +60,7 @@ SHOTS = {  # file name: (page, header tab to open or None, setup script)
                       " return /failed query/.test(e.textContent); })[0].click();"),
     'guide-behind': (BEHIND, 'topics', DARK + FOCUS + "focusOn('express-conventions');"
                      "document.querySelector('#express-conventions .card').style.display = 'none';"),
+    'guide-history': (UPDATED, 'reference', DARK + FOCUS + "focusOn('guide-history');"),
     'guide-topic-code': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-concepts--concepts-in-code');"),
     'guide-topic-link': (MAIN, 'engineering', DARK + FOCUS + "focusOn('stack');"
                          "document.querySelectorAll('#stack tr.group').forEach(function (r) {"
@@ -74,15 +77,16 @@ SHOTS = {  # file name: (page, header tab to open or None, setup script)
 
 def main():
     """Take every screenshot."""
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) not in (3, 5):
         sys.exit(__doc__)
     demo, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
     os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for folder in {p.split('/')[0] for p in (MAIN, TOPIC, HUB)}:
             shutil.copytree(os.path.join(demo, folder), os.path.join(tmp, folder))
-        if len(sys.argv) == 4:
+        if len(sys.argv) == 5:
             shutil.copy(sys.argv[3], os.path.join(tmp, BEHIND))
+            shutil.copy(sys.argv[4], os.path.join(tmp, UPDATED))
         for name, (page, tab, setup) in SHOTS.items():
             src = os.path.join(tmp, page)
             if not os.path.exists(src):

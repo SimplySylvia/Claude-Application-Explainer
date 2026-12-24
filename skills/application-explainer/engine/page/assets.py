@@ -8,7 +8,7 @@ from page.icons import ICONS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = [('Urbanist', '300 900', 'urbanist.woff2'), ('Atkinson Hyperlegible Mono', '200 800', 'atkinson-mono.woff2')]
-GUIDE_STYLES = ('base', 'bar', 'contents', 'page', 'content', 'diagram', 'search', 'glossary', 'gallery', 'walkthrough', 'sources', 'behind')
+GUIDE_STYLES = ('base', 'bar', 'contents', 'page', 'content', 'diagram', 'search', 'glossary', 'gallery', 'walkthrough', 'sources', 'behind', 'history')
 DEFAULT_BRAND = '#1f6feb'
 # The 2x2 grid the starters used to come with. Guides that still have it never chose a logo, so they get the mark too.
 OLD_LOGO = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'

@@ -2,6 +2,7 @@
 """Bring a guide up to the repo's current commit, as far as a script can.
 
     python3 keep_current.py <guide or repo>     # now, for one guide or for every guide next to a repo
+    python3 keep_current.py <guide> --here      # also when another branch than the guide's is checked out
     python3 keep_current.py --hook              # from Claude Code after a git command; reads the call from stdin
 
 It compares each statement's lines with the commit (check_statements.py), and then:
@@ -9,9 +10,13 @@ It compares each statement's lines with the commit (check_statements.py), and th
     moved          writes the new line numbers into the guide. The lines are the same, so there is nothing to judge
     changed        marks the statement as behind, on the page and in statements.json, until update.py says it was read again
     true again     takes the mark off, when the lines are back as they were
+    waiting        puts in wording that was approved in a pull request, once its code is here (waiting.py)
 
-No wording changes, and no model is involved. The guide is built again and gets a commit of its own, unless someone has
+No other wording changes, and no model is involved. The guide is built again and gets a commit of its own, unless someone has
 changes in it that aren't committed.
+
+A guide follows one branch, normally the one that pull requests go into (branch.py). With another one checked out nothing in the
+guide changes. --hook then tells Claude how many statements the branch would leave behind, so a pull request can say so.
 
 With --hook it never fails and never holds anything up: Claude Code runs it in the background. It only touches guides that
 were finished on this computer, because building one runs its Python. ``git config engram.check false`` in a guide's folder
@@ -28,7 +33,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from checks import progress  # noqa: E402
 from shared.guide_files import git, read, repo_of, section_text, settings, write  # noqa: E402
-from upkeep import anchors  # noqa: E402
+from upkeep import anchors, branch, history, waiting  # noqa: E402
 from upkeep.check_statements import check, guides_for  # noqa: E402
 from upkeep.ledger import all_statements, key_of, load, make, plain_ref, save  # noqa: E402
 
@@ -206,7 +211,7 @@ def is_clean(guide):
     return bool(top) and os.path.realpath(top.strip()) == os.path.realpath(guide) and git(guide, 'status', '--porcelain') == ''
 
 
-def commit(guide, title, by, notes=()):
+def commit(guide, title, by, notes=(), entry=''):
     """Commit a guide's files to its own history.
 
     Parameters
@@ -219,8 +224,10 @@ def commit(guide, title, by, notes=()):
         Who decided it.
     notes : sequence of str, optional
         A line for each change.
+    entry : str, optional
+        The id of its entry in the guide's history.
     """
-    text = '\n'.join([title, '', *notes, *([''] if notes else []), f'Engram-By: {by}'])
+    text = '\n'.join([title, '', *notes, *([''] if notes else []), f'Engram-By: {by}', *([f'Engram-Entry: {entry}'] if entry else [])])
     who = [] if git(guide, 'config', 'user.email', check=False) else ['-c', 'user.name=Engram', '-c', 'user.email=engram@localhost']
     subprocess.run(['git', '-C', guide, 'add', '-A'], capture_output=True)
     subprocess.run(['git', '-C', guide, *who, 'commit', '-q', '--no-verify', '-m', text], capture_output=True)
@@ -241,6 +248,40 @@ def build(guide):
     """
     r = subprocess.run([sys.executable, os.path.join(guide, 'build', 'build.py')], capture_output=True, text=True, encoding='utf-8', errors='replace')
     return '' if r.returncode == 0 else (r.stderr.strip().split('\n') or ['the build failed'])[-1]
+
+
+def put_in_waiting(guide, clean, got):
+    """Put in wording that was approved in a pull request and whose code is here now, with a commit for each.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+    clean : bool
+        Nobody has changes in it that aren't committed.
+    got : dict
+        What ``bring_forward()`` gave. ``read`` and ``problem`` are changed in place.
+
+    Returns
+    -------
+    int
+        How many statements have new wording.
+    """
+    record = os.path.join(guide, 'progress.json')
+    log = progress.load(record, progress.EMPTY)
+    n, stood = 0, progress.standing(guide, log)
+    for title, by, entry, notes in waiting.land(guide):
+        n += len(notes)
+        progress.stamp(guide, log, stood)
+        if os.path.exists(record):
+            progress.dump(record, log)
+        got['problem'] = build(guide)
+        if clean:
+            commit(guide, title, by, notes, entry)
+    if n:
+        got['read'] = [s['id'] for s in load(guide)['statements'] if s.get('behind')]
+        progress.dump(os.path.join(guide, 'qa', 'status.json'), progress.view(guide, log))
+    return n
 
 
 def keep(guide, at='HEAD'):
@@ -275,15 +316,19 @@ def keep(guide, at='HEAD'):
         return None
     try:
         clean = is_clean(guide)
+        if not history.load(guide):
+            history.begin(guide, ledger)
         got = bring_forward(guide, at)
         log = progress.load(record, progress.EMPTY)
         log['after'] = {k: got[k] for k in ('from', 'to', 'fixed')}
         if os.path.exists(record):
             progress.dump(record, log)
+        entry = history.add(guide, {'title': f'Followed the code to {got["to"][:7]}', 'from': got['from'], 'to': got['to'], 'by': 'script', 'fixed': got['fixed']})
         got['problem'] = build(guide)
         progress.dump(os.path.join(guide, 'qa', 'status.json'), progress.view(guide, log))
         if clean:
-            commit(guide, f'Follow the code to {got["to"][:7]}: ' + summary(got), 'script', [f'{f["section"]}: {f["was"]} is now {f["now"]}' for f in got['fixed']])
+            commit(guide, f'Follow the code to {got["to"][:7]}: ' + summary(got), 'script', [f'{f["section"]}: {f["was"]} is now {f["now"]}' for f in got['fixed']], entry)
+        got['landed'] = put_in_waiting(guide, clean, got)
         return got
     finally:
         os.remove(lock)
@@ -304,6 +349,7 @@ def summary(got):
     """
     n, m = len(got['fixed']), len(got['read'])
     out = ([f'{progress.plural(n, "source")} moved and fixed'] if n else []) + ([f'{progress.plural(len(got["again"]), "statement")} true again'] if got['again'] else [])
+    out += [f'{progress.plural(got["landed"], "statement")} settled in a pull request put in'] if got.get('landed') else []
     return '. '.join(out + [f'{progress.plural(m, "statement")} to read again' if m else 'every statement matches the code'])
 
 
@@ -318,9 +364,13 @@ def hook():
         return
     from start.new_hub import guides_beside
     repo = os.path.realpath(top.strip())
-    said = []
+    said, elsewhere = [], []
     for guide in guides_beside(os.path.join(os.path.dirname(repo), '.none'), repo):
         if (git(guide, 'config', '--local', '--type=bool', 'engram.check', check=False) or '').strip() != 'true' or not load(guide):
+            continue
+        if branch.is_elsewhere(guide, repo):
+            told = branch.news(guide, repo)
+            elsewhere += [told] if told else []
             continue
         if started and git(repo, 'merge-base', '--is-ancestor', load(guide)['commit'], 'HEAD', check=False) is None:
             continue        # another branch is checked out
@@ -328,11 +378,18 @@ def hook():
         if got:
             said.append(f'{os.path.basename(guide)} at {got["to"][:7]}: {summary(got)}.' + (f' The page did not build: {got["problem"]}' if got['problem'] else '')
                         + (f' Guide folder: {guide}' if got['read'] else ''))
+    text = ''
     if said:
         text = 'Engram checked the guide to this repo against the new commit, in the background.\n' + '\n'.join(said)
         if any('to read again' in x for x in said):
             text += ('\nFinish what the user asked for first. Then say this in one line, and offer to read those statements again with the '
-                     'update-guide skill. Nothing in the guide\'s wording has changed.')
+                     'update-guide skill.' + ('' if any('put in' in x for x in said) else ' Nothing in the guide\'s wording has changed.'))
+        if any('put in' in x for x in said):
+            text += '\nSay in one line that the guide now has the wording that was approved in the pull request.'
+    if elsewhere:
+        text = '\n'.join(filter(None, [text, 'Engram checked this branch against the guide to this repo. The guide follows another branch, so nothing in it changed.',
+                                       *elsewhere, 'Say nothing about this now. When you open or update a pull request for the branch, use the docs-in-pr skill first.']))
+    if text:
         print(json.dumps(dict(hookSpecificOutput=dict(hookEventName=call.get('hook_event_name') or 'PostToolUse', additionalContext=text))))
 
 
@@ -341,6 +398,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide', nargs='?')
     ap.add_argument('--hook', action='store_true')
+    ap.add_argument('--here', action='store_true')
     a = ap.parse_args()
     if a.hook:
         try:
@@ -351,6 +409,10 @@ def main():
     if not a.guide:
         ap.error('name a guide or a repo')
     for guide in guides_for(a.guide):
+        repo = repo_of(guide, settings(guide))
+        if branch.is_elsewhere(guide, repo) and not a.here:
+            print(f'{os.path.basename(guide)} follows {branch.followed(guide, repo)}, and {branch.current(repo) or "a commit"} is checked out. Nothing changed. --here goes to this commit anyway.')
+            continue
         got = keep(guide)
         print('explainer-status: ' + os.path.join(guide, 'qa', 'status.json').replace(os.sep, '/'))
         print(f'{os.path.basename(guide)} at {got["to"][:7]}: {summary(got)}.' if got else f'{os.path.basename(guide)}: nothing to do. '
