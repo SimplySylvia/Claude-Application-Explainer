@@ -13,7 +13,7 @@
     python3 progress.py <guide> dropped "<statement>" "<why>"  # a statement left out because the code doesn't show it
     python3 progress.py <guide> receipt                      # the guide is finished, if everything holds
 
-A section is written when its file has no TODO left. It's checked when ``checked`` named it and its text hasn't changed since.
+A section is written when its file has no TODO left. A TODO inside code quoted from the repo is the app's own, and doesn't count. It's checked when ``checked`` named it and its text hasn't changed since.
 ``receipt`` refuses until every section is checked, every statement has a source in statements.json (ledger.py writes it), every
 quote matches the repo and qa_check.py has passed on every page that was built.
 
@@ -150,7 +150,7 @@ def view(guide, log):
         sections = []
         for sid, title in part['sections']:
             text = section_text(guide, sid)
-            written = bool(text) and not re.search(r'\bTODO\b', text)
+            written = bool(text) and not re.search(r'\bTODO\b', without_quotes(text))
             checked = written and digest(text) in (log['checked'].get(sid), log['before'].get(sid))
             sections.append(dict(id=sid, title=title, state='checked' if checked else 'written' if written else 'waiting'))
         shown.append(dict(id=part['id'], title=part['title'], questions=outline['questions'].get(part['id'], []), sections=sections))
@@ -165,6 +165,26 @@ def view(guide, log):
     status['behind'] = [dict(id=s['id'], section=s['section'], text=s['text'][:200], mark='✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again',
                              rests=s['behind']['broke']) for s in (ledger or dict(statements=[]))['statements'] if s.get('behind')]
     return status
+
+
+def without_quotes(text):
+    """Take the code quoted from the repo out of a section.
+
+    Parameters
+    ----------
+    text : str
+        The section's HTML.
+
+    Returns
+    -------
+    str
+        The HTML with those blocks empty. Their opening tags stay.
+
+    Notes
+    -----
+    A quote is a block titled ``path:lines``. ``quotes.py`` compares it with the repo word for word, so a TODO in it is the app's.
+    """
+    return re.sub(r'(<pre class="code"[^>]*\bdata-title="[^":]+:\d[\d-]*"[^>]*>).*?</pre>', r'\1</pre>', text, flags=re.S)
 
 
 def count(status, *states):

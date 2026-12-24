@@ -130,7 +130,7 @@ from diagram import Diagram, diagram, mid
 
 @diagram('request')
 def request():
-    d = Diagram('request', 1200, 360)                 # canvas in SVG units; renders responsive
+    d = Diagram('request', 1100, 360)                 # canvas in SVG units; renders responsive
     d.zone(16, 20, 400, 320, 'BROWSER')               # dashed group box with a label pill
     a = d.node('ui', 32, 70, 200, 'client', 'monitor', 'Web app', ['React', 'Apollo'], num=1)
     b = d.node('api', 460, 70, 220, 'run', 'server', 'API', ['Express'], num=2)
@@ -139,6 +139,7 @@ def request():
     return d, 'Request lifecycle'                     # aria label
 ```
 
+- **Canvas width:** at most 1100. A diagram shrinks to fit the page until its text would be hard to read, and scrolls sideways after that. 1100 still fits a window 1280 px wide.
 - **Node size and text:** node height is `50` with no lines, otherwise `46 + 16 × lines`. Keep each line short; the build warns on overflow.
 - **On phones** a diagram turns into a list of its boxes, top to bottom. That needs an order: number the boxes with `num=`, or pass `rows=True` to `Diagram` when it reads row by row instead of left to right.
 - **Categories:** `client`, `edge`, `run`, `data`, `ext`, `ci`. They set the node color and build the legend automatically.

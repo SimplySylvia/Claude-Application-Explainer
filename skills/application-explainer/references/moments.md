@@ -10,7 +10,7 @@ The chat has to stand on its own: in a terminal and on a phone there's no panel.
 
 ## Scope
 
-One line on what they'll get, then the card. Take the facts from `scan_repo.py`.
+One line on what they'll get, then the card. Take the facts from `scan_repo.py`. When it prints **README says**, the project is deprecated or no longer maintained: read that part of the README, put it in the card's first line, and ask whether they still want the guide. The guide's overview opens with it too.
 
 > I'll make a guide to Shopfront: one HTML file you can open, search and share. I read the repo first, so you only have one thing to confirm.
 

@@ -74,6 +74,30 @@ class ProgressTest(TempDirCase):
         self.assertEqual(json.loads(read(path))['stage'], 'scope')
         self.assertEqual(run('git', 'status', '--porcelain', cwd=self.app).stdout, '')
 
+    def test_first_look_says_when_the_project_is_over(self):
+        for line, said in (('> ### ⚠️ DEPRECATED: Shopfront is No Longer Supported', True), ('**This project is no longer maintained.**', True),
+                           ('This repository has been archived.', True), ('Node 16 is no longer supported.', False),
+                           ('Deprecated routes still answer until March.', False), ('A shop front.', False)):
+            with self.subTest(line=line):
+                write(os.path.join(self.app, 'README.md'), f'# Shopfront\n\n{line}\n')
+                out = self.script('scan_repo.py', self.app).stdout
+                self.addCleanup(shutil.rmtree, os.path.dirname(out.split('explainer-status: ')[1].split('\n')[0]), True)
+                self.assertEqual('README says' in out, said, out)
+
+    def test_a_todo_in_quoted_code_is_the_apps_own(self):
+        self.finish()
+        path = os.path.join(self.guide, 'sections', 'features.html')
+        clean = read(path)
+
+        def state(block):  # numpydoc ignore=GL08
+            write(path, clean.replace('</section>', block + '</section>'))
+            return next(s['state'] for p in self.progress()[2]['parts'] for s in p['sections'] if s['id'] == 'features')
+        code = '<pre class="code" data-lang="js" data-title="%s"><code>// TODO: test this</code></pre>'
+        self.assertEqual(state(code % 'server/index.js:3'), 'written')
+        for title in ('TODO/path.js:1-10', 'Example', 'From a fresh clone'):
+            self.assertEqual(state(code % title), 'waiting', title)
+        self.assertEqual(state(code % 'server/index.js:3' + '<p>TODO</p>'), 'waiting')
+
     def test_new_guide_is_an_outline_with_nothing_written(self):
         code, out, status = self.progress('outline')
         self.assertEqual((code, status['stage']), (0, 'outline'))

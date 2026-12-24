@@ -34,6 +34,10 @@ class DiagramTest(unittest.TestCase):
             d.edge([mid(a, 'r'), mid(b, 'l')], 'sync', label='HTTPS')
         self.assertEqual(warnings(build), [])
 
+    def test_a_diagram_scrolls_only_once_its_text_is_too_small(self):
+        self.assertIn('--readable: 858px', Diagram('t', 1100, 400).svg('A diagram'))    # a window 1280 px wide leaves 859
+        self.assertIn('--readable: 936px', Diagram('t', 1200, 400).svg('A diagram'))
+
     def test_overlapping_nodes(self):
         def build(d):  # numpydoc ignore=GL08
             d.node('a', 40, 40, 200, 'client', 'monitor', 'A')

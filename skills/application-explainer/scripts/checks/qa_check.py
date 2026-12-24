@@ -44,7 +44,10 @@ then(function(){
   o.badImages=[].filter.call(document.querySelectorAll('img[data-shot]'),function(i){return !i.src||i.src.indexOf('data:image')!==0}).length;
   var ids={};document.querySelectorAll('[id]').forEach(function(e){ids[e.id]=1});
   o.brokenLinks=[].map.call(document.querySelectorAll('a[href^="#"]'),function(a){return a.getAttribute('href').slice(1)}).filter(function(id){return id&&!ids[decodeURIComponent(id)]}).filter(function(v,i,a){return a.indexOf(v)===i});
-  o.todos=(document.querySelector('main').textContent.match(/\bTODO\b/g)||[]).length;
+  // A TODO in code quoted from the repo is the app's own. Only a quote's caption has line numbers.
+  var text=document.querySelector('main').cloneNode(true);
+  text.querySelectorAll('.code-block').forEach(function(b){if(b.querySelector('.code-lines'))b.querySelector('pre').remove()});
+  o.todos=(text.textContent.match(/\bTODO\b/g)||[]).length;
   if(o.pages<1)fail('no pages');
   if(visible().length!==1)fail('expected exactly one visible page, got '+visible().length);
 });

@@ -5,7 +5,7 @@
 
 Prints what the app is made of, where its guide would go, and any guide it already has, for the scope card. The same facts
 go into a status file in the system's temp folder, which the panel reads until the guide has a folder of its own.
-Everything comes from file names and manifests. What it doesn't recognise, it leaves out.
+Everything comes from file names, manifests and the README's first lines. What it doesn't recognise, it leaves out.
 """
 import hashlib
 import json
@@ -32,6 +32,13 @@ DATA = {'pg': 'PostgreSQL', 'postgres': 'PostgreSQL', 'psycopg': 'PostgreSQL', '
         '@prisma/client': 'Prisma', 'drizzle-orm': 'Drizzle', 'typeorm': 'TypeORM', 'sqlalchemy': 'SQLAlchemy'}
 JOBS = {'bullmq': 'BullMQ', 'bull': 'Bull', 'celery': 'Celery', 'sidekiq': 'Sidekiq', 'inngest': 'Inngest', 'rq': 'RQ'}
 GROUPS = (('Client', CLIENT), ('API', API), ('Data', DATA), ('Jobs', JOBS))
+# A README that says the project itself is over. A sentence has to name the project: "Node 16 is no longer supported" isn't that.
+RETIRED = re.compile(r'^\W*(?:deprecated|archived|unmaintained|abandoned|discontinued)\b(?=\W*(?:$|[:.!—–-]))'
+                     r'|\b(?:project|repo|repository|package|library|app|application|plugin|module|tool) (?:is|has been)(?: \w+)? '
+                     r'(?:deprecated|archived|unmaintained|abandoned|discontinued|retired)\b'
+                     r'|\b(?:project|repo|repository|package|library|app|application|plugin|module|tool) is (?:no longer|not)(?: being)?'
+                     r'(?: actively)? (?:maintained|supported|developed)\b', re.I)
+NEAR_THE_TOP = 15                       # lines with text in them: further down, it's about a part of the project
 MANY_FILES, MANY_DEPLOYS = 1000, 3      # past either, one researcher per area is worth it
 
 
@@ -115,6 +122,43 @@ def shipping(files):
     return ways, deploys
 
 
+def readme(repo):
+    """Read the repo's README.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+
+    Returns
+    -------
+    str
+        Its text, or nothing when there is none.
+    """
+    return next(filter(None, (read(os.path.join(repo, name)) for name in ('README.md', 'readme.md', 'Readme.md'))), '')
+
+
+def retired(text):
+    """Find where a README says the project is deprecated or no longer maintained.
+
+    Parameters
+    ----------
+    text : str
+        The README.
+
+    Returns
+    -------
+    str
+        That line without its markup, or nothing.
+    """
+    for line in [t for t in text.splitlines() if t.strip()][:NEAR_THE_TOP]:
+        plain = re.sub(r'<[^>]+>|!?\[([^\]]*)\]\([^)]*\)', r'\1', line)
+        plain = re.sub(r'^[^\w"\']+|[*_`]+', '', plain).strip()
+        if RETIRED.search(plain):
+            return plain if len(plain) <= 120 else plain[:119].rstrip() + '…'
+    return ''
+
+
 def app_name(repo):
     """Guess what the app is called.
 
@@ -128,12 +172,11 @@ def app_name(repo):
     str
         The README's title when it is short, or else the folder's name.
     """
-    for name in ('README.md', 'readme.md', 'Readme.md'):
-        title = re.search(r'^#\s+(.+?)\s*$', read(os.path.join(repo, name)), re.M)
-        if title:
-            text = re.sub(r'<[^>]+>|!?\[([^\]]*)\]\([^)]*\)', r'\1', title.group(1)).strip('`*_ ')
-            if 0 < len(text) <= 30:
-                return text
+    title = re.search(r'^#\s+(.+?)\s*$', readme(repo), re.M)
+    if title:
+        text = re.sub(r'<[^>]+>|!?\[([^\]]*)\]\([^)]*\)', r'\1', title.group(1)).strip('`*_ ')
+        if 0 < len(text) <= 30:
+            return text
     return re.sub(r'[-_]+', ' ', os.path.basename(repo)).strip().title()
 
 
@@ -154,6 +197,9 @@ def scan(repo):
     have = packages(repo, files)
     app = app_name(repo)
     found = [['App', app]]
+    over = retired(readme(repo))
+    if over:
+        found.append(['README says', over])
     for label, names in GROUPS:
         items = []
         for pkg, name in names.items():
