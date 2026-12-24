@@ -3,6 +3,21 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## 2.1.0 (2026-12-24)
+
+The guide is there when the code is reviewed, and remembers what it used to say.
+
+- **Docs in a pull request.** The new `docs-in-pr` skill adds a section to the description with the statements that change when it
+  merges: what the guide says today, and what it will say. A pull request that changes none gets no heading. On a public repo it
+  asks before it quotes the guide. After the merge the approved wording goes in by itself.
+- **Guide history.** The guide's last section shows every update before and after, with who approved it, or that a script did it.
+  `undo.py` takes one back.
+- **A guide follows the default branch.** Commits on another branch no longer move its line numbers or mark its statements.
+  `git config engram.branch <name>` in the guide's folder picks another branch. A repo without a remote works as before.
+- **Fixed:** the check after a commit stopped working for a guide without a `progress.json` once an update had been put in.
+
+Existing guides start their history at the next check. Run `update_engine.py` on them to show it.
+
 ## 2.0.1 (2026-12-23)
 
 The code is easier to find your way in. Guides build exactly the same pages as before.

@@ -22,7 +22,7 @@ A script finds the statements that a commit may have broken and fixes the line n
    ```bash
    python3 AE_DIR/scripts/upkeep/keep_current.py GUIDE
    ```
-   If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
+   If it says another branch than the guide's is checked out, the guide has nothing to catch up with yet: the `docs-in-pr` skill is for that. If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
 2. **List what is behind,** with the code then and now:
    ```bash
    python3 AE_DIR/scripts/upkeep/update.py GUIDE

@@ -41,7 +41,7 @@ Docs that would help go wrong in predictable ways, and Engram answers each one w
 - **They sound right and aren't.** Separate agents fact-check every section against the repo, and a claim that can't
   be verified is left out.
 - **They go stale.** Every statement knows its lines. After a commit a script fixes the line numbers that moved and marks the
-  statements whose code changed, so readers know which ones to trust until they're read again.
+  statements whose code changed, so readers know which ones to trust until they're read again. A pull request says which ones it will change.
 - **They're scattered.** One file holds the whole guide, and a hub page links and searches every guide for the app.
 - **The jargon stops people.** Domain terms, acronyms, and internal names show their definition on hover.
 
@@ -134,6 +134,13 @@ When a commit changes that code, the page says so until someone has read the sta
 
 <p align="center">
   <img src="docs/images/guide-behind.png" alt="The same section after a commit: the header says how many statements are behind, and one gotcha is marked with the commit it was true at and the file that changed." width="880">
+</p>
+
+In a pull request, Claude says which statements will change when it merges, before and after. The guide then keeps what it
+used to say, and who approved the new wording:
+
+<p align="center">
+  <img src="docs/images/guide-history.png" alt="Guide history: a list of updates, and the newest one open with each statement before and after, approved by Dana." width="880">
 </p>
 
 ### A hub for all of them

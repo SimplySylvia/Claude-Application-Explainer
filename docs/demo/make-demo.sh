@@ -50,6 +50,9 @@ HTML
 echo "Wrote docs/demo/"
 if [ "${1:-}" != "--no-screenshots" ]; then
   bash "$ROOT/evals/_fixture/catch-order-errors.sh"          # one guide after a commit, for its own picture
+  git -C shopfront-guide config user.name Dana               # who the history says approved the update
   python3 "$SKILL/scripts/upkeep/keep_current.py" shopfront-guide
-  python3 "$DEMO/capture.py" "$DEMO" "$ROOT/docs/images" shopfront-guide/shopfront-guide.html
+  cp shopfront-guide/shopfront-guide.html behind.html
+  bash "$DEMO/update-demo.sh" shopfront-guide "$SKILL"       # and the same guide after the update
+  python3 "$DEMO/capture.py" "$DEMO" "$ROOT/docs/images" behind.html shopfront-guide/shopfront-guide.html
 fi

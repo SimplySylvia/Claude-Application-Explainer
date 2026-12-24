@@ -163,6 +163,15 @@ Claude reads only the statements the check picked out, and says for each whether
 refreshed, or is now wrong, with new wording. A second agent reads each draft against the code. The person sees each
 change before and after. "Stop asking for ones like this" is offered, never first and never recommended.
 
+### The history and pull requests
+
+`history.json` in the guide's folder keeps every update: each new wording before and after, the places a script moved, and who said
+yes. The script's work just before an update belongs to that update. A guide follows one branch. On another branch nothing in it
+changes, and Claude is told how many statements the branch would leave behind.
+
+For a pull request the same review runs in a copy of the guide. What was approved waits in `waiting.json`, and goes in when every
+line it rests on is on the guide's branch, word for word, however the pull request was merged.
+
 ### In the chat
 
 Everything the panel shows also exists as plain text, which is written first. Problems Claude notices in the app's
@@ -176,4 +185,6 @@ code are mentioned once, with a file and line, and not fixed.
 | 23 Dec 2026 | The plugin is called Engram from the version that keeps guides up to date. Until then it keeps its name |
 | 23 Dec 2026 | The rename keeps the skill names `application-explainer` and `topic-explainer`, because people type them. Only the plugin's name changes (Claude's pick) |
 | 23 Dec 2026 | The check after a commit is on for guides finished on this computer, because building a guide runs its Python (Claude's pick) |
+| 24 Dec 2026 | Wording approved in a pull request waits in a file in the guide's folder, not on a branch of its repo as board 5 says, so nobody has to merge it and two pull requests don't conflict (Claude's pick) |
+| 24 Dec 2026 | A guide follows the repo's default branch (Claude's pick) |
 | 23 Dec 2026 | One pull request per phase, one commit per step (Claude's pick) |

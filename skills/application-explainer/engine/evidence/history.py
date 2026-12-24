@@ -159,7 +159,7 @@ def _entry(e, titles, app):
     else:
         lead = f'What the guide said before this update, and what it says since. The code was at {to}.'
     out = [f'<article class="hist-entry" id="{SECTION}--{e["id"]}"><h3>{html.escape(e["title"])}</h3>'
-           f'<p>{lead} {html.escape(decided(e))}, {_date(e["date"])}.' + (f' Taken back later, by <a href="#{SECTION}--{e["undone"]}">another entry</a>.' if e.get('undone') else '') + '</p>']
+           f'<p>{lead} {html.escape(decided(e))}' + (f' in the pull request for <code>{html.escape(e["branch"])}</code>' if e.get('branch') else '') + f', {_date(e["date"])}.' + (f' Taken back later, by <a href="#{SECTION}--{e["undone"]}">another entry</a>.' if e.get('undone') else '') + '</p>']
     words = [c for c in e.get('changes', []) if c['kind'] != 'quote']
     out += [_change(c, e, titles) for c in words]
     quotes = list(dict.fromkeys(titles.get(c['section'], c['section']) for c in e.get('changes', []) if c['kind'] == 'quote'))
@@ -175,7 +175,7 @@ def _entry(e, titles, app):
         out.append(f'<details class="hist-again"><summary>{_count(len(e["again"]), "statement")} read again by Claude, still true</summary><ul>' + ''.join(
             f'<li><b>{html.escape(titles.get(s["section"], s["section"]))}:</b> {html.escape(s["text"])}</li>' for s in e['again']) + '</ul></details>')
     if words and not e.get('undone'):
-        ask = f'Take back “{e["title"]}” in the {app} guide (history entry {e["id"]}).'
+        ask = f'Take back “{e["title"]}” in the {app.removesuffix(" Guide")} guide (history entry {e["id"]}).'
         out.append(f'<p class="hist-undo"><button type="button" class="btn" data-copy="{html.escape(ask)}" hidden>Copy the undo request</button> '
                    f'<span>To take this back, tell Claude Code: {html.escape(ask)}</span></p>')
     return ''.join(out) + '</article>'

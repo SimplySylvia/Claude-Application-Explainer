@@ -12,6 +12,7 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `.claude-plugin/marketplace.json` | Marketplace manifest (lists this repo as its only plugin) |
 | `skills/application-explainer/` | The skill that makes a guide, and everything the others share: `SKILL.md`, build `engine/`, guide `hub/` engine, `starter/` template, `scripts/`, `references/` |
 | `skills/update-guide/` | The skill that brings a guide up to date with the code: `SKILL.md` |
+| `skills/docs-in-pr/` | The skill that says in a pull request what it changes in a guide: `SKILL.md` |
 | `skills/ask-the-guide/` | The skill that answers questions from a guide: `SKILL.md` |
 | `skills/topic-explainer/` | The topic skill: `SKILL.md`, `starter/` topic template, `references/` (reuses the engine and scripts above) |
 | `agents/` | Subagents the skills fan out to: `repo-researcher`, `structure-reviewer`, `section-verifier`, `glossary-scout`, `glossary-drafter`, and for topics `tech-researcher` and `source-verifier` (web) |

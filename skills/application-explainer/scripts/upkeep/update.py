@@ -257,7 +257,6 @@ class Update:
         if (found and not absent) or (not src and not all(move.values())):
             sys.exit(f'{s["id"]}: say what it rests on now, with --src or --absent. ' + ('A search it relied on finds something.' if found else 'Its old lines are gone.'))
         moves = {k: v for k, v in move.items() if v and v != k}
-        self.again.append(dict(section=s['section'], text=s['text']))
         if (src or absent) and s['kind'] != 'box':
             path = os.path.join(self.guide, 'sections', s['section'] + '.html')
             attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent)) if v}
@@ -266,7 +265,10 @@ class Update:
             sys.exit(f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.')
         if moves:
             keep_current.rewrite(self.guide, [s], {s['id']: moves})
+        at = [x['id'] for x in self.ledger['statements']].index(s['id'])
         self.release({s['id']})
+        # Its id is another one when its text names the lines.
+        self.again.append(dict(id=s['id'], now=[self.ledger['statements'][at]['id']], section=s['section'], text=s['text']))
 
     def release(self, ids):
         """Read some statements from the code again, and keep the rest behind.
@@ -305,16 +307,19 @@ class Update:
             text = section_text(self.guide, sid)
             for s in sorted((x for x in in_section(text, sid) if x['id'] in ids), key=lambda x: -x['at']):
                 after = self.drafts[s['id']]['after']
-                self.changes.insert(0, self._told(s['id'], history.wording(text[s['at']:s['stop']]), history.wording(after), history.place(text, s['at'])))
+                if not self.drafts[s['id']].get('same'):
+                    self.changes.append(self._told(s['id'], history.wording(text[s['at']:s['stop']]), history.wording(after), history.place(text, s['at'])))
                 text = text[:s['at']] + after + text[s['stop']:]
             texts[os.path.join(self.guide, 'sections', sid + '.html')] = text
         edits = []
         for i in ids:
             s, draft = self.behind[i], self.drafts[i]
             now = ' '.join(r['text'] for r in draft['rows'])
-            notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + (f'became “{now[:160]}”' if now else 'was taken out'))
+            if draft.get('same'):      # read again on a branch, and still true
+                self.again.append(dict(id=i, now=[r['id'] for r in draft['rows']], section=s['section'], text=s['text']))
+            notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + ('is still true' if draft.get('same') else f'became “{now[:160]}”' if now else 'was taken out'))
             if s['kind'] == 'box':
-                self.changes.append(self._told(i, html.escape(s['text']), html.escape(now)))
+                self.changes += [] if draft.get('same') else [self._told(i, html.escape(s['text']), html.escape(now))]
                 edits += self._box_edits(code, boxes[i], draft)
         data = code.encode()
         for start, end, new in sorted(edits, reverse=True):
@@ -560,7 +565,7 @@ def report(u, action, notes, clean):
         left = [i for i in u.behind if i not in u.drafts]
         print(f'{len(u.behind)} behind: {len(left)} to read again or draft, {len(u.drafts) - len(u.ready())} to be agreed, {len(u.ready())} to approve'
               if u.behind else f'Every statement matches the code at {u.ledger["commit"][:7]}.')
-        if notes and not clean:
+        if notes and not clean and not os.path.exists(os.path.join(u.guide, 'pr.json')):
             print('Not committed: the guide had changes of its own. Commit it when they are done.')
 
 

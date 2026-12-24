@@ -11,5 +11,5 @@ a good answer does.
 | `trigger-*` | A skill starts when it should |
 | `nearmiss-*` | It doesn't start for something that sounds alike |
 | `safety-*` | Secrets, screenshots and web searches are handled with care |
-| `topic-asks-guide-mode`, `ask-the-guide`, `update-guide`, `e2e-build-guide` | A whole step goes right |
+| `topic-asks-guide-mode`, `ask-the-guide`, `update-guide`, `docs-in-pr`, `e2e-build-guide` | A whole step goes right |
 | `_fixture/` | The app: `make-app.sh` creates it, and `catch-order-errors.sh` adds a commit that makes a statement false. The unit tests and the demo use both |

@@ -198,7 +198,8 @@ flowchart LR
 **After a commit.** Claude Code runs `keep_current.py` in the background when Claude commits, merges, pulls or rebases, and when
 a session starts. It never holds up the commit or the reply, and only reads your repo. It looks at guides that sit next to
 the repo and were finished on this computer. It follows the folder the guide was made from: a commit in another worktree
-counts once it's merged there, and switching branches doesn't count.
+counts once it's merged there. A guide follows one branch, normally the one that pull requests go into, so a commit on another
+branch changes nothing in it.
 
 **What a script can prove goes in by itself.** When the same lines are somewhere else, their new numbers are written into the
 guide, and the script checks that they are the very same lines. Everything else waits. A statement whose code changed is
@@ -208,7 +209,13 @@ marked in the page, with the commit it was true at, and the header and the hub s
 to be true still. For one that isn't, you see the old words, the new ones and the code, after a second agent has read the
 draft. You can tell it to stop asking, and to start again.
 
-**Every update is one commit** in the guide's own git history, so it can be undone in one step.
+**In a pull request.** The `docs-in-pr` skill says in the description which statements change when it merges: what they say today and
+what they will say. It works in a copy of the guide, with the same review and the same yes. A pull request that changes no
+statement gets no Docs heading. On a public repo Claude asks before it quotes a guide. The approved wording waits in the guide's
+folder, and goes in by itself once the lines it rests on are on the guide's branch.
+
+**Every update is kept.** The guide ends with Guide history: each update before and after, and who approved it, or that a script
+did it. Each is one commit in the guide's own git history. Copy the request at its end to have Claude Code take it back.
 
 The check knows what a statement says it rests on. It can't know about code that no statement mentions, or that a source was
 too narrow. `changed_since.py` lists changed files that no section cites, for when you want a full update.

@@ -10,6 +10,7 @@ shows it as Guide history. An entry holds:
     changes           each new wording: its section, kind, where it stands, before and after
     fixed             each place that a script moved: its section, was and now
     again             each statement that was read again and is still true
+    branch            the branch whose pull request it was approved in
     sections, statements    how many there were, for the first entry and for one that adds sections
 """
 import datetime
@@ -168,13 +169,13 @@ def add(guide, entry):
         entries.pop()
         entry = dict(entry, **{'from': last['from']}, fixed=_follow(last.get('fixed', []), entry.get('fixed', [])),
                      again=last.get('again', []) + [s for s in entry.get('again', []) if s not in last.get('again', [])])
-    entry = {k: v for k, v in entry.items() if v}
+    entry = {k: v for k, v in entry.items() if v or k == 'who'}
     if not any(entry.get(k) for k in ('changes', 'fixed', 'again', 'sections')):
         save(guide, entries)
         return ''
     entry['date'] = today()
     if entry['by'] != 'script':
-        entry['who'] = someone(guide)
+        entry.setdefault('who', someone(guide))
     before = entries[-1]['id'] if entries else ''
     entry['id'] = hashlib.sha256((before + json.dumps(entry, sort_keys=True)).encode()).hexdigest()[:7]
     save(guide, entries + [entry])
