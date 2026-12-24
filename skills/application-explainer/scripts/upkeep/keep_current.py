@@ -28,7 +28,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from checks import progress  # noqa: E402
 from shared.guide_files import git, read, repo_of, section_text, settings, write  # noqa: E402
-from upkeep import anchors  # noqa: E402
+from upkeep import anchors, history  # noqa: E402
 from upkeep.check_statements import check, guides_for  # noqa: E402
 from upkeep.ledger import all_statements, key_of, load, make, plain_ref, save  # noqa: E402
 
@@ -206,7 +206,7 @@ def is_clean(guide):
     return bool(top) and os.path.realpath(top.strip()) == os.path.realpath(guide) and git(guide, 'status', '--porcelain') == ''
 
 
-def commit(guide, title, by, notes=()):
+def commit(guide, title, by, notes=(), entry=''):
     """Commit a guide's files to its own history.
 
     Parameters
@@ -219,8 +219,10 @@ def commit(guide, title, by, notes=()):
         Who decided it.
     notes : sequence of str, optional
         A line for each change.
+    entry : str, optional
+        The id of its entry in the guide's history.
     """
-    text = '\n'.join([title, '', *notes, *([''] if notes else []), f'Engram-By: {by}'])
+    text = '\n'.join([title, '', *notes, *([''] if notes else []), f'Engram-By: {by}', *([f'Engram-Entry: {entry}'] if entry else [])])
     who = [] if git(guide, 'config', 'user.email', check=False) else ['-c', 'user.name=Engram', '-c', 'user.email=engram@localhost']
     subprocess.run(['git', '-C', guide, 'add', '-A'], capture_output=True)
     subprocess.run(['git', '-C', guide, *who, 'commit', '-q', '--no-verify', '-m', text], capture_output=True)
@@ -275,15 +277,18 @@ def keep(guide, at='HEAD'):
         return None
     try:
         clean = is_clean(guide)
+        if not history.load(guide):
+            history.begin(guide, ledger)
         got = bring_forward(guide, at)
         log = progress.load(record, progress.EMPTY)
         log['after'] = {k: got[k] for k in ('from', 'to', 'fixed')}
         if os.path.exists(record):
             progress.dump(record, log)
+        entry = history.add(guide, {'title': f'Followed the code to {got["to"][:7]}', 'from': got['from'], 'to': got['to'], 'by': 'script', 'fixed': got['fixed']})
         got['problem'] = build(guide)
         progress.dump(os.path.join(guide, 'qa', 'status.json'), progress.view(guide, log))
         if clean:
-            commit(guide, f'Follow the code to {got["to"][:7]}: ' + summary(got), 'script', [f'{f["section"]}: {f["was"]} is now {f["now"]}' for f in got['fixed']])
+            commit(guide, f'Follow the code to {got["to"][:7]}: ' + summary(got), 'script', [f'{f["section"]}: {f["was"]} is now {f["now"]}' for f in got['fixed']], entry)
         return got
     finally:
         os.remove(lock)

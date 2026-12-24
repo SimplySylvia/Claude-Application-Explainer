@@ -1,0 +1,25 @@
+/* Guide history: the list of entries, and each one before and after. */
+.hist, .hist-entries { container-type: inline-size; }
+.hist nav ol { display: grid; gap: 10px; margin: 0 0 24px; padding: 0; list-style: none; }
+.hist nav li { margin: 0; padding: 0; }
+.hist nav li::before { content: none; }
+.hist nav a { display: grid; gap: 4px; padding: 12px 16px; color: var(--text-secondary); font: 450 14px/20px var(--font-sans); text-decoration: none;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.hist nav a:hover { border-color: var(--border-strong); }
+.hist nav b { color: var(--text-primary); font-size: 15px; }
+.hist nav a[aria-current] { color: var(--text-primary); background: var(--bg-accent); border-color: var(--border-accent); }
+.hist-entry { margin-bottom: 40px; overflow-wrap: anywhere; }
+.hist-entry h3 { margin: 0 0 8px; font: 400 24px/32px var(--font-display); }
+.hist-entry h4 { margin: 24px 0 8px; font: 600 14px/20px var(--font-sans); color: var(--text-secondary); }
+.hist-entry h5 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0 0 8px; font: 600 14px/20px var(--font-sans); color: var(--text-secondary); }
+.hist-pair { display: grid; gap: 12px; }
+.hist-pair > div { padding: 12px 16px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.hist-pair > .hist-after { border-color: var(--border-success); }
+.hist-pair p { margin: 0; }
+.hist-again { margin-top: 24px; }
+.hist-again summary { color: var(--text-secondary); font: 600 14px/20px var(--font-sans); cursor: pointer; }
+.hist-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; color: var(--text-secondary); }
+.hist-undo .btn[hidden] { display: none; }
+@media screen { .hist.is-live .hist-entry:not(.is-picked) { display: none; } }
+@container (min-width: 880px) { .hist-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; } }
+@container (min-width: 520px) { .hist-pair { grid-template-columns: 1fr 1fr; } }

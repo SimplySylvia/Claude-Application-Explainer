@@ -447,6 +447,11 @@ def main():
         print(f'{len(wrong)} to fix. Nothing was written.')
         sys.exit(1)
     save(guide, ledger)
+    from checks import progress
+    from upkeep import history
+    record = os.path.join(guide, 'progress.json')
+    log = progress.load(record, progress.EMPTY)
+    history.begin(guide, ledger, first=os.path.exists(record) and log['stage'] != 'ready' and not log['before'])
     print(summary(ledger))
 
 

@@ -1,6 +1,6 @@
 ---
 name: update-guide
-description: Brings a guide that application-explainer or topic-explainer built up to date with the code. Reads again the statements that commits left behind, drafts new wording, and shows it before and after with the code behind it. Use when someone says "update the guide", "is the guide still right?" or "show me the update", after the background check says statements have to be read again, or when they answer an update that was shown. Not for making a new guide, adding a topic, or answering a question from one.
+description: Brings a guide that application-explainer or topic-explainer built up to date with the code. Reads again the statements that commits left behind, drafts new wording, and shows it before and after with the code behind it. Use when someone says "update the guide", "is the guide still right?" or "show me the update", after the background check says statements have to be read again, when they answer an update that was shown, or when they want an update taken back. Not for making a new guide, adding a topic, or answering a question from one.
 ---
 
 # Update a guide
@@ -48,7 +48,7 @@ A script finds the statements that a commit may have broken and fixes the line n
    3. **Yes, and stop asking for ones like this.** Rewordings go in by themselves after a second agent agrees. You see them in the guide's history and can undo any of them
 
    The third is never first and never recommended. Offer it only from the second update on.
-7. **On a yes,** `update.py GUIDE apply`, or with the ids they said yes to. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
+7. **On a yes,** `update.py GUIDE apply --title "…"`, or with the ids they said yes to. The title is what changed in the app, in a few words, such as "Order errors go to Express". The guide's history shows it. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
 8. **Test the page:** `python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt`. Commit the guide if anything is left.
 9. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
 
@@ -60,7 +60,14 @@ A script finds the statements that a commit may have broken and fixes the line n
 
 ## Undoing an update
 
-Every update is one commit in the guide's own git history. `git -C GUIDE log --oneline`, then `git -C GUIDE revert <commit>`, then build. The next check marks whatever that brought back.
+The guide's page ends with **Guide history**: each update before and after, and who approved it. When someone wants one back, they may paste its words from there, with the entry's id.
+
+```bash
+python3 AE_DIR/scripts/upkeep/undo.py GUIDE            # what can be taken back
+python3 AE_DIR/scripts/upkeep/undo.py GUIDE <entry>    # take that one back
+```
+
+The old wording comes back, and is marked behind if the code no longer supports it. Say how many the script counts, and offer to reword them. If it says the wording was changed again since, show them the later update first.
 
 ## Turning the check off
 

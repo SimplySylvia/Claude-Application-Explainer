@@ -67,6 +67,7 @@
     ].join(',');
     document.querySelectorAll(selector).forEach(function (el) {
       if (el.closest('.shot-modal, .dg-modal, nav.tree')) return;
+      if (el.closest('#guide-history') && !el.matches('h2')) return;      // what the guide used to say isn't an answer
       if (el.matches('li') && el.querySelector('li')) return;
       if (el.matches('tr') && !el.querySelector('td')) return;
       var text = el.matches('tr') ? [].map.call(el.cells, textOf).filter(Boolean).join(' — ') : textOf(el);
@@ -177,7 +178,7 @@
   }
 
   var MAX_FIND = 2000;
-  var FIND_SKIP = 'script, style, svg, textarea, input, .dg-stack, .walk-nav, .code-copy, .group-preview, .sec-state, .shot-modal, .dg-modal, nav.tree';
+  var FIND_SKIP = '#guide-history, script, style, svg, textarea, input, .dg-stack, .walk-nav, .code-copy, .group-preview, .sec-state, .shot-modal, .dg-modal, nav.tree';
 
   /**
    * Escape text for a regular expression.

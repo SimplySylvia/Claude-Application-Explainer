@@ -8,7 +8,9 @@ Scripts that keep a guide true as the code changes. No model is involved.
 | `check_statements.py` | Finds the statements whose lines moved or changed, and those closest to a question |
 | `keep_current.py` | Runs after a commit: fixes line numbers that moved, marks what has to be read again, builds the guide |
 | `update.py` | The update review: what is behind, drafts, before and after, and putting them in |
+| `history.py` | Keeps `history.json`: each update before and after, and who approved it |
+| `undo.py` | Takes one update back |
 | `anchors.py` | Rewrites where statements and diagram boxes point |
 | `changed_since.py` | Lists the sections that a change to the repo affects, and changed files that no section cites |
 
-Each builds on the one before: `ledger.py` records, `check_statements.py` compares, `keep_current.py` writes what is certain (through `anchors.py`), and `update.py` puts in what a person approved.
+Each builds on the one before: `ledger.py` records, `check_statements.py` compares, `keep_current.py` writes what is certain (through `anchors.py`), and `update.py` puts in what a person approved. The last two write down what they did through `history.py`.

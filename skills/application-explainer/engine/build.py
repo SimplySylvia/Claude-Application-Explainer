@@ -22,7 +22,7 @@ import diagram as dg  # noqa: E402
 from content import highlight, tables  # noqa: E402
 from content.gallery import Shots  # noqa: E402
 from diagram import esc  # noqa: E402
-from evidence import behind, sources, statements  # noqa: E402
+from evidence import behind, history, sources, statements  # noqa: E402
 from page import assets, layout  # noqa: E402
 import diagrams  # noqa: E402,F401  (registers diagram builders)
 
@@ -31,7 +31,7 @@ CITED_PATH = re.compile(r'<code>[^<]*(/|\.[A-Za-z]{1,6}\b|Makefile|Dockerfile)[^
 # A link to an outside page: topic guides cite official docs this way. Opened in a new tab, without a referrer.
 EXTERNAL_LINK = re.compile(r'<a href="(https?://[^"]+)"(?![^>]*\btarget=)')
 DIAGRAM = re.compile(r'<div class="diagram" data-diagram="([\w-]+)"></div>')
-SCRIPTS = ('layout', 'walkthrough', 'diagram-viewer', 'shots-viewer', 'search', 'glossary', 'code', 'sources')
+SCRIPTS = ('layout', 'walkthrough', 'diagram-viewer', 'shots-viewer', 'search', 'glossary', 'code', 'sources', 'history')
 
 warnings = []
 
@@ -145,6 +145,12 @@ def build(no_shots):
     place_diagrams(sections)
     for sid in sections:
         sections[sid], subsections[sid] = layout.wrap_section(behind.boxes(sections[sid], late), sid, behind.banner(sid, late))
+    past = history.load(ROOT)
+    if past and parts:
+        titles = {sid: label for *_, items in parts for sid, label in layout.flat(items)}
+        sid = history.SECTION
+        sections[sid], subsections[sid] = layout.wrap_section(history.section(past, titles, cfg.SHORT_TITLE), sid)
+        parts[-1] = (*parts[-1][:-1], [*parts[-1][-1], (sid, 'Guide history')])
     pages = ''.join(layout.page(parts, i, sections, esc) for i in range(len(parts)))
 
     if ledger:
@@ -157,7 +163,7 @@ def build(no_shots):
     header = layout.header(getattr(cfg, 'LOGO_SVG', ''), layout.page_tabs(parts, esc), esc(cfg.TITLE), esc(cfg.SHORT_TITLE),
                            hub_url and esc(hub_url), getattr(cfg, 'HUB_TITLE', None) or 'All guides',
                            behind.pill(ledger, {sid: label for *_, items in parts for sid, label in layout.flat(items)}))
-    used = {'shots-viewer': bool(shots), 'code': 'class="code-copy"' in pages, 'walkthrough': 'class="sec walk"' in pages, 'sources': bool(ledger)}
+    used = {'shots-viewer': bool(shots), 'code': 'class="code-copy"' in pages, 'walkthrough': 'class="sec walk"' in pages, 'sources': bool(ledger), 'history': bool(past)}
     tail = f'<script type="application/json" id="shots-data">{shots.payload()}</script>\n' if shots else ''
     tail += f'<script type="application/json" id="sources-data">{sources.payload(ledger)}</script>\n' if ledger else ''
     tail += ''.join(assets.script(os.path.join(E, 'scripts', name + '.js'), GUIDE_KEY=key) for name in SCRIPTS if used.get(name, True))

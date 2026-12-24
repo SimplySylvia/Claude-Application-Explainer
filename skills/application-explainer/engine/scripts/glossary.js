@@ -5,7 +5,7 @@
 (function () {
   // Parenthetical text that is context rather than another name for the term.
   var CONTEXT_PAREN = /^(as |zus$|911 )/i;
-  var SKIP = 'h1, h2, h3, h4, a, code, pre, kbd, svg, button, script, style, textarea, input, mark, .gl-term, .group-preview, .sec-state, .shot-modal, .dg-modal, .diagram, .pill, .walk-nav, .group-count, .behind-note, .behind-banner, .behind-pill';
+  var SKIP = 'h1, h2, h3, h4, a, code, pre, kbd, svg, button, script, style, textarea, input, mark, .gl-term, .group-preview, .sec-state, .shot-modal, .dg-modal, .diagram, .pill, .walk-nav, .group-count, .behind-note, .behind-banner, .behind-pill, #guide-history';
 
   /**
    * Turn a term into the end of an id.

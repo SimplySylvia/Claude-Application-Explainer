@@ -4,6 +4,7 @@
 
 | File | What it checks |
 |---|---|
+| `test_history.py` | What the guide's history keeps, who it says approved it, and taking an update back |
 | `helpers.py` | Shared paths, where each script is, and a base class that gives a test a fresh copy of the fixture app |
 | `replay.py` | Not a test: replays the commits of any repo against a guide made for it, and looks for a broken statement the check missed. `python3 tests/replay.py <repo> --commits 20` |
 | `test_changed_since.py` | Which sections a change to the app's repo affects |

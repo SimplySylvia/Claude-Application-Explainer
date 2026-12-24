@@ -10,6 +10,7 @@
     python3 update.py <guide> agreed <id> [...]                # a second reader checked the draft against the code
     python3 update.py <guide> show                             # the update to approve: before, after, and the code behind it
     python3 update.py <guide> apply [<id> ...]                 # someone said yes: put all of it in, or only these
+                                    [--title "…"]              # what the update is about, for the guide's history
     python3 update.py <guide> apply --by-rule                  # the same, when they said to stop asking
     python3 update.py <guide> stop-asking                      # they said rewordings can go in by themselves; ask-again undoes it
 
@@ -30,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from checks import progress  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
-from upkeep import anchors  # noqa: E402
+from upkeep import anchors, history  # noqa: E402
 from upkeep import keep_current  # noqa: E402
 from upkeep.check_statements import Change, guides_for  # noqa: E402
 from upkeep.ledger import SECRET, Repo, load, make, plain_ref, row_for, save  # noqa: E402
@@ -64,6 +65,7 @@ class Update:
                 draft['agreed'] = draft['shown'] = False
                 draft['problem'] = 'the code changed again since this was drafted'
         self._changes = {}
+        self.changes, self.again = [], []      # for the guide's history
 
     def marks(self, rows):
         """Fingerprint what a draft rests on, as it is at the guide's commit.
@@ -255,6 +257,7 @@ class Update:
         if (found and not absent) or (not src and not all(move.values())):
             sys.exit(f'{s["id"]}: say what it rests on now, with --src or --absent. ' + ('A search it relied on finds something.' if found else 'Its old lines are gone.'))
         moves = {k: v for k, v in move.items() if v and v != k}
+        self.again.append(dict(section=s['section'], text=s['text']))
         if (src or absent) and s['kind'] != 'box':
             path = os.path.join(self.guide, 'sections', s['section'] + '.html')
             attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent)) if v}
@@ -302,6 +305,7 @@ class Update:
             text = section_text(self.guide, sid)
             for s in sorted((x for x in in_section(text, sid) if x['id'] in ids), key=lambda x: -x['at']):
                 after = self.drafts[s['id']]['after']
+                self.changes.insert(0, self._told(s['id'], history.wording(text[s['at']:s['stop']]), history.wording(after), history.place(text, s['at'])))
                 text = text[:s['at']] + after + text[s['stop']:]
             texts[os.path.join(self.guide, 'sections', sid + '.html')] = text
         edits = []
@@ -310,6 +314,7 @@ class Update:
             now = ' '.join(r['text'] for r in draft['rows'])
             notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + (f'became “{now[:160]}”' if now else 'was taken out'))
             if s['kind'] == 'box':
+                self.changes.append(self._told(i, html.escape(s['text']), html.escape(now)))
                 edits += self._box_edits(code, boxes[i], draft)
         data = code.encode()
         for start, end, new in sorted(edits, reverse=True):
@@ -318,8 +323,31 @@ class Update:
             texts[os.path.join(self.guide, 'diagrams.py')] = data.decode()
         for path, text in texts.items():
             write(path, text)
+        order = list(self.behind)
+        self.changes.sort(key=lambda c: order.index(c['id']))
         self.release(set(ids))
         return notes
+
+    def _told(self, i, before, after, at=''):
+        """Describe one change for the guide's history.
+
+        Parameters
+        ----------
+        i : str
+            The statement's id.
+        before, after : str
+            Its wording, as HTML.
+        at : str, optional
+            The heading it's under.
+
+        Returns
+        -------
+        dict
+            The change. A quote has no words of its own, so it's only named.
+        """
+        s = self.behind[i]
+        words = {} if s['kind'] == 'quote' else dict(at=at, before=before, after=after)
+        return dict(id=i, section=s['section'], kind=s['kind'], since=s['behind']['at'], now=[r['id'] for r in self.drafts[i]['rows']], **words)
 
     def _box_edits(self, code, box, draft):
         """Work out the changes to diagrams.py for one box.
@@ -504,7 +532,7 @@ def take(u, a, log):
         if unseen and not a.by_rule:
             sys.exit('Not put in. Nobody has seen these yet, so nobody can have said yes to them. Run show first: ' + ', '.join(unseen))
         notes = u.apply(ids)
-        title = f'Update {progress.plural(len(ids), "statement")} for {u.ledger["commit"][:7]}'
+        title = a.title or f'Update {progress.plural(len(ids), "statement")} for {u.ledger["commit"][:7]}'
     return notes, title
 
 
@@ -545,6 +573,7 @@ def main():
     ap.add_argument('--src')
     ap.add_argument('--absent')
     ap.add_argument('--by-rule', action='store_true')
+    ap.add_argument('--title')
     a = ap.parse_intermixed_args()
     guides = guides_for(a.guide)
     if len(guides) > 1:
@@ -554,6 +583,8 @@ def main():
         ap.error(f'{a.action} takes the ids that update.py {a.guide} lists')
     record = os.path.join(guide, 'progress.json')
     log = progress.load(record, progress.EMPTY)
+    if not os.path.exists(record):
+        log['stage'] = 'ready'      # a guide without a record was finished before there were any
     stood = progress.standing(guide, log)
     clean, u = keep_current.is_clean(guide), Update(guide)
     notes, title = take(u, a, log)
@@ -568,9 +599,13 @@ def main():
         progress.stamp(guide, log, stood)
     if notes or a.action in ('stop-asking', 'ask-again'):
         progress.dump(record, log)
+    entry = ''
+    if u.changes or u.again:
+        since = u.changes[0]['since'] if u.changes else u.ledger['commit']
+        entry = history.add(guide, {'title': title, 'from': since, 'to': u.ledger['commit'], 'by': by, 'changes': u.changes, 'again': u.again})
     problem = finish(u, log)
     if clean and not keep_current.is_clean(guide):
-        keep_current.commit(guide, title or f'Update under way: {a.action}', by, notes)
+        keep_current.commit(guide, title or f'Update under way: {a.action}', by, notes, entry)
     report(u, a.action, notes, clean)
     if problem:
         sys.exit(f'✗ The page did not build: {problem}')
