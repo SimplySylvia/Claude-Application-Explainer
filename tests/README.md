@@ -1,0 +1,17 @@
+# Tests
+
+`python3 -m unittest discover -s tests -t tests` runs all of them. They use only the standard library.
+
+| File | What it checks |
+|---|---|
+| `helpers.py` | Shared paths, and a base class that gives a test a fresh copy of the fixture app |
+| `test_changed_since.py` | Which sections a change to the app's repo affects |
+| `test_code_docs.py` | Every code folder's README names its files, and new code has doc comments |
+| `test_diagram.py` | Geometry warnings for diagrams |
+| `test_glossary.py` | Glossary extraction and merging |
+| `test_highlight.py` | Syntax highlighting |
+| `test_hub.py` | Creating a hub and connecting guides to it |
+| `test_scaffold_build.py` | Scaffolding a guide, and building the starter and the demo |
+| `test_topic.py` | Topic guides and deep dives |
+
+The fixture app comes from `evals/_fixture/make-app.sh`.

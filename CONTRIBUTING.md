@@ -1,5 +1,7 @@
 # Contributing to Application Explainer
 
+Read [PRD.md](PRD.md) for what is being built and in what order, and [CLAUDE.md](CLAUDE.md) for the rules.
+
 You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use the standard library only.
 
 ## Repository layout
@@ -14,8 +16,22 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `docs/` | [`HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) workflow and agents; [`WHAT-IT-GENERATES.md`](docs/WHAT-IT-GENERATES.md) what is in each guide; `demo/` live demo (a hub, the main guide, and a topic guide) and their sources; `images/` screenshots for the README and docs (served by GitHub Pages) |
 | `evals/` | `claude plugin eval` suite: trigger, near-miss, and end-to-end cases on a small fixture app |
 | `tests/` | Unit tests for the scaffold, build, hub, diagrams, and glossary scripts |
+| [`PRD.md`](PRD.md) · [`CLAUDE.md`](CLAUDE.md) · [`REVIEW.md`](REVIEW.md) | The build plan · rules for Claude Code in this repo · what a review looks for |
 | `.github/` | CI workflow, issue templates, and the pull request template |
 | [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE`](LICENSE) | Release notes · MIT license |
+
+## How code is written
+
+Claude Code picks these up from the `code-standard` skill in
+[`.claude/skills/`](.claude/skills/code-standard/SKILL.md). Change the skill when you change this section.
+
+**Folders.** Code is grouped by the job it does, and every folder of code has a `README.md` that names each file and
+says how they work together. Add a file to its README in the same commit.
+
+**Doc comments.** Every module and function has one, in the layout of
+[NumPy's docstrings](https://numpydoc.readthedocs.io/en/latest/format.html): a one-line summary, then `Parameters`,
+`Returns` and `Notes` where they help. JavaScript uses the same layout in a `/** */` comment. Older files are brought
+up to this as they're changed.
 
 ## Unit tests
 
