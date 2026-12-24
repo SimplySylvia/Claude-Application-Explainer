@@ -20,12 +20,12 @@ A script finds the statements that a commit may have broken and fixes the line n
 
 1. **Bring it up to the current commit.** Usually the background check has done this already, and it's quick when there's nothing to do:
    ```bash
-   python3 AE_DIR/scripts/keep_current.py GUIDE
+   python3 AE_DIR/scripts/upkeep/keep_current.py GUIDE
    ```
    If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
 2. **List what is behind,** with the code then and now:
    ```bash
-   python3 AE_DIR/scripts/update.py GUIDE
+   python3 AE_DIR/scripts/upkeep/update.py GUIDE
    ```
 3. **Read each statement against the code now.** With more than about ten, share them out between `section-verifier` agents. For each one:
    - **Still true:** `update.py GUIDE true <id> …`. The script moves its source to the lines that took the old ones' place. If those aren't the right ones, give them with `--src "path:lines"`, one id at a time. If a search it relied on finds something now, but the statement holds, give a better search with `--absent`.
@@ -33,7 +33,7 @@ A script finds the statements that a commit may have broken and fixes the line n
    - **Still true, but it now leaves out something a reader needs:** draft it. That's a rewording like any other.
 4. **Draft** the fewest words that make it true again, in the guide's voice (`AE_DIR/references/authoring.md`). Write the whole element, with its own source, and hand it over:
    ```bash
-   python3 AE_DIR/scripts/update.py GUIDE draft <id> - <<'HTML'
+   python3 AE_DIR/scripts/upkeep/update.py GUIDE draft <id> - <<'HTML'
    <li data-src="server/routes/orders.js:6-11"><b>If the insert fails, the caller gets a 500.</b> …</li>
    HTML
    ```
@@ -49,12 +49,12 @@ A script finds the statements that a commit may have broken and fixes the line n
 
    The third is never first and never recommended. Offer it only from the second update on.
 7. **On a yes,** `update.py GUIDE apply`, or with the ids they said yes to. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
-8. **Test the page:** `python3 AE_DIR/scripts/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/progress.py GUIDE receipt`. Commit the guide if anything is left.
+8. **Test the page:** `python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt`. Commit the guide if anything is left.
 9. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
 
 ## What the check can't see
 
-- **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
+- **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
 - **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
 - **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
 

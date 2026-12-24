@@ -10,7 +10,7 @@
           {
             "type": "command",
             "if": "Bash(git *)",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/keep_current.py\" --hook",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook",
             "async": true,
             "timeout": 300
           }
@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/keep_current.py\" --hook",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook",
             "async": true,
             "timeout": 300
           }

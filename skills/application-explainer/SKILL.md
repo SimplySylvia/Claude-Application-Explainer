@@ -65,19 +65,19 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
 
 0. **Scope.** Look around first; it only reads:
    ```bash
-   python3 SKILL_DIR/scripts/scan_repo.py <repo>
+   python3 SKILL_DIR/scripts/start/scan_repo.py <repo>
    ```
    Then ask once, with your proposed answers filled in: who it's for, where the guide goes, and whether to take screenshots (`references/moments.md`, "Scope"). If the user's first message already answered all three, skip the card, say what you're going with in one line, and carry on. If a guide to this app already exists, the choice is to update that one or make another.
    **Done when:** the user answered or had already said, and the answers are under Scope in `PROGRESS.md` (right after phase 1 creates it).
 1. **Scaffold:**
    ```bash
-   python3 SKILL_DIR/scripts/new_guide.py --repo <repo> --app "<App>" [--dest <folder>]
+   python3 SKILL_DIR/scripts/start/new_guide.py --repo <repo> --app "<App>" [--dest <folder>]
    ```
    If a guide hub for the repo sits next to the new guide, the scaffold connects it, and every build refreshes the hub. If the scaffold reports other guides for the repo but no hub, offer one (`references/hub.md`).
    **Done when:** `python3 GUIDE/build/build.py` prints `OK` and the guide folder has its first commit.
 2. **Discover.** Read the README, docs, agent rules, and manifests. Find the router, API layer, models, IaC, CI, and test configs. Size the repo with `git -C <repo> ls-files | wc -l` and count its deployable apps and services. If it has more than about 1,000 tracked files or more than 3 deployables, run one `repo-researcher` agent per area, in parallel (prompt in `references/agent-prompts.md` §1); otherwise research it yourself. Pick sections from `references/sections.md` and set `PARTS` in `GUIDE/guide_config.py`. In `GUIDE/outline.json`, write the questions each part answers, what you left out and why, what the code couldn't tell you, and what is worth a look in their code. Then paste what this prints, and ask for the second and last answer (`references/moments.md`, "Outline"):
    ```bash
-   python3 SKILL_DIR/scripts/progress.py GUIDE outline
+   python3 SKILL_DIR/scripts/checks/progress.py GUIDE outline
    ```
    **Done when:** every chosen section has findings with repo paths, every part has questions, anything the catalog has and this guide doesn't is in `left_out` with a reason, and the user has approved the outline. Then run `progress.py GUIDE writing`, and don't stop again until phase 8.
 3. **Write** `sections/<id>.html` and `diagrams.py` following `references/authoring.md`. Build often and fix every warning:
@@ -86,7 +86,7 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
    ```
    Every paragraph, bullet, table row and diagram box says which lines it rests on (`references/authoring.md`, "Sources"). Before each build:
    ```bash
-   python3 SKILL_DIR/scripts/ledger.py GUIDE --list
+   python3 SKILL_DIR/scripts/upkeep/ledger.py GUIDE --list
    ```
    Run `progress.py GUIDE` when a section is finished, and `progress.py GUIDE working <role> <what>` and `finished <role> <what>` around each agent.
    Commonly wrong: how data reaches the warehouse, deploy order, auth-proxy details, counts (say "about" and say how you counted), redirect-only routes, and pages hidden behind a feature flag or role (read the gate in code).
@@ -95,16 +95,16 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
    **Done when:** you've checked every P1 finding against the cited code yourself and either fixed it or logged why you rejected it in `PROGRESS.md`, you've spot-checked at least 3 P2 findings (all of them if there are fewer), the rebuild has 0 warnings, and `progress.py` counts every section as checked. Record each one with `progress.py GUIDE checked <section>` once its fixes are in: a later edit takes the check away, so a changed section is read again. Record what checking corrected with `fixed`, and a statement you took out because the code doesn't show it with `dropped`. If you had to check your own writing because no agent could run, add `--by-writer`, and the receipt says so.
 5. **Screenshots,** only if the scope said yes: `references/screenshots.md`. If its data might be real, stop and ask, whatever the scope said.
    **Done when:** every screen in the site map is captured and scrubbed, or listed in `NOT_CAPTURED` with what would unblock it; or the scope said none.
-6. **Glossary:** `scripts/extract_text.py`, then one `glossary-scout` (§5) that decides which terms the audience needs defined, which need a fuller explainer, and which existing rows to fix. Review its report, keep the explainers for phase 8, then run `glossary-drafter` agents for the areas with terms to add (§6), and `scripts/merge_glossary.py`. Rename aliases that are everyday words or ambiguous acronyms; they get auto-linked everywhere.
+6. **Glossary:** `scripts/glossary/extract_text.py`, then one `glossary-scout` (§5) that decides which terms the audience needs defined, which need a fuller explainer, and which existing rows to fix. Review its report, keep the explainers for phase 8, then run `glossary-drafter` agents for the areas with terms to add (§6), and `scripts/glossary/merge_glossary.py`. Rename aliases that are everyday words or ambiguous acronyms; they get auto-linked everywhere.
    **Done when:** every P1 ADD term from the scout is in the glossary or logged as rejected, every FIX is applied or logged, the EXPLAINER list is in `PROGRESS.md`, the merge prints no `BAD` rows, you've reviewed every `dup` it reported, and you've checked the 10 most-linked terms (count `class="gl-term"` links per term in the built HTML) and confirmed each links only real mentions, not everyday words.
 7. **Page test** on every page that was built (`-no-screenshots` too, when there are screenshots). It covers links, search, dark and light, phone width, print and no scripts. Fix and re-run until it passes with zero TODOs:
    ```bash
-   python3 SKILL_DIR/scripts/qa_check.py GUIDE/<name>-guide.html
+   python3 SKILL_DIR/scripts/checks/qa_check.py GUIDE/<name>-guide.html
    ```
    **Done when:** each prints `PASS` with `todos 0`.
 8. **Receipt.** Ask the script whether it's finished. It refuses, and says why, until every section is checked, every statement has a source, every quote matches the repo word for word, and the page test passed on the page as it is now:
    ```bash
-   python3 SKILL_DIR/scripts/progress.py GUIDE receipt
+   python3 SKILL_DIR/scripts/checks/progress.py GUIDE receipt
    ```
    Your last message starts with which page to read first and why, then the receipt as printed, then offers (`references/moments.md`, "Finished"): sharing it (`references/sharing.md`), explainers the scout named, and a hub if there are other guides. Start none of them without a yes.
    **Done when:** the receipt printed `✓ Guide ready` and the user has it. If they share it, the link, file ID, and access level go in the guide README.
@@ -115,7 +115,7 @@ That's the `update-guide` skill (`../update-guide/SKILL.md`). After each commit 
 
 ## Guide hubs
 
-When a repo has more than one guide, a hub links them: one page that features the whole-app guide, lists topic guides in a sortable table, and searches all of them, plus a Guides menu, breadcrumb, shared theme setting and "Continue reading" in every connected guide. Create one with `python3 SKILL_DIR/scripts/new_hub.py --repo <repo> --app "<App>"`. Connect an existing guide with `new_hub.py --connect GUIDE`. Details: `references/hub.md`.
+When a repo has more than one guide, a hub links them: one page that features the whole-app guide, lists topic guides in a sortable table, and searches all of them, plus a Guides menu, breadcrumb, shared theme setting and "Continue reading" in every connected guide. Create one with `python3 SKILL_DIR/scripts/start/new_hub.py --repo <repo> --app "<App>"`. Connect an existing guide with `new_hub.py --connect GUIDE`. Details: `references/hub.md`.
 
 ## Files
 

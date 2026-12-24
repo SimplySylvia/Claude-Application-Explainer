@@ -4,11 +4,12 @@
 
 | File | What it checks |
 |---|---|
-| `helpers.py` | Shared paths, and a base class that gives a test a fresh copy of the fixture app |
+| `helpers.py` | Shared paths, where each script is, and a base class that gives a test a fresh copy of the fixture app |
 | `replay.py` | Not a test: replays the commits of any repo against a guide made for it, and looks for a broken statement the check missed. `python3 tests/replay.py <repo> --commits 20` |
 | `test_changed_since.py` | Which sections a change to the app's repo affects |
-| `test_code_docs.py` | Every code folder's README names its files, and new code has doc comments |
+| `test_code_docs.py` | Every code folder has a README that names its files, README links lead somewhere, and JavaScript doc comments match their functions |
 | `test_diagram.py` | Geometry warnings for diagrams |
+| `test_evals.py` | Every eval's fixture runs |
 | `test_glossary.py` | Glossary extraction and merging |
 | `test_highlight.py` | Syntax highlighting |
 | `test_hub.py` | Creating a hub and connecting guides to it |

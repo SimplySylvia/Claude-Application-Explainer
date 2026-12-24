@@ -20,7 +20,7 @@ Skip the card when the first message already settles it. Someone who wrote "an o
 ## 1 · Scaffold
 
 ```bash
-python3 SKILL_DIR/scripts/new_guide.py --repo /path/to/repo --app "Name" [--dest /path/to/name-guide]
+python3 SKILL_DIR/scripts/start/new_guide.py --repo /path/to/repo --app "Name" [--dest /path/to/name-guide]
 ```
 
 It copies the engine to `GUIDE/build/`, the starter sections to `GUIDE/sections/`, fills in the app name, repo, branch, and commit (also recorded as `SOURCE_REPO` and `SOURCE_COMMIT` in `guide_config.py` for later updates), writes `PROGRESS.md`, and runs `git init`. Record the phase 0 answers under Scope in `PROGRESS.md`.
@@ -71,20 +71,20 @@ Follow `screenshots.md`: capture each screen, map them in `shots.py`, add the `<
 
 ## 6 · Glossary
 
-1. `python3 SKILL_DIR/scripts/extract_text.py GUIDE/<name>-guide.html GUIDE/qa/glossary-work/` writes the guide text, the current terms with how often each is used (`glossary-usage.txt`), and regex candidates.
+1. `python3 SKILL_DIR/scripts/glossary/extract_text.py GUIDE/<name>-guide.html GUIDE/qa/glossary-work/` writes the guide text, the current terms with how often each is used (`glossary-usage.txt`), and regex candidates.
 2. Run one `glossary-scout` (`agent-prompts.md` §5). It reads the guide as the audience would and writes `scout.md`: terms to **ADD**, terms that need an **EXPLAINER**, terms to **SKIP**, and existing rows to **FIX**.
 3. Review the report yourself before drafting:
    - Spot-check the P1 ADD terms in the guide text: is each one really unclear to this audience?
    - Apply the FIX items to `sections/glossary.html` (remove unused rows, add missing names, rename risky aliases), or log why not.
    - **EXPLAINER terms:** log them in `PROGRESS.md`, and don't stop for them. For kind **section** (an app concept), expand the section it belongs in if it's a paragraph or a table; otherwise keep it as an offer. For kind **topic** (a technology), offer a topic explainer after the receipt, as a deep dive in this guide or a separate guide, and don't start one unless they say yes (the topic-explainer skill takes it from there).
 4. Run `glossary-drafter` agents, one per area that has ADD rows (§6). Each writes rows to its own draft file.
-5. `python3 SKILL_DIR/scripts/merge_glossary.py GUIDE/sections/glossary.html GUIDE/qa/glossary-work/gl-*.html` and review the duplicates and names it prints.
+5. `python3 SKILL_DIR/scripts/glossary/merge_glossary.py GUIDE/sections/glossary.html GUIDE/qa/glossary-work/gl-*.html` and review the duplicates and names it prints.
 6. Rename aliases that are everyday words or collide with other meanings (e.g. "PR" = pull request vs public relations). The first mention of every term in each section is auto-linked.
 7. Re-run with `--write`, rebuild, then check the most-linked terms for false matches. Record the glossary as checked.
 
 ## 7 · Page test
 
-Run `scripts/qa_check.py` on the guide, and on `-no-screenshots` if it was built. It must print PASS, and the TODO count must be zero. The result is kept in `GUIDE/qa/qa.json` for the exact page it tested, so build first and test last.
+Run `scripts/checks/qa_check.py` on the guide, and on `-no-screenshots` if it was built. It must print PASS, and the TODO count must be zero. The result is kept in `GUIDE/qa/qa.json` for the exact page it tested, so build first and test last.
 
 ## 8 · Receipt
 

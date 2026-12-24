@@ -1,10 +1,12 @@
 """new_guide.py scaffolding and build.py output, on the eval fixture app."""
 import os, re, shutil, sys, unittest
 
-from helpers import ROOT, SCRIPTS, TempDirCase, read, run, write
+from helpers import ROOT, TempDirCase, read, run, tool, write
 
 
 class ScaffoldTest(TempDirCase):
+    """What new_guide.py creates."""
+
     def test_creates_sibling_guide_with_git_repo(self):
         r = self.scaffold('Shop Front')
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -49,6 +51,8 @@ class ScaffoldTest(TempDirCase):
 
 
 class BuildTest(TempDirCase):
+    """What build.py makes of it."""
+
     def test_starter_builds_without_warnings(self):
         self.scaffold()
         guide = os.path.join(self.tmp, 'shopfront-guide')
@@ -65,7 +69,7 @@ class BuildTest(TempDirCase):
         demo = os.path.join(ROOT, 'docs', 'demo')
         self.scaffold('Shopfront', '--no-hub')
         self.scaffold('Shopfront', '--topic', 'PostgreSQL', '--no-hub')
-        run(sys.executable, os.path.join(SCRIPTS, 'new_hub.py'), '--repo', self.app, '--app', 'Shopfront', cwd=self.tmp)
+        run(sys.executable, tool('new_hub.py'), '--repo', self.app, '--app', 'Shopfront', cwd=self.tmp)
         guide = os.path.join(self.tmp, 'shopfront-guide')
         topic = os.path.join(self.tmp, 'shopfront-postgresql-guide')
         hub = os.path.join(self.tmp, 'shopfront-guides')
@@ -90,7 +94,7 @@ class BuildTest(TempDirCase):
         html = read(os.path.join(guide, 'shopfront-guide.html'))
 
         out = os.path.join(self.tmp, 'text')
-        r = run(sys.executable, os.path.join(SCRIPTS, 'extract_text.py'), os.path.join(guide, 'shopfront-guide.html'), out)
+        r = run(sys.executable, tool('extract_text.py'), os.path.join(guide, 'shopfront-guide.html'), out)
         terms = read(os.path.join(out, 'glossary-terms.txt')).splitlines()
         self.assertIn('requireStaff', terms)
         text = read(os.path.join(out, 'guide-text.txt'))

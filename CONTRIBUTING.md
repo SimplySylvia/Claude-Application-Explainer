@@ -16,9 +16,9 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `skills/topic-explainer/` | The topic skill: `SKILL.md`, `starter/` topic template, `references/` (reuses the engine and scripts above) |
 | `agents/` | Subagents the skills fan out to: `repo-researcher`, `structure-reviewer`, `section-verifier`, `glossary-scout`, `glossary-drafter`, and for topics `tech-researcher` and `source-verifier` (web) |
 | `docs/` | [`HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) workflow and agents; [`WHAT-IT-GENERATES.md`](docs/WHAT-IT-GENERATES.md) what is in each guide; `demo/` live demo (a hub, the main guide, and a topic guide) and their sources; `images/` screenshots for the README and docs (served by GitHub Pages) |
-| `evals/` | `claude plugin eval` suite: trigger, near-miss, and end-to-end cases on a small fixture app |
+| [`evals/`](evals/) | `claude plugin eval` suite: trigger, near-miss, and end-to-end cases on a small fixture app |
 | `hooks/` | The panel beside the chat and the band above the prompt ([README](hooks/README.md)). `types/` has the shape of the status file they read |
-| `tests/` | Unit tests for the scaffold, build, hub, diagrams, and glossary scripts |
+| [`tests/`](tests/) | Unit tests, and `replay.py`, which tries the check after a commit on real repos |
 | [`PRD.md`](PRD.md) · [`CLAUDE.md`](CLAUDE.md) · [`REVIEW.md`](REVIEW.md) | The build plan · rules for Claude Code in this repo · what a review looks for |
 | `.github/` | CI workflow, issue templates, and the pull request template |
 | [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE`](LICENSE) | Release notes · MIT license |
@@ -28,13 +28,17 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 Claude Code picks these up from the `code-standard` skill in
 [`.claude/skills/`](.claude/skills/code-standard/SKILL.md). Change the skill when you change this section.
 
-**Folders.** Code is grouped by the job it does, and every folder of code has a `README.md` that names each file and
-says how they work together. Add a file to its README in the same commit.
+**Folders.** Code is grouped by the job it does, and every folder of code has a `README.md` that names each file and says how
+they work together. Add a file to its README in the same commit. [`skills/application-explainer/`](skills/application-explainer/)
+is the place to start.
 
-**Doc comments.** Every module and function has one, in the layout of
-[NumPy's docstrings](https://numpydoc.readthedocs.io/en/latest/format.html): a one-line summary, then `Parameters`,
-`Returns` and `Notes` where they help. JavaScript uses the same layout in a `/** */` comment. Older files are brought
-up to this as they're changed.
+**Doc comments.** Every module, function and class has one, in the layout of
+[NumPy's docstrings](https://numpydoc.readthedocs.io/en/latest/format.html): a one-line summary, then `Parameters`, `Returns` and
+`Notes` where they apply. JavaScript and TypeScript use the same layout in a `/** */` comment. A summary is a full sentence that says
+what a caller gets, and doesn't repeat the name.
+
+`numpydoc lint` checks the Python, and `tests/test_code_docs.py` the rest: the parameters match the function, what it returns is
+described, and every file is in its README. A test's name says what it checks, so a test needs no more than that.
 
 ## Unit tests
 
@@ -42,6 +46,7 @@ Fast checks on the engine and scripts (standard library only, about two minutes)
 
 ```bash
 python3 -m unittest discover -s tests -t tests
+python3 -m numpydoc lint $(git ls-files -co --exclude-standard "*.py" ":!:*starter*" ":!:docs/demo/source*")   # pip install numpydoc
 ```
 
 The panel and band have their own tests, which run inside Claude Code: `claude plugin test .`.

@@ -3,6 +3,16 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## 2.0.1 (2026-12-23)
+
+The code is easier to find your way in. Guides build exactly the same pages as before.
+
+- **Scripts and the engine are in folders by job**, and every folder has a README that names its files. The skills use the new
+  paths. If you call a script yourself, look for it in [`scripts/`](skills/application-explainer/scripts/README.md).
+- **`update_engine.py` moves an older guide to the new layout** and takes the old files out of its `build/` folder. A guide that you
+  don't update keeps working as it is.
+- Every function says what it takes and gives back, and CI checks that. The `code-standard` skill has the steps.
+
 ## 2.0.0 (2026-12-23)
 
 The plugin is called **Engram**, because its guides now remember what they rest on and keep up with the code.

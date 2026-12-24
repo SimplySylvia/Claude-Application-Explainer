@@ -1,7 +1,7 @@
 """Where a guide stands: the first look at a repo, quoted code, and what counts as written, checked and finished."""
 import hashlib, json, os, shutil, sys
 
-from helpers import ROOT, SCRIPTS, TempDirCase, read, run, write
+from helpers import ROOT, TempDirCase, read, run, tool, write
 
 
 class ProgressTest(TempDirCase):
@@ -27,7 +27,7 @@ class ProgressTest(TempDirCase):
         subprocess.CompletedProcess
             What it printed and its exit code.
         """
-        return run(sys.executable, os.path.join(SCRIPTS, name), *args, check=False)
+        return run(sys.executable, tool(name), *args, check=False)
 
     def progress(self, *args):
         """Run progress.py on the guide.

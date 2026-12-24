@@ -18,7 +18,7 @@ on the hub and in the Guides menu.
 ## Create one
 
 ```bash
-python3 SKILL_DIR/scripts/new_hub.py --repo <repo> --app "<App>" [--dest <folder>]
+python3 SKILL_DIR/scripts/start/new_hub.py --repo <repo> --app "<App>" [--dest <folder>]
 ```
 
 This creates `<app>-guides/` next to the repo (it must sit beside the guides; links between them are relative), with
@@ -64,4 +64,4 @@ local file separate, so "Continue reading" only works there once the guides are 
 
 ## Updating the hub engine
 
-Run `python3 SKILL_DIR/scripts/update_engine.py <hub>`, then rebuild one guide. Never edit `nav.js`: the hub regenerates it from `nav.src.js`.
+Run `python3 SKILL_DIR/scripts/start/update_engine.py <hub>`, then rebuild one guide. Never edit `nav.js`: the hub regenerates it from `nav.src.js`.

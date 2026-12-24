@@ -17,6 +17,8 @@ Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8
 - Same commit, same bytes: no times, absolute paths or unsorted sets in `statements.json` or the check's output.
 - An old guide builds with the new engine without edits to its sections or diagrams.
 - Before you add, move or change code, use the `code-standard` skill (`.claude/skills/code-standard/`).
+- Doc comments follow NumPy's docstring layout, in Python and JavaScript, and every code folder has a README that names each file
+  (CONTRIBUTING.md, "How code is written").
 - A change to what the plugin does also changes the docs that describe it: `README.md`, `docs/`, the skill's
   `references/`, and `PRD.md` when a decision changes.
 - Moved line numbers go in by themselves. New wording never goes in before someone said yes, or said to stop asking.
@@ -27,6 +29,7 @@ Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8
 
 ```bash
 python3 -m unittest discover -s tests -t tests     # about two minutes
+python3 -m numpydoc lint $(git ls-files -co --exclude-standard "*.py" ":!:*starter*" ":!:docs/demo/source*")
 docs/demo/make-demo.sh --no-screenshots            # then commit docs/demo/ if it changed
 python3 tests/replay.py <repo> --commits 20         # after a change to the check: nothing may be missed
 claude plugin validate .                           # the warning about the root CLAUDE.md is expected

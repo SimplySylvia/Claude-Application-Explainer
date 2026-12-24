@@ -8,7 +8,7 @@ LOGO_SVG = None                                   # the app's own logo, as a whi
 
 GUIDE_KIND = 'topic'                               # 'app' (whole-app guide) or 'topic'; the hub lists them separately
 
-# Guide hub (scripts/new_hub.py): one page linking every guide for this repo. new_guide.py and new_hub.py --connect
+# Guide hub (scripts/start/new_hub.py): one page linking every guide for this repo. new_guide.py and new_hub.py --connect
 # fill these in; None leaves the guide standalone.
 HUB_URL = None       # path to the hub's index.html; adds the breadcrumb root, Guides menu, and cross-guide search
 HUB_TITLE = None     # breadcrumb label: the hub's TITLE
@@ -20,7 +20,7 @@ TOKENS_CSS = None
 # More fonts to embed: [(family, weight, path-relative-to-this-folder), ...]. Your tokens' font-family must name them.
 FONTS = []
 
-# Where the guide's facts come from. scripts/changed_since.py diffs SOURCE_REPO from SOURCE_COMMIT to find sections
+# Where the guide's facts come from. scripts/upkeep/changed_since.py diffs SOURCE_REPO from SOURCE_COMMIT to find sections
 # that may be stale; `changed_since.py <guide> --mark` records the new commit after an update. A relative
 # SOURCE_REPO is resolved from this folder.
 SOURCE_REPO = '__REPO_PATH__'

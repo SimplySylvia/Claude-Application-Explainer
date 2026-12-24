@@ -1,16 +1,19 @@
-"""The code standard: each code folder's README names its files, and new code has doc comments."""
-import ast, os, re, subprocess, unittest
+"""The code standard: every code folder has a README that names its files, and doc comments match their functions.
+
+``numpydoc lint`` checks the Python doc comments in CI. This needs only the standard library, so it reads the rest.
+"""
+import os, re, subprocess, unittest
 
 from helpers import ROOT, read
 
-CODE = ('.py', '.js', '.css', '.sh')
-SKIP = ('docs/demo/', 'evals/', 'skills/application-explainer/starter/', 'skills/topic-explainer/starter/')
-# Written before the standard. Take a file off this list when you bring it up to it; never add one.
-OLDER = {
-    'skills/application-explainer/scripts/changed_since.py', 'skills/application-explainer/scripts/merge_glossary.py',
-    'tests/helpers.py', 'tests/test_changed_since.py', 'tests/test_diagram.py', 'tests/test_glossary.py',
-    'tests/test_highlight.py', 'tests/test_hub.py', 'tests/test_scaffold_build.py', 'tests/test_topic.py',
-}
+CODE = ('.py', '.js', '.gs', '.ts', '.tsx', '.css', '.sh')
+SCRIPT = ('.js', '.gs', '.ts', '.tsx')
+# A guide's own files, and what was built from them.
+SKIP = ('docs/demo/source', 'docs/demo/shopfront', 'skills/application-explainer/starter/', 'skills/topic-explainer/starter/')
+# A function with a name, at the top of a file or of the function that wraps it.
+FUNCTION = re.compile(r'^(?P<indent>(?: {2})?)(?:export )?(?:async )?function (?P<name>\w+)\((?P<takes>[^)]*)\)(?P<rest>.*)', re.M)
+# Folders without a README, and the one that names what is in them.
+NAMED_ABOVE = {'evals/_fixture': 'evals', 'skills/application-explainer/apps-script': 'skills/application-explainer'}
 
 
 def code_files():
@@ -27,47 +30,85 @@ def code_files():
                   and os.path.exists(os.path.join(ROOT, p)))
 
 
-def undocumented(path):
-    """Find the functions and classes in a file that have no doc comment.
+def sections(comment):
+    """Read a doc comment laid out like a NumPy docstring.
+
+    Parameters
+    ----------
+    comment : str
+        The comment, with its marks.
+
+    Returns
+    -------
+    dict
+        The lines of each section that aren't indented, by its title. The summary is under an empty title.
+    """
+    lines = [re.sub(r'^\s*/?\*+/? ?', '', x).rstrip() for x in comment.split('\n')]
+    found, title = {'': []}, ''
+    for i, line in enumerate(lines):
+        if re.match(r'-{3,}$', line):
+            continue
+        if i + 1 < len(lines) and re.match(r'-{3,}$', lines[i + 1]):
+            title = line
+            found[title] = []
+        elif line and not line.startswith(' '):
+            found[title].append(line)
+    return found
+
+
+def problems(path):
+    """Compare the doc comments in a JavaScript or TypeScript file with its functions.
 
     Parameters
     ----------
     path : str
-        A Python or JavaScript file, from the repo's root.
+        The file, from the repo's root.
 
     Returns
     -------
     list of str
-        Their names. Test functions, nested Python functions and unnamed JavaScript ones are left out.
+        What is wrong. What a function returns is only looked for in its own first level.
     """
     src = read(os.path.join(ROOT, path))
-    if path.endswith('.py'):
-        tree = ast.parse(src)
-        missing = [] if ast.get_docstring(tree) else ['(the file)']
-        defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
-        defs += [n for c in defs if isinstance(c, ast.ClassDef) for n in c.body if isinstance(n, ast.FunctionDef)]
-        return missing + [n.name for n in defs if not ast.get_docstring(n)
-                          and not re.match(r'(test|setUp|__|Test)|.*Test$', n.name)]
-    missing = [] if src.lstrip().startswith(('/*', '//')) else ['(the file)']
-    lines = src.split('\n')
-    for i, line in enumerate(lines):
-        m = re.match(r'(?: {2})?function (\w+)', line)
-        if m and not lines[i - 1].rstrip().endswith('*/'):
-            missing.append(m.group(1))
-    return missing
+    wrong = [] if src.lstrip().startswith(('/*', '//')) else [f'{path} does not open with what it holds']
+    for m in FUNCTION.finditer(src):
+        above = re.search(r'/\*\*(?:(?!\*/).)*\*/\s*$', src[:m.start()], re.S)
+        if not above:
+            wrong.append(f'{path} {m["name"]}: has no doc comment')
+            continue
+        doc = sections(above.group(0))
+        takes = [re.split(r'[?:=]', x)[0].strip() for x in m['takes'].split(',') if x.strip()]
+        named = [n.strip() for line in doc.get('Parameters', []) for n in line.split(' : ')[0].split(',')]
+        if takes != named:
+            wrong.append(f'{path} {m["name"]}: takes {takes} but documents {named}')
+        body = src[m.end():src.find(f'\n{m["indent"]}}}', m.end())] if m['rest'].rstrip().endswith('{') else m['rest']
+        gives = re.search(rf'^{m["indent"]}  (?:if .*)?return [^;\n]', body, re.M) or body is m['rest'] and re.search(r'\breturn [^;]', body)
+        if gives and 'Returns' not in doc:
+            wrong.append(f'{path} {m["name"]}: has no Returns')
+    return wrong
 
 
 class CodeDocsTest(unittest.TestCase):
-    def test_readmes_name_every_file(self):
-        for path in code_files():
-            readme = os.path.join(ROOT, os.path.dirname(path), 'README.md')
-            if os.path.dirname(path) and os.path.exists(readme):
-                self.assertIn(f'`{os.path.basename(path)}`', read(readme), f'{path} is not in its README')
+    """The repo as it is now."""
 
-    def test_new_code_has_doc_comments(self):
+    def test_every_code_folder_has_a_readme_that_names_its_files(self):
+        missing = []
         for path in code_files():
-            if path.endswith(('.py', '.js')) and path not in OLDER:
-                self.assertEqual(undocumented(path), [], path)
+            folder = NAMED_ABOVE.get(os.path.dirname(path), os.path.dirname(path))
+            readme = os.path.join(ROOT, folder or '', 'README.md')
+            if folder and os.path.basename(path) != 'fixture.sh' and (not os.path.exists(readme) or f'`{os.path.basename(path)}`' not in read(readme)):
+                missing.append(path)
+        self.assertEqual(missing, [])
+
+    def test_doc_comments_match_their_functions(self):
+        self.assertEqual([p for path in code_files() if path.endswith(SCRIPT) for p in problems(path)], [])
+
+    def test_every_link_in_a_readme_leads_to_a_file(self):
+        out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-co', '--exclude-standard', '*README.md', 'CONTRIBUTING.md'], capture_output=True, text=True, check=True).stdout
+        broken = [f'{path}: {to}' for path in out.split('\n') if path and os.path.exists(os.path.join(ROOT, path))
+                  for to in re.findall(r'\]\((?!https?:|#)([^)#]+)', read(os.path.join(ROOT, path)))
+                  if not os.path.exists(os.path.join(ROOT, os.path.dirname(path), to))]
+        self.assertEqual(broken, [])
 
 
 if __name__ == '__main__':

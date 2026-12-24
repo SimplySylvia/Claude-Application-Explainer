@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""Find the statements in a guide that a change to the code may have broken. No model is involved.
+
+    python3 check_statements.py <guide>                 # against the repo's current commit
+    python3 check_statements.py <guide> --at <commit>   # or another one
+    python3 check_statements.py <guide> --json          # everything, for another script
+    python3 check_statements.py <guide> --about "empty cart"   # the statements closest to these words, whatever their state
+
+The guide can also be the repo, when the guide is in a folder next to it.
+
+It compares what statements.json recorded with the repo, and says one of these for each thing a statement rests on:
+
+    unchanged   the same lines in the same place
+    moved       the same lines somewhere else
+    changed     different lines, or none: read the statement again
+    found       a search that found nothing finds something now: read the statement again
+
+The same guide and commit always give the same bytes: no times, no absolute paths, and the guide's own order. Exit code 1 when
+something has to be read again.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import shared.paths  # noqa: E402,F401  (the engine's folder)
+from shared.guide_files import git, repo_of, settings  # noqa: E402
+from upkeep.ledger import Repo, digest, load, name_of, plain_ref  # noqa: E402
+from evidence.statements import places  # noqa: E402
+
+STATES = ('unchanged', 'moved', 'changed', 'found')
+COMMON = set('what when where which who why how does did the and for with that this from into are was has have can will happens happen someone something'.split())
+WORDS = dict(unchanged='✓ True', moved='↻ Moved', changed='◆ To read again', found='◆ To read again')
+
+
+class Change:
+    """What happened to a repo's files between two commits.
+
+    Parameters
+    ----------
+    old : Repo or None
+        The repo at the earlier commit. None when git doesn't have that commit any more, as after a rebase and a clone.
+    new : Repo
+        The repo at the later one.
+    """
+
+    def __init__(self, old, new):
+        self.old, self.new = old, new
+        self.renamed, self._shifts = {}, {}
+        if not old:
+            return
+        rows = git(new.path, 'diff', '-z', '-M', '--name-status', '--diff-filter=R', '--no-ext-diff', old.commit, new.commit).split('\0')
+        for i in range(0, len(rows) - 2, 3):
+            self.renamed[rows[i + 1]] = rows[i + 2]
+
+    def now(self, path):
+        """Find what a file is called now.
+
+        Parameters
+        ----------
+        path : str
+            Its old path.
+
+        Returns
+        -------
+        str or None
+            Its path. None if it's gone.
+        """
+        return path if path in self.new.files else self.renamed.get(path)
+
+    def shift(self, path, now):
+        """List where a file's lines were added and taken out.
+
+        Parameters
+        ----------
+        path, now : str
+            Its old and new path.
+
+        Returns
+        -------
+        list of tuple
+            ``(first old line, how many, how many new)`` for each place, from the top. A place with no old lines is after
+            the line it names.
+        """
+        if path not in self._shifts:
+            text = git(self.new.path, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-textconv', f'{self.old.commit}:{path}', f'{self.new.commit}:{now}')
+            self._shifts[path] = [(int(a), int(n or 1), int(m or 1)) for a, n, m in
+                                  re.findall(r'(?m)^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@', text)]
+        return self._shifts[path]
+
+    def place(self, path, first, last, mark):
+        """Find where some lines are now.
+
+        Parameters
+        ----------
+        path : str
+            The file they were in.
+        first, last : int
+            Where they were.
+        mark : str
+            Their fingerprint.
+
+        Returns
+        -------
+        str or None
+            Their place now. None if they changed, or if more than one place has them.
+        """
+        now = self.now(path)
+        if not now:
+            return None
+        by = 0
+        for at, was, new in self.shift(path, now) if self.old else [(0, 0, 0)]:
+            start, end = (at, at + was - 1) if was else (at + 1, at)      # an insertion comes after line `at`
+            if not self.old or start <= last and (end >= first if was else start > first):
+                break
+            if start <= first:
+                by += new - was
+        else:
+            if self.new.fingerprint(now, first + by, last + by) == mark:
+                return name_of(now, first + by, last + by)
+        have, size = self.new.lines(now), last - first + 1
+        same = [i for i in range(len(have) - size + 1) if digest('\n'.join(have[i:i + size])) == mark]
+        if len(same) != 1 or not ''.join(have[same[0]:same[0] + size]).strip(' \t{}()[];,'):
+            return None
+        return name_of(now, same[0] + 1, same[0] + size)
+
+    def stretch(self, path, first, last):
+        """Guess which lines took the place of some that changed. Someone still has to read them.
+
+        Parameters
+        ----------
+        path : str
+            The file they were in.
+        first, last : int or None
+            Where they were. None for a whole file.
+
+        Returns
+        -------
+        str or None
+            The lines around the change. None if the file or all of the lines are gone.
+        """
+        now = self.now(path) or (path if path.endswith('/') and self.new.find(path) else None)
+        if not now or not first:
+            return now
+        if not self.old:
+            return None
+        start, by = first, 0
+        for at, was, new in self.shift(path, now):
+            a, b = (at, at + was - 1) if was else (at + 1, at)
+            if b < first:                            # above the lines
+                start += new - was
+            elif a <= last:                          # among them, or over an edge
+                start = min(start, a + by)
+                if b > last:
+                    return name_of(now, start, a + by + new - 1) if start < a + by + new else None
+            else:
+                break
+            by += new - was
+        return name_of(now, start, last + by) if start <= last + by else None
+
+
+class Checker:
+    """Compares what statements rest on with the repo at one commit.
+
+    Parameters
+    ----------
+    repo : str
+        The repo's folder.
+    at : str
+        The commit.
+    """
+
+    def __init__(self, repo, at):
+        self.path, self.new, self._changes, self._seen = repo, Repo(repo, at), {}, {}
+
+    def since(self, commit):
+        """Find what changed since a commit.
+
+        Parameters
+        ----------
+        commit : str
+            The commit.
+
+        Returns
+        -------
+        Change
+            The change. Each is worked out once.
+        """
+        if commit not in self._changes:
+            known = git(self.path, 'rev-parse', '-q', '--verify', commit + '^{commit}', check=False)
+            self._changes[commit] = Change(Repo(self.path, commit) if known else None, self.new)
+        return self._changes[commit]
+
+    def lines(self, ref, mark, commit):
+        """Check one source.
+
+        Parameters
+        ----------
+        ref : str
+            Its path and lines.
+        mark : str
+            Its fingerprint at the commit.
+        commit : str
+            When it was read.
+
+        Returns
+        -------
+        dict
+            ``what``, its ``state``, and where it is ``now`` if it moved.
+        """
+        (name, first, last), = places(ref)
+        change, new = self.since(commit), self.new
+        same_file = change.old and name in new.files and change.old.files.get(name) == new.files[name]
+        if same_file or new.fingerprint(name, first, last) == mark and not first:
+            return dict(what=ref, state='unchanged')
+        now = change.place(name, first, last, mark) if first else None
+        if not first and name in change.renamed and new.fingerprint(change.renamed[name]) == mark:
+            now = change.renamed[name]
+        if not now:
+            return dict(what=ref, state='changed')
+        return dict(what=ref, state='unchanged') if now == ref else dict(what=ref, state='moved', now=now)
+
+    def search(self, absent):
+        """Repeat a search that found nothing.
+
+        Parameters
+        ----------
+        absent : dict
+            Its ``pattern``, and what it looked ``in``.
+
+        Returns
+        -------
+        dict
+            ``what``, its ``state``, and the first and how many it found.
+        """
+        key = (absent['pattern'], *absent['in'])
+        if key not in self._seen:
+            self._seen[key] = self.new.matches(absent['pattern'], absent['in'])
+        hits = self._seen[key]
+        row = dict(what=f'no {absent["pattern"]} in {" ".join(absent["in"]) or "."}', state='found' if hits else 'unchanged')
+        return dict(row, now=hits[0], times=len(hits)) if hits else row
+
+
+def check(guide, at='HEAD'):
+    """Compare a guide's ledger with its repo.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+    at : str, optional
+        The commit to compare with.
+
+    Returns
+    -------
+    dict
+        ``from`` and ``to``, the commits, and ``statements``: each with its ``state``, and its ``links`` with theirs.
+    """
+    ledger = load(guide)
+    if not ledger:
+        sys.exit(f'{guide} has no statements.json. Run ledger.py on it first.')
+    checker, links, out = Checker(repo_of(guide, settings(guide)), at), {}, []
+    for s in ledger['statements']:
+        since = s['behind']['at'] if s.get('behind') else ledger['commit']
+        for ref in s.get('rests', []):
+            if ref not in links:
+                links[ref] = checker.lines(plain_ref(ref), ledger['lines'][ref]['hash'], since)
+        rests = [links[ref] for ref in s.get('rests', [])] + [checker.search(a) for a in s.get('absent', [])]
+        state = max((r['state'] for r in rests), key=STATES.index, default='')
+        row = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source=s['source'], state=state, links=rests)
+        out.append(dict(row, behind=s['behind']) if s.get('behind') else row)
+    return {'from': ledger['commit'], 'to': checker.new.commit, 'statements': out}
+
+
+def about(result, words):
+    """Keep only the statements that have some words, best first.
+
+    Parameters
+    ----------
+    result : dict
+        What ``check()`` gave.
+    words : str
+        The words, in any order.
+
+    Returns
+    -------
+    list of dict
+        At most eight statements. Those with every word come first, then those with the most of them.
+    """
+    stems = [w[:-1] if w.endswith('s') and len(w) > 3 else w for w in re.findall(r'[\w-]{3,}', words.lower()) if w not in COMMON]
+    scored = [(sum(w in s['text'].lower() for w in stems), -i, s) for i, s in enumerate(result['statements'])]
+    best = max((n for n, _, _ in scored), default=0)
+    return [s for n, _, s in sorted(scored, key=lambda x: x[:2], reverse=True) if n and n >= max(1, best - 1)][:8]
+
+
+def lines_for(s):
+    """Write one statement and what it rests on.
+
+    Parameters
+    ----------
+    s : dict
+        The statement, as ``check()`` gives it.
+
+    Returns
+    -------
+    list of str
+        Its lines.
+    """
+    word = '✗ Now wrong' if s.get('behind', {}).get('wrong') and s['state'] in ('changed', 'found') else WORDS[s['state']] if s['state'] else {'person': '· Someone said so', 'web': '· From the web'}.get(s['source'], '· Not from the code')
+    out = [f'{word} · {s["section"]} · {s["text"][:300]}']
+    for r in s['links']:
+        after = {'unchanged': '', 'moved': f' is now {r.get("now")}', 'changed': ' changed',
+                 'found': f': found {r.get("times")}, first in {r.get("now")}'}[r['state']]
+        out.append(f'    {r["what"]}{after}')
+    return out
+
+
+def report(result):
+    """Write the result for a person.
+
+    Parameters
+    ----------
+    result : dict
+        What ``check()`` gave.
+
+    Returns
+    -------
+    list of str
+        Its lines: counts, then what moved and what has to be read again.
+    """
+    groups = {k: [s for s in result['statements'] if s['state'] in v] for k, v in
+              dict(true=['unchanged'], moved=['moved'], read=['changed', 'found']).items()}
+    other = len(result['statements']) - sum(map(len, groups.values()))
+    out = [f'{result["from"][:7]} to {result["to"][:7]} · {len(result["statements"])} statements',
+           f'✓ {len(groups["true"])} true · ↻ {len(groups["moved"])} moved · ◆ {len(groups["read"])} to read again · {other} the code can\'t show']
+    for s in groups['read'] + groups['moved']:
+        out += ['', *lines_for(s)]
+    return out
+
+
+def guides_for(folder):
+    """Find the guides that a folder means.
+
+    Parameters
+    ----------
+    folder : str
+        A guide, or a repo with guides next to it.
+
+    Returns
+    -------
+    list of str
+        Folders of guides with a ledger.
+    """
+    folder = os.path.realpath(os.path.expanduser(folder))
+    if os.path.exists(os.path.join(folder, 'guide_config.py')):
+        return [folder]
+    from start.new_hub import guides_beside
+    found = [g for g in guides_beside(os.path.join(os.path.dirname(folder), '.none'), folder)
+             if os.path.exists(os.path.join(g, 'statements.json'))]
+    if not found:
+        sys.exit(f'There is no guide with a statements.json next to {folder}.')
+    return found
+
+
+def answer(guides, at, words):
+    """Print the statements closest to a question, and hand them to the panel.
+
+    Parameters
+    ----------
+    guides : list of str
+        The guides to look in.
+    at : str
+        The commit to check them against.
+    words : str
+        The question's words.
+    """
+    from checks import progress
+    total = 0
+    for guide in guides:
+        found = about(check(guide, at), words)
+        total += len(found)
+        page = os.path.join(guide, settings(guide).OUTPUT_NAME + '.html')
+        status = progress.view(guide, progress.load(os.path.join(guide, 'progress.json'), progress.EMPTY))
+        status['answer'] = [dict(mark=WORDS[s['state']] if s['state'] else '· Not from the code', section=s['section'], text=s['text'][:200],
+                                 rests=[r.get('now', r['what']) if r['state'] == 'moved' else r['what'] for r in s['links']]) for s in found]
+        path = os.path.join(guide, 'qa', 'status.json')
+        progress.dump(path, status)
+        print('explainer-status: ' + path.replace(os.sep, '/'))
+        for s in found:
+            print('\n'.join([*lines_for(s), f'    {page}#{s["section"]}', '']))
+    print(f'{total} statement{"" if total == 1 else "s"} matched' if total else 'The guide has nothing on this. Look in the code.')
+
+
+def main():
+    """Check one guide."""
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('guide')
+    ap.add_argument('--at', default='HEAD', metavar='COMMIT')
+    ap.add_argument('--json', action='store_true')
+    ap.add_argument('--about', metavar='WORDS')
+    a = ap.parse_args()
+    guides = guides_for(a.guide)
+    if a.about:
+        answer(guides, a.at, a.about)
+        return
+    if len(guides) > 1:
+        sys.exit('More than one guide is next to it. Name one:\n' + '\n'.join(guides))
+    result = check(guides[0], a.at)
+    print(json.dumps(result, indent=1, ensure_ascii=False) if a.json else '\n'.join(report(result)))
+    sys.exit(1 if any(s['state'] in ('changed', 'found') for s in result['statements']) else 0)
+
+
+if __name__ == '__main__':
+    main()

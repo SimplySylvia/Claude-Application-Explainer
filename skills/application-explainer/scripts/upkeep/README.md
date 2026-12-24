@@ -1,0 +1,14 @@
+# Upkeep
+
+Scripts that keep a guide true as the code changes. No model is involved.
+
+| File | What it does |
+|---|---|
+| `ledger.py` | Writes `statements.json`: what every statement in a guide rests on |
+| `check_statements.py` | Finds the statements whose lines moved or changed, and those closest to a question |
+| `keep_current.py` | Runs after a commit: fixes line numbers that moved, marks what has to be read again, builds the guide |
+| `update.py` | The update review: what is behind, drafts, before and after, and putting them in |
+| `anchors.py` | Rewrites where statements and diagram boxes point |
+| `changed_since.py` | Lists the sections that a change to the repo affects, and changed files that no section cites |
+
+Each builds on the one before: `ledger.py` records, `check_statements.py` compares, `keep_current.py` writes what is certain (through `anchors.py`), and `update.py` puts in what a person approved.

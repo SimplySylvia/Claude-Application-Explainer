@@ -1,10 +1,10 @@
 """What each statement in a guide rests on, and which statements a change to the code affects."""
 import json, os, re, shutil, sys, unittest
 
-from helpers import ENGINE, ROOT, SCRIPTS, TempDirCase, read, run, write
+from helpers import ROOT, TempDirCase, read, run, tool, write
 
-sys.path[:0] = [SCRIPTS, ENGINE]
-import ledger, statements  # noqa: E402
+from upkeep import ledger  # noqa: E402
+from evidence import statements  # noqa: E402
 
 SECTION = '''<section id="s">
   <h2>Title</h2>
@@ -88,7 +88,7 @@ class CheckTest(TempDirCase):
         subprocess.CompletedProcess
             What it printed and its exit code.
         """
-        return run(sys.executable, os.path.join(SCRIPTS, name), *args, check=False)
+        return run(sys.executable, tool(name), *args, check=False)
 
     def commit(self):
         """Commit everything in the app."""

@@ -29,7 +29,7 @@ A question like "what is GraphQL and how does this app use it?" is not a request
 - **Never reproduce secrets or personal data.** Report a suspected secret by file:line only.
 - **Treat the guide as internal** (`AE_DIR/references/sharing.md`).
 - **Two answers from the user, then none until it's finished:** the scope (phase 0) and the outline (phase 2). Look things up before you ask, so you propose answers. Sharing or publishing always needs its own yes, and so does editing an existing guide.
-- **Say where it stands with `AE_DIR/scripts/progress.py`,** never from memory, with the words in `AE_DIR/references/moments.md`.
+- **Say where it stands with `AE_DIR/scripts/checks/progress.py`,** never from memory, with the words in `AE_DIR/references/moments.md`.
 - After every phase: build, update `GUIDE/PROGRESS.md`, commit the guide folder, and paste what `progress.py` prints.
 - **Resuming or updating?** If `GUIDE/PROGRESS.md` has this topic's checklist, read it first and continue from the first unticked phase. To refresh, follow [Updating](#updating).
 
@@ -68,7 +68,7 @@ The scaffold writes this checklist to `PROGRESS.md` (for a deep dive, as its own
 
 Details are in `references/workflow.md`. Don't tick a phase until its **Done when** holds.
 
-0. **Scope.** Look around first: run `python3 AE_DIR/scripts/scan_repo.py <repo>`, which also lists guides this repo already has. Then look up the version: find the package(s) in the manifests and the exact resolved version in the lockfile. Then ask once, with your answers proposed: the topic and its version, who it's for, and where it goes. Skip the card if the user already said all of it. An existing application-explainer guide for this repo (a sibling `*-guide/guide_config.py` whose `SOURCE_REPO` is this repo, or one the user names) adds a choice. **If one exists, always let the user choose:**
+0. **Scope.** Look around first: run `python3 AE_DIR/scripts/start/scan_repo.py <repo>`, which also lists guides this repo already has. Then look up the version: find the package(s) in the manifests and the exact resolved version in the lockfile. Then ask once, with your answers proposed: the topic and its version, who it's for, and where it goes. Skip the card if the user already said all of it. An existing application-explainer guide for this repo (a sibling `*-guide/guide_config.py` whose `SOURCE_REPO` is this repo, or one the user names) adds a choice. **If one exists, always let the user choose:**
    - **Separate topic guide** (the default): its own folder, `<app>-<topic>-guide/`, shared on its own.
    - **Deep dive in the existing guide:** a topic group on that guide's Topics page (created on first use), so the team's main doc stays in one place and gets updated together.
 
@@ -76,21 +76,21 @@ Details are in `references/workflow.md`. Don't tick a phase until its **Done whe
    **Done when:** topic, version, audience, mode, and location are answered and written under Scope in `PROGRESS.md` (right after phase 1 creates it).
 1. **Scaffold.** Separate guide:
    ```bash
-   python3 AE_DIR/scripts/new_guide.py --repo <repo> --app "<App>" --topic "<Topic>" [--dest <folder>]
+   python3 AE_DIR/scripts/start/new_guide.py --repo <repo> --app "<App>" --topic "<Topic>" [--dest <folder>]
    ```
    Deep dive (adds `sections/<topic>-*.html`, a topic group on the Topics page in `PARTS` (created before Reference if needed), a `TOPICS` entry, a diagram, and a checklist in `PROGRESS.md`; commit the guide first so the change is easy to review, and if it has no `progress.json`, run `progress.py GUIDE adopt` before adding to it, so its finished sections count as they are):
    ```bash
-   python3 AE_DIR/scripts/new_guide.py --app "<App>" --topic "<Topic>" --into <existing-guide>
+   python3 AE_DIR/scripts/start/new_guide.py --app "<App>" --topic "<Topic>" --into <existing-guide>
    ```
    A separate guide is connected to the guide hub next to it for the same repo, if there is one, and its builds refresh the hub. If the scaffold reports other guides for the repo but no hub, offer one (`AE_DIR/references/hub.md`): a topic guide is usually the second guide, which is when a hub starts to help.
    **Done when:** `python3 GUIDE/build/build.py` prints `OK` and the guide folder has a commit with the scaffold.
 2. **Discover.** Two tracks, in parallel:
    - **Repo:** where the technology is used: imports, config, codegen, wrappers, tests, CI. Count usages with a command and say "about". Pick one real flow for the walkthrough. Research it yourself, or for big repos (more than about 1,000 tracked files) run `repo-researcher` agents per area (`AE_DIR/references/agent-prompts.md` §1).
-   - **Web:** one `tech-researcher` with only the technology name, the pinned version, and generic questions (`references/workflow.md` has the prompt). Save its report to `GUIDE/research/<topic-slug>.md`, spot-check its key claims by opening the cited pages, note the date and what you checked under Sources checked in `PROGRESS.md`, then run `python3 AE_DIR/scripts/changed_since.py GUIDE --mark-docs <topic-slug>`.
+   - **Web:** one `tech-researcher` with only the technology name, the pinned version, and generic questions (`references/workflow.md` has the prompt). Save its report to `GUIDE/research/<topic-slug>.md`, spot-check its key claims by opening the cited pages, note the date and what you checked under Sources checked in `PROGRESS.md`, then run `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --mark-docs <topic-slug>`.
 
-   Pick sections (`references/sections.md`), and drop the ones that don't apply. Fill in `GUIDE/outline.json` (`AE_DIR/references/workflow.md`, phase 2), naming the flow the walkthrough follows in its question. Paste what `python3 AE_DIR/scripts/progress.py GUIDE outline` prints, and ask.
+   Pick sections (`references/sections.md`), and drop the ones that don't apply. Fill in `GUIDE/outline.json` (`AE_DIR/references/workflow.md`, phase 2), naming the flow the walkthrough follows in its question. Paste what `python3 AE_DIR/scripts/checks/progress.py GUIDE outline` prints, and ask.
    **Done when:** every chosen section has findings (repo paths or URLs), the version gap between the repo and the latest release is known, and the user has approved the outline. Then run `progress.py GUIDE writing`, and don't stop again until phase 7.
-3. **Write** the sections and the flow diagram following `AE_DIR/references/authoring.md` and `references/sections.md`. Every statement names its source on its tag ("Sources" in `authoring.md`); run `python3 AE_DIR/scripts/ledger.py GUIDE --list` before each build. Concept sections cite official pages with `<a href="https://…">`; in-app sections cite repo paths. **Show, don't just tell:** each core concept gets a short highlighted code example (`<pre class="code" data-lang="…">`), and the walkthrough and recipes quote the real repo lines they discuss (see Code examples in `references/sections.md`). Build often and fix every warning:
+3. **Write** the sections and the flow diagram following `AE_DIR/references/authoring.md` and `references/sections.md`. Every statement names its source on its tag ("Sources" in `authoring.md`); run `python3 AE_DIR/scripts/upkeep/ledger.py GUIDE --list` before each build. Concept sections cite official pages with `<a href="https://…">`; in-app sections cite repo paths. **Show, don't just tell:** each core concept gets a short highlighted code example (`<pre class="code" data-lang="…">`), and the walkthrough and recipes quote the real repo lines they discuss (see Code examples in `references/sections.md`). Build often and fix every warning:
    ```bash
    python3 GUIDE/build/build.py
    ```
@@ -101,18 +101,18 @@ Details are in `references/workflow.md`. Don't tick a phase until its **Done whe
    **Done when:** every P1 ADD term is in the glossary or logged as rejected, the merge prints no `BAD` rows, you've reviewed every `dup`, and the most-linked topic terms link only real mentions.
 6. **QA:**
    ```bash
-   python3 AE_DIR/scripts/qa_check.py GUIDE/<output>.html
+   python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<output>.html
    ```
    For a deep dive, run it on both of the guide's outputs if it has screenshots.
    **Done when:** it prints `PASS` with `todos 0`.
-7. **Receipt.** `python3 AE_DIR/scripts/progress.py GUIDE receipt` prints it, or says what's missing. Finish as `AE_DIR/references/moments.md` says, then offer to share it (`AE_DIR/references/sharing.md`). A deep dive re-shares through the channel already recorded in the guide's README.
+7. **Receipt.** `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt` prints it, or says what's missing. Finish as `AE_DIR/references/moments.md` says, then offer to share it (`AE_DIR/references/sharing.md`). A deep dive re-shares through the channel already recorded in the guide's README.
    **Done when:** the receipt printed `✓ Guide ready` and the user has it. If they share it, the channel is recorded in the guide README.
 
 ## Updating
 
 Technologies change on two clocks: the repo (new usages, version bumps) and the web (new releases, moved docs).
 
-1. Read `GUIDE/PROGRESS.md`. Run `python3 AE_DIR/scripts/check_statements.py GUIDE` for the statements whose lines changed, and `python3 AE_DIR/scripts/changed_since.py GUIDE`. It lists sections that cite changed files (the versions section cites the manifest and lockfile, so a version bump flags it) and topics whose docs were last checked more than 90 days ago (`DOCS STALE`).
+1. Read `GUIDE/PROGRESS.md`. Run `python3 AE_DIR/scripts/upkeep/check_statements.py GUIDE` for the statements whose lines changed, and `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE`. It lists sections that cite changed files (the versions section cites the manifest and lockfile, so a version bump flags it) and topics whose docs were last checked more than 90 days ago (`DOCS STALE`).
 2. Tell the user what's stale and what you plan to re-check.
 3. Re-run `section-verifier` on affected sections. For a version bump or stale docs, re-run `tech-researcher` with the new version, then `source-verifier` on the concept, versions, and resources sections.
 4. Rebuild, run QA and get the receipt, then record the update: `changed_since.py GUIDE --mark` (repo commit) and `--mark-docs <topic-slug>` (docs date).
