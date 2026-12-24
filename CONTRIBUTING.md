@@ -26,6 +26,23 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `.github/` | CI workflow, issue templates, and the pull request template |
 | [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE`](LICENSE) | Release notes · MIT license |
 
+## Commits and pull requests
+
+You are the author of everything you send: no `Co-Authored-By` for a tool, no "Generated with" line, and no link to a Claude
+chat, session or project. A pull request follows [the template](.github/pull_request_template.md), in about 250 words that
+show. Claude Code picks both rules up from the `pull-request` skill in
+[`.claude/skills/`](.claude/skills/pull-request/SKILL.md), and `.claude/settings.json` turns its credit lines off. Change
+the skill when you change this section.
+
+Before you open one, go through what applies:
+
+- The unit tests pass: `python3 -m unittest discover -s tests -t tests`.
+- `skills/`, `agents/` or `hooks/` changed: there is a changelog fragment, `changelog.d/<slug>.md`.
+- A skill's `description` changed: the trigger and near-miss evals ran
+  (`claude plugin eval . --tag trigger nearmiss --scaffold`).
+- The engine or the demo source changed: `docs/demo/make-demo.sh` ran, and `docs/demo/` and `docs/images/` are committed.
+- Nothing holds guide content, secrets or personal data from a real app.
+
 ## How code is written
 
 Claude Code picks these up from the `code-standard` skill in

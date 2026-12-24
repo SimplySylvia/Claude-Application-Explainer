@@ -23,6 +23,8 @@ Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8
   `references/`, and `PRD.md` when a decision changes.
 - Moved line numbers go in by themselves. New wording never goes in before someone said yes, or said to stop asking.
 - The check after a commit runs in the background, always exits 0, and only builds guides that were finished on this computer.
+- Before you commit, or open or edit a pull request, use the `pull-request` skill (`.claude/skills/pull-request/`). The user is the
+  author of everything that goes to GitHub: no Claude author, no credit line, and no link to a Claude session or project.
 - One pull request per phase, one commit per step.
 
 ## Checks
