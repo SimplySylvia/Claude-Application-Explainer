@@ -1,10 +1,11 @@
 """Reads a guide's own files: its settings, its sections, and the repo it's about. Other scripts import this."""
+import atexit
 import html
-import importlib.util
 import os
 import re
 import subprocess
 import sys
+import types
 
 
 def read(path):
@@ -64,6 +65,77 @@ def git(repo, *args, check=True):
     return r.stdout.decode('utf-8', 'replace')
 
 
+_READERS = {}
+
+
+def blob(repo, name):
+    """Read a file's contents by its id in git. One git process reads them all, because starting one for each is slow.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+    name : str
+        The id, as ``git ls-tree`` gives it.
+
+    Returns
+    -------
+    str
+        The text.
+    """
+    if repo not in _READERS:
+        _READERS[repo] = subprocess.Popen(['git', '-C', repo, 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        atexit.register(_stop, _READERS[repo])
+    reader = _READERS[repo]
+    reader.stdin.write(name.encode() + b'\n')
+    reader.stdin.flush()
+    head = reader.stdout.readline().split()
+    if len(head) != 3 or head[1] != b'blob':
+        return ''           # a submodule, or an object that a partial clone left out
+    text = reader.stdout.read(int(head[2]))
+    reader.stdout.read(1)
+    return text.decode('utf-8', 'replace')
+
+
+def _stop(reader):
+    """End a git process that ``blob()`` started.
+
+    Parameters
+    ----------
+    reader : subprocess.Popen
+        The process.
+    """
+    reader.stdin.close()
+    reader.stdout.close()
+    reader.wait()
+
+
+def load_source(name, path):
+    """Run a Python file from a guide, as it is now.
+
+    Parameters
+    ----------
+    name : str
+        The module's name.
+    path : str
+        The file.
+
+    Returns
+    -------
+    module
+        The module. It isn't in ``sys.modules``.
+
+    Notes
+    -----
+    ``import`` would do, but it trusts a compiled copy whose time, in whole seconds, and size match. These scripts change a commit
+    or a line number for one of the same length, and can do that twice in a second.
+    """
+    module = types.ModuleType(name)
+    module.__file__ = path
+    exec(compile(read(path), path, 'exec'), module.__dict__)
+    return module
+
+
 def settings(guide):
     """Load a guide's settings.
 
@@ -80,15 +152,11 @@ def settings(guide):
     path = os.path.join(guide, 'guide_config.py')
     if not os.path.exists(path):
         sys.exit(f'{guide} has no guide_config.py, so it is not a guide.')
-    spec = importlib.util.spec_from_file_location('guide_config', path)
-    cfg = importlib.util.module_from_spec(spec)
-    writes, sys.dont_write_bytecode = sys.dont_write_bytecode, True
     sys.path.insert(0, guide)
     try:
-        spec.loader.exec_module(cfg)
+        cfg = load_source('guide_config', path)
     finally:
-        sys.path.pop(0)
-        sys.dont_write_bytecode = writes
+        sys.path.remove(guide)
     return cfg
 
 

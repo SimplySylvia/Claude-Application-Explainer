@@ -30,6 +30,12 @@ export type Status = {
   receipt: [string, string][]
   /** The statements that the last question was answered from. */
   answer: { mark: string; section: string; text: string; rests: string[] }[]
+  /** What the last commit check did by itself, or null before any. */
+  after: { from: string; to: string; fixed: { section: string; was: string; now: string }[] } | null
+  /** The statements that a commit may have broken. */
+  behind: { id: string; mark: string; section: string; text: string; rests: string[] }[]
+  /** The new wording that waits for a yes. */
+  update: { section: string; before: string; after: string; rests: string[] }[]
 }
 
 /** The panel's three tabs. */
@@ -37,7 +43,7 @@ export type Tab = 'Now' | 'Pages' | 'Checks'
 
 declare module 'claude-code' {
   interface PluginState {
-    'application-explainer': {
+    engram: {
       /** The status last read, or null before any. */
       status: Shaped<Status | null>
       /** The tab on show. */

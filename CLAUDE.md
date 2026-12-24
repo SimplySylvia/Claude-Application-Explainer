@@ -1,7 +1,8 @@
-# Application Explainer
+# Engram
 
-Claude Code plugin: reads a repo and writes a guide to it as one HTML file, checked against the code. It becomes
-Engram in Phase 3.
+Claude Code plugin: reads a repo, writes a guide to it as one HTML file, and keeps it true as the code changes. It was called
+Application Explainer until 2.0; the skills `application-explainer` and `topic-explainer` keep their names, because people
+type them.
 
 Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8HM41D4RkMNakNZjesN6rA) and the
 [Exocortex design system](https://claude.ai/artifact/Ft8DyczDQaPvmu9kB6TkTa).
@@ -18,13 +19,16 @@ Read `PRD.md` before any change. Look: the [boards](https://claude.ai/artifact/8
 - Before you add, move or change code, use the `code-standard` skill (`.claude/skills/code-standard/`).
 - A change to what the plugin does also changes the docs that describe it: `README.md`, `docs/`, the skill's
   `references/`, and `PRD.md` when a decision changes.
+- Moved line numbers go in by themselves. New wording never goes in before someone said yes, or said to stop asking.
+- The check after a commit runs in the background, always exits 0, and only builds guides that were finished on this computer.
 - One pull request per phase, one commit per step.
 
 ## Checks
 
 ```bash
-python3 -m unittest discover -s tests -t tests     # about 15 seconds
+python3 -m unittest discover -s tests -t tests     # about two minutes
 docs/demo/make-demo.sh --no-screenshots            # then commit docs/demo/ if it changed
+python3 tests/replay.py <repo> --commits 20         # after a change to the check: nothing may be missed
 claude plugin validate .                           # the warning about the root CLAUDE.md is expected
 ```
 

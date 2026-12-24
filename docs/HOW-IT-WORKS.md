@@ -1,6 +1,7 @@
 # How it works
 
-This page describes how Claude runs the application-explainer skill. For installing and using it, see the
+This page describes how Claude runs Engram's skills. Two of them, `application-explainer` and `topic-explainer`, keep the names they had when the
+plugin was called Application Explainer. For installing and using it, see the
 [README](../README.md).
 
 ## Workflow
@@ -100,6 +101,7 @@ Later, `check_statements.py` compares those fingerprints with the repo as it is 
 | ✓ True | The lines are the same |
 | ↻ Moved | The same lines are somewhere else in the file, or the file was renamed |
 | ◆ To read again | The lines changed, or a search that found nothing finds something. It may still be true |
+| ✗ Now wrong | Claude read it again, and it no longer holds |
 
 No model is involved, so the same commit always gives the same answer. The `ask-the-guide` skill uses this check before it
 answers a question from the guide.
@@ -174,19 +176,42 @@ definition, `glossary-scout` reads the whole guide as its audience and writes `q
 `extract_text.py` gives it the facts: the text by section, regex candidates with the sections they appear in, and
 how often each existing term is used. The drafters then write rows only for the scout's **add** list.
 
-## Updating a guide
+## Keeping a guide up to date
 
-Guides record the commit they were built from (`SOURCE_COMMIT` in `guide_config.py`). When you ask Claude to
-update one:
+```mermaid
+flowchart LR
+    commit(["A commit in your repo"]) --> check["keep_current.py<br/>in the background, no model"]
+    check -->|lines only moved| fix["New line numbers<br/>go in by themselves"]
+    check -->|lines changed| mark["The statement is marked<br/>on the page"]
+    mark --> reads["Claude reads those statements<br/>against the new lines"]
+    reads -->|still true| anchor["Its source is updated"]
+    reads -->|not any more| draft["New wording is drafted,<br/>and a second agent reads it"]
+    draft --> yes{{"You see before and after,<br/>and say yes"}}
+    yes --> guide(["The guide matches the commit"])
 
-1. `changed_since.py` diffs the repo from that commit and lists the sections that cite a changed file or folder,
-   plus changed files no section cites.
-2. Claude tells you what changed, then re-verifies only those sections with `section-verifier` agents, adding
-   `repo-researcher` runs for significant new areas.
-3. `update_engine.py` brings the guide's look and page scripts up to the installed version, keeping its own tokens and
-   icons.
-4. It rebuilds, runs QA, records the new commit with `changed_since.py --mark`, and re-shares through the same
-   channel as before.
+    classDef gate fill:#fff4e5,stroke:#d97706,color:#7c2d12
+    classDef agent fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    class yes gate
+    class reads,draft agent
+```
+
+**After a commit.** Claude Code runs `keep_current.py` in the background when Claude commits, merges, pulls or rebases, and when
+a session starts. It never holds up the commit or the reply, and only reads your repo. It looks at guides that sit next to
+the repo and were finished on this computer. It follows the folder the guide was made from: a commit in another worktree
+counts once it's merged there, and switching branches doesn't count.
+
+**What a script can prove goes in by itself.** When the same lines are somewhere else, their new numbers are written into the
+guide, and the script checks that they are the very same lines. Everything else waits. A statement whose code changed is
+marked in the page, with the commit it was true at, and the header and the hub say how many there are.
+
+**What it takes judgement to say waits for you.** The `update-guide` skill has Claude read only those statements. Most turn out
+to be true still. For one that isn't, you see the old words, the new ones and the code, after a second agent has read the
+draft. You can tell it to stop asking, and to start again.
+
+**Every update is one commit** in the guide's own git history, so it can be undone in one step.
+
+The check knows what a statement says it rests on. It can't know about code that no statement mentions, or that a source was
+too narrow. `changed_since.py` lists changed files that no section cites, for when you want a full update.
 
 ## Guide hubs
 
@@ -204,7 +229,7 @@ build, so the hub never needs a separate step. Links are relative, so the folder
 | **Claude** (main session) | All | Read the app repo; write only in the guide folder | Runs the checklist, writes sections and diagrams, spot-checks agent findings, builds, runs QA |
 | [`repo-researcher`](../agents/repo-researcher.md) | 2 · Discover | Read only | Maps one area of the repo (routes, API, data, infra, CI, tests) and returns findings with paths |
 | [`structure-reviewer`](../agents/structure-reviewer.md) | 4 · Review | Read only | Reviews order, gaps, duplication, and cross-links across the whole guide |
-| [`section-verifier`](../agents/section-verifier.md) | 4 · Review | Read only | Fact-checks each claim in its sections against the repo and reports wrong, stale, or missing items |
+| [`section-verifier`](../agents/section-verifier.md) | 4 · Review | Read only | Fact-checks each claim in its sections against the repo and reports wrong, stale, or missing items. Reads new wording in an update, too |
 | [`glossary-scout`](../agents/glossary-scout.md) | 6 · Glossary | Read; write one report file in the guide's `qa/` folder | Reads the guide as its audience would and sorts terms: **add** a row, needs an **explainer** (a topic deep dive or a section), **skip**, or **fix** an existing row |
 | [`glossary-drafter`](../agents/glossary-drafter.md) | 6 · Glossary | Read; write one draft file in the guide's `qa/` folder | Drafts glossary rows for one area from the scout's list, each with a definition and repo paths |
 | [`tech-researcher`](../agents/tech-researcher.md) | Topic 2 · Discover | Web search and fetch only; never sees the repo | Researches one technology at the pinned version: concepts, latest release, breaking changes, official links |

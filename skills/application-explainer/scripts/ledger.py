@@ -7,6 +7,9 @@
 A statement is one paragraph, bullet, table row, code quote or diagram box; engine/statements.py says how one names its
 source. Lines are read at the guide's SOURCE_COMMIT, so the same guide and commit always give the same file. A source that
 can't be right stops it with exit code 1: a file that isn't there, lines past its end, or a search that finds something.
+
+A statement that a later commit may have broken has ``behind`` in statements.json. It keeps the lines it was written from, as
+``path:lines@commit``, until update.py says that someone read it again. This script never clears that by itself.
 """
 import argparse
 import hashlib
@@ -15,7 +18,7 @@ import os
 import re
 import sys
 
-from guide_files import git, parts, read, repo_of, section_text, settings, write
+from guide_files import blob, git, load_source, parts, read, repo_of, section_text, settings, write
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'engine'))
 import statements  # noqa: E402
@@ -24,6 +27,8 @@ SHOWN = 14      # how many lines of code one source shows on the page
 SECRET = re.compile(r'''(?ix) -----BEGIN | \b(?:AKIA|ghp_|gho_|github_pat_|sk-|xox[abp]-|AIza)[\w-]{8,}
     | (?:secret|token|passw(?:or)?d|api_?key|private_?key|credential)\w*["']?\s*[:=]\s*["'][^"'\s$<{]{6,}["'] | ://[^/\s:@]+:[^/\s@${<]+@''')
 PATH = re.compile(r'^[\w.@()\[\]-]+(?:/[\w.@()\[\]-]+)*/?$')
+
+_SEARCHED = {}  # what each search found, because the same commit always gives the same answer
 
 
 class Repo:
@@ -60,7 +65,7 @@ class Repo:
             Its lines. None are there for a file that isn't.
         """
         if name not in self._lines:
-            text = git(self.path, 'show', f'{self.commit}:{name}').replace('\r\n', '\n') if name in self.files else ''
+            text = blob(self.path, self.files[name]).replace('\r\n', '\n') if name in self.files else ''
             self._lines[name] = text[:-1].split('\n') if text.endswith('\n') else text.split('\n') if text else []
         return self._lines[name]
 
@@ -104,7 +109,7 @@ class Repo:
             have = self.lines(name)
             return digest('\n'.join(have[first - 1:last])) if last <= len(have) else None
         if name.endswith('/'):
-            inside = sorted(f'{f} {blob}' for f, blob in self.files.items() if f.startswith(name))
+            inside = sorted(f for f in self.files if f.startswith(name))      # what's in it, not what each file says
             return digest('\n'.join(inside)) if inside else None
         return self.files[name][:12] if name in self.files else None
 
@@ -123,12 +128,16 @@ class Repo:
         list of str
             ``path:line`` for each match, in order.
         """
+        key = (self.path, self.commit, pattern, *where)
+        if key in _SEARCHED:
+            return _SEARCHED[key]
         found = git(self.path, 'grep', '-I', '-n', '-z', '-E', '-e', pattern, self.commit, '--', *where, check=False)
         out = []
         for line in (found or '').split('\n'):
             bits = line.split('\0')
             if len(bits) >= 3:
                 out.append(f'{bits[0].split(":", 1)[1]}:{bits[1]}')
+        _SEARCHED[key] = out
         return out
 
 
@@ -164,6 +173,40 @@ def name_of(path, first=None, last=None):
         Such as ``server/app.js:4-8``.
     """
     return path if not first else f'{path}:{first}' if first == last else f'{path}:{first}-{last}'
+
+
+def key_of(ref, commit):
+    """Name lines as they were at an earlier commit.
+
+    Parameters
+    ----------
+    ref : str
+        As ``name_of()`` writes it.
+    commit : str
+        The commit.
+
+    Returns
+    -------
+    str
+        Such as ``server/app.js:4-8@a4812ee``.
+    """
+    return f'{ref}@{commit[:7]}'
+
+
+def plain_ref(key):
+    """Take the commit off a source that has one.
+
+    Parameters
+    ----------
+    key : str
+        A source, with or without a commit.
+
+    Returns
+    -------
+    str
+        Its path and lines.
+    """
+    return re.sub(r'@[0-9a-f]{7}$', '', key)
 
 
 def cited(s, repo):
@@ -209,15 +252,12 @@ def all_statements(guide, cfg):
     """
     import diagram
     sys.path.insert(0, guide)
-    keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True
     try:
         diagram.REGISTRY.clear()
-        sys.modules.pop('diagrams', None)
         if os.path.exists(os.path.join(guide, 'diagrams.py')):
-            __import__('diagrams')
+            load_source('diagrams', os.path.join(guide, 'diagrams.py'))
     finally:
         sys.path.remove(guide)
-        sys.dont_write_bytecode = keep
     out = []
     for part in parts(cfg):
         for sid, _title in part['sections']:
@@ -229,8 +269,61 @@ def all_statements(guide, cfg):
     return out
 
 
-def make(guide):
-    """Work out a guide's ledger.
+def row_for(s, repo, lines):
+    """Work out one statement's entry.
+
+    Parameters
+    ----------
+    s : dict
+        The statement, with its section.
+    repo : Repo
+        The repo, at the commit to read it at.
+    lines : dict
+        The lines that statements rest on, by source. This one's are added.
+
+    Returns
+    -------
+    tuple
+        The entry, and a line about each source that can't be right.
+    """
+    row, wrong, rests, absent = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source='unsourced'), [], [], []
+    own = s['src'] and s['src'] != 'none'
+    for path, first, last in statements.places(s['src']) if own else [] if s['src'] or s['absent'] or s['said'] else cited(s, repo):
+        found = repo.find(path)
+        mark = found and repo.fingerprint(found, first, last)
+        if not mark or (first and not 0 < first <= last):
+            wrong.append(f'{s["section"]}: {name_of(path, first, last)} is not in the repo at {repo.commit[:7]}, for “{s["text"][:70]}”')
+            continue
+        ref = name_of(found, first, last)
+        rests.append(ref)
+        if ref not in lines:
+            lines[ref] = dict(hash=mark)
+            if first:
+                lines[ref]['code'] = ['(left out: this line may hold a secret)' if SECRET.search(x) else x
+                                      for x in repo.lines(found)[first - 1:min(last, first + SHOWN - 1)]]
+    for pattern, where in statements.searches(s['absent']):
+        hits = repo.matches(pattern, where)
+        if hits:
+            wrong.append(f'{s["section"]}: “{pattern}” is in {hits[0]}, so this isn\'t true: “{s["text"][:70]}”')
+        absent.append({'pattern': pattern, 'in': where})
+    if rests or absent:
+        row['source'] = 'code'
+    elif s['said']:
+        row['source'] = 'person'
+    elif s['links']:
+        row['source'] = 'web'
+    elif s['src'] == 'none':
+        row['source'] = 'none'
+    elif s['section'] == 'glossary' and s['kind'] == 'row':
+        row['source'] = 'general'
+    for key, value in (('rests', list(dict.fromkeys(rests))), ('absent', absent), ('said', s['said']), ('links', s['links'])):
+        if value:
+            row[key] = value
+    return row, wrong
+
+
+def load(guide):
+    """Read a guide's ledger as it was last written.
 
     Parameters
     ----------
@@ -239,50 +332,44 @@ def make(guide):
 
     Returns
     -------
+    dict or None
+        The ledger. None for a guide without one.
+    """
+    text = read(os.path.join(guide, 'statements.json'))
+    return json.loads(text) if text else None
+
+
+def make(guide, last=None):
+    """Work out a guide's ledger.
+
+    Parameters
+    ----------
+    guide : str
+        Its folder.
+    last : dict, optional
+        The ledger to take the statements that are behind from. The one in the guide, unless given.
+
+    Returns
+    -------
     tuple
         The ledger, and a line about each source that can't be right.
     """
     cfg = settings(guide)
     repo = Repo(repo_of(guide, cfg), getattr(cfg, 'SOURCE_COMMIT', '') or 'HEAD')
+    last = last or load(guide) or dict(statements=[], lines={})
+    behind = {s['id']: s for s in last['statements'] if s.get('behind')}
     lines, rows, wrong = {}, [], []
     for s in all_statements(guide, cfg):
-        row = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source='unsourced')
-        own = s['src'] and s['src'] != 'none'
-        rests = []
-        for path, first, last in statements.places(s['src']) if own else [] if s['src'] or s['absent'] or s['said'] else cited(s, repo):
-            found = repo.find(path)
-            mark = found and repo.fingerprint(found, first, last)
-            if not mark or (first and not 0 < first <= last):
-                wrong.append(f'{s["section"]}: {name_of(path, first, last)} is not in the repo at {repo.commit[:7]}, for “{s["text"][:70]}”')
-                continue
-            ref = name_of(found, first, last)
-            rests.append(ref)
-            if ref not in lines:
-                lines[ref] = dict(hash=mark)
-                if first:
-                    lines[ref]['code'] = ['(left out: this line may hold a secret)' if SECRET.search(x) else x
-                                          for x in repo.lines(found)[first - 1:min(last, first + SHOWN - 1)]]
-        absent = []
-        for pattern, where in statements.searches(s['absent']):
-            hits = repo.matches(pattern, where)
-            if hits:
-                wrong.append(f'{s["section"]}: “{pattern}” is in {hits[0]}, so this isn\'t true: “{s["text"][:70]}”')
-            absent.append({'pattern': pattern, 'in': where})
-        if rests or absent:
-            row['source'] = 'code'
-        elif s['said']:
-            row['source'] = 'person'
-        elif s['links']:
-            row['source'] = 'web'
-        elif s['src'] == 'none':
-            row['source'] = 'none'
-        elif s['section'] == 'glossary' and s['kind'] == 'row':
-            row['source'] = 'general'
-        for key, value in (('rests', list(dict.fromkeys(rests))), ('absent', absent), ('said', s['said']), ('links', s['links'])):
-            if value:
-                row[key] = value
+        kept = behind.get(s['id'])
+        if kept:
+            rows.append(kept)
+            lines.update({ref: last['lines'][ref] for ref in kept.get('rests', [])})
+            continue
+        row, bad = row_for(s, repo, lines)
         rows.append(row)
-    return dict(commit=repo.commit, statements=rows, lines={k: lines[k] for k in sorted(lines)}), wrong
+        wrong += bad
+    date = git(repo.path, 'show', '-s', '--format=%cs', repo.commit).strip()
+    return dict(commit=repo.commit, date=date, statements=rows, lines={k: lines[k] for k in sorted(lines)}), wrong
 
 
 def text_of(ledger):
@@ -302,7 +389,22 @@ def text_of(ledger):
         return json.dumps(x, ensure_ascii=False)
     rows = ',\n'.join('  ' + one(s) for s in ledger['statements'])
     lines = ',\n'.join(f'  {one(k)}: {one(v)}' for k, v in ledger['lines'].items())
-    return f'{{\n "commit": {one(ledger["commit"])},\n "statements": [\n{rows}\n ],\n "lines": {{\n{lines}\n }}\n}}\n'
+    return f'{{\n "commit": {one(ledger["commit"])},\n "date": {one(ledger["date"])},\n "statements": [\n{rows}\n ],\n "lines": {{\n{lines}\n }}\n}}\n'
+
+
+def save(guide, ledger):
+    """Write a guide's ledger, if it changed.
+
+    Parameters
+    ----------
+    guide : str
+        Its folder.
+    ledger : dict
+        The ledger.
+    """
+    path, text = os.path.join(guide, 'statements.json'), text_of(ledger)
+    if text != read(path):
+        write(path, text)
 
 
 def summary(ledger):
@@ -321,7 +423,9 @@ def summary(ledger):
     words = [('code', 'rest on the code'), ('web', 'link to a page on the web'), ('person', 'come from a person'),
              ('general', 'define a general term'), ('none', 'say nothing about the app'), ('unsourced', 'have no source')]
     n = {key: sum(s['source'] == key for s in ledger['statements']) for key, _ in words}
-    return f'{len(ledger["statements"])} statements: ' + ', '.join(f'{n[k]} {w}' for k, w in words if n[k])
+    old = sum(bool(s.get('behind')) for s in ledger['statements'])
+    return (f'{len(ledger["statements"])} statements: ' + ', '.join(f'{n[k]} {w}' for k, w in words if n[k])
+            + (f'. {old} behind the code' if old else ''))
 
 
 def main():
@@ -341,10 +445,7 @@ def main():
     if wrong:
         print(f'{len(wrong)} to fix. Nothing was written.')
         sys.exit(1)
-    path = os.path.join(guide, 'statements.json')
-    text = text_of(ledger)
-    if text != (read(path) if os.path.exists(path) else ''):
-        write(path, text)
+    save(guide, ledger)
     print(summary(ledger))
 
 

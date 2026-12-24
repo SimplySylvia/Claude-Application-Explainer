@@ -1,13 +1,16 @@
 <div align="center">
 
-<img src=".claude-plugin/icon.png" alt="Application Explainer icon" width="96">
+<img src=".claude-plugin/icon.png" alt="Engram icon" width="96">
 
-# Application Explainer
+# Engram
 
-**Application Explainer turns a repo into a guide your team can read, with every claim checked against the code.**
+**Engram turns a repo into a guide your team can read, and keeps it true as the code changes.**
 
 Claude reads the app, writes how it works, and has separate agents check each section against the code. You get one
-HTML file you can open anywhere: diagrams, search, a glossary, and a path to the source behind what it says.
+HTML file you can open anywhere: diagrams, search, a glossary, and the lines of code behind each statement. After a commit, a
+script marks what it may have broken, and Claude drafts the fix for you to approve.
+
+Engram was called Application Explainer until 2.0. `/application-explainer` and `/topic-explainer` still work.
 
 <p>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=claude&logoColor=white" alt="Claude Code plugin"></a>
@@ -32,13 +35,13 @@ HTML file you can open anywhere: diagrams, search, a glossary, and a path to the
 ## Why
 
 New engineers and PMs spend their first weeks piecing an app together from READMEs, Slack threads, and the code.
-Docs that would help go wrong in predictable ways, and Application Explainer answers each one with a mechanism:
+Docs that would help go wrong in predictable ways, and Engram answers each one with a mechanism:
 
 - **Nobody has time to write them.** Claude researches the repo and drafts the whole guide. You approve the outline.
 - **They sound right and aren't.** Separate agents fact-check every section against the repo, and a claim that can't
   be verified is left out.
-- **They go stale.** Each guide records the commit it was built from. Ask for an update and only the sections that
-  cite changed files are checked again.
+- **They go stale.** Every statement knows its lines. After a commit a script fixes the line numbers that moved and marks the
+  statements whose code changed, so readers know which ones to trust until they're read again.
 - **They're scattered.** One file holds the whole guide, and a hub page links and searches every guide for the app.
 - **The jargon stops people.** Domain terms, acronyms, and internal names show their definition on hover.
 
@@ -52,7 +55,7 @@ for the final checks. Topic guides also need web access. This repo is both the p
 
 ```
 /plugin marketplace add SimplySylvia/Claude-Application-Explainer
-/plugin install application-explainer@application-explainer
+/plugin install engram@application-explainer
 ```
 
 Then open Claude Code in the app's repo and ask:
@@ -71,7 +74,7 @@ and say "carry on with the guide" later.
 | One technology, and how this app uses it | `/topic-explainer GraphQL`, or "build a topic explainer for React Router" |
 | That topic inside the guide you already have | The same. Claude asks whether you want a separate guide or a deep dive in the existing one |
 | An answer from the guide, checked against the code | "What happens when someone orders with an empty cart?" |
-| A guide brought up to date with the code | "Update the guide" |
+| A guide brought up to date with the code | "Update the guide". You see each change before and after |
 | One front page for several guides | "Link these guides with a hub" |
 
 A plain question, such as "what is GraphQL and how does this app use it?", gets a normal answer and an offer to
@@ -84,13 +87,16 @@ From a local clone:
 
 ```
 /plugin marketplace add /path/to/application-explainer
-/plugin install application-explainer@application-explainer
+/plugin install engram@application-explainer
 ```
 
 To try it without installing: `claude --plugin-dir /path/to/application-explainer`.
 
 For agents that don't load plugins, use the kickoff prompt in
 [`skills/application-explainer/PROMPT.md`](skills/application-explainer/PROMPT.md).
+
+If you installed it as `application-explainer`, updating the marketplace moves you to `engram`. The full commands start with
+`/engram:` now, such as `/engram:topic-explainer`.
 
 </details>
 
@@ -122,6 +128,12 @@ Point at any statement to see the lines of code it rests on:
 
 <p align="center">
   <img src="docs/images/guide-sources.png" alt="A gotcha in the guide, selected. Beside it, the source panel shows three code excerpts and says that a search for catch in server/ found none." width="880">
+</p>
+
+When a commit changes that code, the page says so until someone has read the statement again:
+
+<p align="center">
+  <img src="docs/images/guide-behind.png" alt="The same section after a commit: the header says how many statements are behind, and one gotcha is marked with the commit it was true at and the file that changed." width="880">
 </p>
 
 ### A hub for all of them
@@ -158,6 +170,7 @@ workflows as diagrams and what each agent does.
 ## Guardrails
 
 - **Your app's repo is read-only.** Claude reports stale docs, bugs, and odd config to you instead of fixing them.
+- **New wording waits for your yes.** Only line numbers that a script can prove go in by themselves.
 - **Every statement names its source,** and you can open those lines in the guide. A script checks them, not a model.
 - **No secrets or personal data** in the guide. A suspected secret is reported by file and line only.
 - **Claude asks before** it writes anything (until you've agreed the scope), changes accounts, flags, or roles, goes
@@ -174,7 +187,7 @@ These are rules Claude follows, and the [safety evals](CONTRIBUTING.md#evals) te
 | Guide | What's in it |
 |---|---|
 | [What it generates](docs/WHAT-IT-GENERATES.md) | Every part of a guide, topic guides, hubs, and the files in the guide folder |
-| [How it works](docs/HOW-IT-WORKS.md) | Both workflows as diagrams, updating a guide, and who does what |
+| [How it works](docs/HOW-IT-WORKS.md) | The workflows as diagrams, how a guide keeps up with the code, and who does what |
 | [Section catalog](skills/application-explainer/references/sections.md) | The sections a guide can have, and when each fits |
 | [Guide hubs](skills/application-explainer/references/hub.md) | Setting up a hub and connecting guides to it |
 | [Sharing](skills/application-explainer/references/sharing.md) | Ways to share a guide inside your company |

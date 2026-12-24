@@ -2,6 +2,7 @@
 """List guide sections that may be stale because the app repo changed since the guide was last verified.
 
     python3 changed_since.py <guide>            # report: changed files, affected sections, uncovered changes
+    python3 changed_since.py <guide> --since <commit>   # the same, from another commit
     python3 changed_since.py <guide> --mark     # after updating: record the repo's current HEAD as SOURCE_COMMIT
     python3 changed_since.py <guide> --mark-docs <slug> [...]   # after re-checking a topic's web docs: record today
 
@@ -109,6 +110,8 @@ def main():
         print(f'SOURCE_COMMIT {short_old} -> {short_new}')
         return
 
+    if '--since' in args[:-1]:
+        since = git(repo, 'rev-parse', '--verify', args[args.index('--since') + 1] + '^{commit}')
     docs_report(src, today)
     changed = [f for f in git(repo, 'diff', '--name-only', f'{since}..HEAD').splitlines() if f]
     print(f'{len(changed)} file(s) changed in {repo} since {since[:10]} (HEAD {head[:10]})')

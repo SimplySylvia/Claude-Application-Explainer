@@ -11,7 +11,7 @@ export const TABS: readonly Tab[] = ['Now', 'Pages', 'Checks']
 /** One line of the panel. `kind` says how it's drawn: a heading, plain text, or text that matters less. */
 export type Line = { kind: 'head' | 'text' | 'quiet'; text: string; tone?: 'success' | 'warning' | 'claude' }
 
-const LISTS = ['found', 'parts', 'agents', 'fixed', 'dropped', 'left_out', 'unanswered', 'look', 'receipt', 'answer'] as const
+const LISTS = ['found', 'parts', 'agents', 'fixed', 'dropped', 'left_out', 'unanswered', 'look', 'receipt', 'answer', 'behind', 'update'] as const
 
 /**
  * Write a count.
@@ -68,7 +68,8 @@ export function parseStatus(text: string): Status | null {
   try {
     const data = JSON.parse(text)
     if (!data || !STAGES.includes(data.stage) || typeof data.app !== 'string') return null
-    const s = { guide: '', page: '', repo: { name: '', commit: '' }, ...data }
+    const s = { guide: '', page: '', repo: { name: '', commit: '' }, after: null, ...data }
+    if (s.after !== null && !Array.isArray(s.after?.fixed)) s.after = null
     for (const key of LISTS) if (!Array.isArray(s[key])) s[key] = []
     return s as Status
   } catch {
@@ -125,9 +126,10 @@ export function counts(sections: Section[]): { all: number; written: number; che
  * Returns
  * -------
  * object
- *     `word`, the stage; `marks`, one for each stage; `line`; and `button`, the name of the button.
+ *     `word`, the stage, or what has happened to a finished guide since; its `tone`; `marks`, one for each stage; `line`; and
+ *     `button`, the name of the button.
  */
-export function band(s: Status): { word: string; marks: string; line: string; button: string } {
+export function band(s: Status): { word: string; tone: 'success' | 'warning' | 'claude'; marks: string; line: string; button: string } {
   const at = STAGES.indexOf(s.stage)
   const n = counts(sectionsOf(s))
   const line = {
@@ -136,8 +138,20 @@ export function band(s: Status): { word: string; marks: string; line: string; bu
     writing: `${s.app} · ${n.written} of ${n.all} written, ${n.checked} checked`,
     ready: `${s.app} · ${plural(n.all, 'section')}, every one checked`,
   }[s.stage]
+  if (s.stage === 'ready' && (s.update.length > 0 || s.behind.length > 0)) {
+    const wrong = s.behind.filter(b => b.mark.startsWith('✗')).length
+    const isUpdate = s.update.length > 0
+    return {
+      word: isUpdate ? 'UPDATE' : 'BEHIND',
+      tone: isUpdate ? 'claude' : 'warning',
+      marks: isUpdate ? '●' : wrong > 0 ? '✗' : '◆',
+      line: `${s.app} · ${isUpdate ? `${plural(s.update.length, 'change')} to approve` : wrong > 0 ? `${plural(wrong, 'statement')} now wrong` : `${plural(s.behind.length, 'statement')} to read again`}`,
+      button: 'Open the guide',
+    }
+  }
   return {
     word: s.stage.toUpperCase(),
+    tone: s.stage === 'ready' ? 'success' : 'claude',
     marks: STAGES.map((_, i) => (i < at || s.stage === 'ready' ? '✓' : i === at ? '●' : '○')).join(' '),
     line,
     button: s.stage === 'ready' ? 'Open the guide' : "Open what's there",
@@ -200,6 +214,25 @@ function nowLines(s: Status): Line[] {
       ...list('The outline', s.parts.map((p, i) => `${i + 1} ${p.title} · ${p.questions.join(' ') || plural(p.sections.length, 'section')}`)),
       ...asides(s),
       ...list('What happens next', ['Answer in the chat. After that I write, check and test it without stopping']),
+    ]
+  }
+  if (s.stage === 'ready' && s.update.length > 0) {
+    return [
+      { kind: 'text', tone: 'claude', text: `● ${plural(s.update.length, 'change')} to approve. Answer in the chat` },
+      ...s.update.flatMap((u): Line[] => [
+        { kind: 'head', text: u.section },
+        { kind: 'quiet', text: `Before: ${u.before}` },
+        { kind: 'text', text: `After: ${u.after}` },
+        { kind: 'quiet', text: `  ${u.rests.join(' · ') || 'no lines'}` },
+      ]),
+    ]
+  }
+  if (s.stage === 'ready' && (s.behind.length > 0 || (s.after?.fixed.length ?? 0) > 0)) {
+    return [
+      { kind: 'text', tone: s.behind.length > 0 ? 'warning' : 'success', text: s.behind.length > 0 ? `◆ ${plural(s.behind.length, 'statement')} behind the code` : '✓ Every statement matches the code' },
+      ...list(`Fixed by the script${s.after ? `, after ${s.after.to.slice(0, 7)}` : ''}`, (s.after?.fixed ?? []).map(f => `✓ ${f.section}: ${f.was} is now ${f.now}`)),
+      ...list('To read again', s.behind.map(b => `${b.mark} · ${b.section}: ${b.text}`)),
+      ...list('Next, if you want it', s.behind.length > 0 ? ['Say “update the guide”. Its wording only changes after you say yes'] : [`Ask me anything about ${s.app}`]),
     ]
   }
   if (s.stage === 'ready') {

@@ -256,7 +256,7 @@ def new_hub(a):
     open(os.path.join(dest, 'README.md'), 'w', encoding='utf-8').write(
         f'# {a.app} guides — hub\n\n'
         f'One page that links every guide built for the `{os.path.basename(repo)}` repository, built with the '
-        'application-explainer skill.\n\n'
+        'Engram plugin.\n\n'
         '```bash\npython3 build/build.py   # writes index.html and nav.js\n```\n\n'
         '- Guides in sibling folders with the same `SOURCE_REPO` are listed on their own. Each connected guide rebuilds '
         'this hub when it builds, so it rarely needs a manual run.\n'

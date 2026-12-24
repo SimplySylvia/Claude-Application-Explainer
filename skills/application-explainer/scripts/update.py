@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""Review the statements that a change to the code left behind, and put new wording in the guide once someone said yes.
+
+    python3 update.py <guide>                                  # what to read again: the code then, and the code now
+    python3 update.py <guide> true <id> [...]                  # read again, and it's still true. Gives it its new lines
+    python3 update.py <guide> true <id> --src "a.js:4-12"      # the same, with other lines (or --absent "pattern in folder/")
+    python3 update.py <guide> wrong <id> [...]                 # it isn't true any more. The page says so until it's changed
+    python3 update.py <guide> draft <id> <file>                # new wording for it, as HTML with its data-src. - reads stdin
+    python3 update.py <guide> drop <id> [...]                  # nothing replaces it: take it out
+    python3 update.py <guide> agreed <id> [...]                # a second reader checked the draft against the code
+    python3 update.py <guide> show                             # the update to approve: before, after, and the code behind it
+    python3 update.py <guide> apply [<id> ...]                 # someone said yes: put all of it in, or only these
+    python3 update.py <guide> apply --by-rule                  # the same, when they said to stop asking
+    python3 update.py <guide> stop-asking                      # they said rewordings can go in by themselves; ask-again undoes it
+
+keep_current.py finds what is behind. A code quote is drafted here, because its text is copied from the file, but it waits
+for the same yes. For a diagram box, a draft is plain text: its title on the first line, then its lines, with --src for its
+source. Drafts are in <guide>/update.json until they go in. The guide is built again after each step.
+"""
+import argparse
+import difflib
+import html
+import json
+import os
+import re
+import sys
+import textwrap
+
+import anchors
+import keep_current
+import progress
+from check_statements import Change, guides_for
+from guide_files import git, parts, read, repo_of, section_text, settings, write
+from ledger import SECRET, Repo, load, make, plain_ref, row_for, save
+from statements import in_section, places
+
+ACTIONS = ('list', 'true', 'wrong', 'draft', 'drop', 'agreed', 'show', 'apply', 'stop-asking', 'ask-again')
+SHOWN = 24      # how many lines of code one source prints
+
+
+class Update:
+    """A guide's statements that are behind, and what is drafted for them.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+    """
+
+    def __init__(self, guide):
+        self.guide, self.cfg, self.ledger = guide, settings(guide), load(guide)
+        if not self.ledger:
+            sys.exit(f'{guide} has no statements.json. Run ledger.py on it first.')
+        self.repo = Repo(repo_of(guide, self.cfg), self.ledger['commit'])
+        self.path = os.path.join(guide, 'update.json')
+        self.drafts = json.loads(read(self.path) or '{}')
+        self.behind = {s['id']: s for s in self.ledger['statements'] if s.get('behind')}
+        self.titles = {sid: title for part in parts(self.cfg) for sid, title in part['sections']}
+        self.drafts = {k: v for k, v in self.drafts.items() if k in self.behind}
+        for draft in self.drafts.values():      # the code moved on since it was written: it has to be read again
+            if draft['marks'] != self.marks(draft['rows']):
+                draft['agreed'] = draft['shown'] = False
+                draft['problem'] = 'the code changed again since this was drafted'
+        self._changes = {}
+
+    def marks(self, rows):
+        """Fingerprint what a draft rests on, as it is at the guide's commit.
+
+        Parameters
+        ----------
+        rows : list of dict
+            The draft's statements, as the ledger has them.
+
+        Returns
+        -------
+        dict
+            A fingerprint for each source, and how many each search finds.
+        """
+        out = {}
+        for row in rows:
+            for ref in row.get('rests', []):
+                out[ref] = self.repo.fingerprint(*places(ref)[0])
+            for a in row.get('absent', []):
+                out[f'no {a["pattern"]} in {" ".join(a["in"])}'] = len(self.repo.matches(a['pattern'], a['in']))
+        return out
+
+    def change(self, commit):
+        """Find what changed since a statement was last right.
+
+        Parameters
+        ----------
+        commit : str
+            Its commit.
+
+        Returns
+        -------
+        Change
+            The change up to the guide's commit.
+        """
+        if commit not in self._changes:
+            known = git(self.repo.path, 'rev-parse', '-q', '--verify', commit + '^{commit}', check=False)
+            self._changes[commit] = Change(Repo(self.repo.path, commit) if known else None, self.repo)
+        return self._changes[commit]
+
+    def now(self, s):
+        """Guess where the lines of a statement are now.
+
+        Parameters
+        ----------
+        s : dict
+            The statement.
+
+        Returns
+        -------
+        dict
+            A place for each source, or None where there is nothing to guess from.
+        """
+        change, out = self.change(s['behind']['at']), {}
+        for ref in s.get('rests', []):
+            (path, first, last), = places(plain_ref(ref))
+            mark = self.ledger['lines'][ref]['hash']
+            out[plain_ref(ref)] = (first and change.place(path, first, last, mark)) or change.stretch(path, first, last)
+        return out
+
+    def code(self, ref):
+        """Read some lines at the guide's commit.
+
+        Parameters
+        ----------
+        ref : str
+            Their path and lines.
+
+        Returns
+        -------
+        list of str
+            The lines with their numbers. For a whole file, only what it is.
+        """
+        (path, first, last), = places(ref)
+        if not first:
+            return ['(the whole folder)' if path.endswith('/') else '(the whole file)']
+        rows = [f'{first + i:>5}  ' + ('(left out: this line may hold a secret)' if SECRET.search(x) else x)
+                for i, x in enumerate(self.repo.lines(path)[first - 1:last])]
+        return rows[:SHOWN] + ([f'       … {len(rows) - SHOWN} more'] if len(rows) > SHOWN else [])
+
+    def pick(self, ids):
+        """Find statements by id.
+
+        Parameters
+        ----------
+        ids : list of str
+            The ids.
+
+        Returns
+        -------
+        list of dict
+            The statements. Stops at an id that isn't behind.
+        """
+        for i in ids:
+            if i not in self.behind:
+                sys.exit(f'{i} is not one of the statements that are behind. Run update.py {self.guide} to list them.')
+        return [self.behind[i] for i in ids]
+
+    def try_out(self, found, section):
+        """Check the sources of new wording.
+
+        Parameters
+        ----------
+        found : list of dict
+            Its statements, as ``in_section()`` gives them.
+        section : str
+            The section it's for.
+
+        Returns
+        -------
+        list of dict
+            Their entries for the ledger. Stops if a source can't be right.
+        """
+        rows, wrong = [], []
+        for s in found:
+            row, bad = row_for(dict(s, section=section), self.repo, {})
+            rows.append(row)
+            wrong += bad + ([f'“{s["text"][:70]}” has no source'] if row['source'] == 'unsourced' else [])
+        if wrong:
+            sys.exit('Not drafted:\n' + '\n'.join(f'  ✗ {w}' for w in wrong))
+        return rows
+
+    def draft(self, s, after, src=None):
+        """Keep new wording for a statement.
+
+        Parameters
+        ----------
+        s : dict
+            The statement.
+        after : str
+            The new wording. Nothing takes the statement out.
+        src : str, optional
+            A diagram box's source.
+        """
+        after = after.strip()
+        if s['kind'] == 'box':
+            words = after.split('\n')
+            if not after or not src:
+                sys.exit('A diagram box needs its title and lines, and --src. To take one out, edit diagrams.py.')
+            rows = self.try_out([dict(id=s['id'], kind='box', text=' · '.join(words), src=src, absent='', said='', codes=words[1:], links=[])], s['section'])
+        else:
+            found = in_section(after, s['section']) if after else []
+            tag = dict(paragraph='p', bullet='li', row='tr', quote='pre')[s['kind']]
+            if after and (not found or not re.match(rf'<{tag}\b', after) or found[0]['at'] or found[0]['stop'] != len(after)):
+                sys.exit(f'The draft for {s["id"]} has to be one whole <{tag}>, with its data-src.')
+            rows = self.try_out(found, s['section'])
+        self.drafts[s['id']] = dict(after=after, rows=rows, marks=self.marks(rows), agreed=False, shown=False, **(dict(src=src) if src else {}))
+        s['behind']['wrong'] = True
+
+    def quotes(self):
+        """Draft every code quote that is behind and has a place to be copied from."""
+        for sid, s in self.behind.items():
+            if s['kind'] != 'quote' or (sid in self.drafts and not self.drafts[sid].get('problem')):
+                continue
+            to = self.now(s).get(plain_ref(s['rests'][0]))
+            if not to or not places(to)[0][1]:
+                continue
+            path, first, last = places(to)[0]
+            code = self.repo.lines(path)[first - 1:last]
+            if any(SECRET.search(x) for x in code):
+                continue
+            text = section_text(self.guide, s['section'])
+            was = next(x for x in in_section(text, s['section']) if x['id'] == sid)
+            block = text[was['at']:was['stop']]
+            shifted = textwrap.dedent('\n'.join(code))
+            old = html.unescape(re.sub(r'<[^>]+>', '', block[block.index('>') + 1:])).split('\n')
+            start = places(s['rests'][0].split('@')[0])[0][1]
+            blocks = difflib.SequenceMatcher(None, [x.strip() for x in old], [x.strip() for x in code], False).get_matching_blocks()
+            same = {start + m.a + i: first + m.b + i for m in blocks for i in range(m.size)}
+            head = re.sub(r'(data-title=")[^"]*', lambda m: m.group(1) + html.escape(anchors.respec(html.unescape(was['text']), {plain_ref(s['rests'][0]): to})), block[:block.index('>') + 1])
+            head = anchors.relight(head, same.get)
+            self.draft(s, f'{head}<code>{html.escape(shifted, quote=False)}</code></pre>')
+            self.drafts[sid]['agreed'] = True      # copied, so there's nothing for a second reader to judge
+
+    def still_true(self, s, src=None, absent=None):
+        """Give a statement that is still true the lines it rests on now.
+
+        Parameters
+        ----------
+        s : dict
+            The statement.
+        src, absent : str, optional
+            Its sources, when they aren't simply the lines that took the old ones' place.
+        """
+        if s['kind'] == 'quote':
+            sys.exit(f'{s["id"]} is a code quote. Its new text is drafted already: see show.')
+        found = [x for x in s['behind']['broke'] if x.startswith('no ')]
+        move = self.now(s)
+        if (found and not absent) or (not src and not all(move.values())):
+            sys.exit(f'{s["id"]}: say what it rests on now, with --src or --absent. ' + ('A search it relied on finds something.' if found else 'Its old lines are gone.'))
+        moves = {k: v for k, v in move.items() if v and v != k}
+        if (src or absent) and s['kind'] != 'box':
+            path = os.path.join(self.guide, 'sections', s['section'] + '.html')
+            attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent)) if v}
+            write(path, anchors.set_source(read(path), s['section'], s['id'], attrs))
+        elif src:
+            sys.exit(f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.')
+        if moves:
+            keep_current.rewrite(self.guide, [s], {s['id']: moves})
+        self.release({s['id']})
+
+    def release(self, ids):
+        """Read some statements from the code again, and keep the rest behind.
+
+        Parameters
+        ----------
+        ids : set of str
+            The ones that aren't behind any more.
+        """
+        rows = [s for s in self.ledger['statements'] if s.get('behind') and s['id'] not in ids]
+        ledger, wrong = make(self.guide, dict(statements=rows, lines=self.ledger['lines']))
+        if wrong:
+            sys.exit('The sources are not right yet:\n' + '\n'.join(f'  ✗ {w}' for w in wrong))
+        save(self.guide, ledger)
+        self.ledger = ledger
+        self.behind = {s['id']: s for s in ledger['statements'] if s.get('behind')}
+        self.drafts = {k: v for k, v in self.drafts.items() if k in self.behind}
+
+    def apply(self, ids):
+        """Put drafts in the guide.
+
+        Parameters
+        ----------
+        ids : list of str
+            Which ones.
+
+        Returns
+        -------
+        list of str
+            A line for each change.
+        """
+        notes, texts = [], {}
+        code = read(os.path.join(self.guide, 'diagrams.py'))
+        boxes = keep_current.boxes_of(self.guide, self.cfg)
+        for sid in {self.behind[i]['section'] for i in ids if self.behind[i]['kind'] != 'box'}:
+            text = section_text(self.guide, sid)
+            for s in sorted((x for x in in_section(text, sid) if x['id'] in ids), key=lambda x: -x['at']):
+                after = self.drafts[s['id']]['after']
+                text = text[:s['at']] + after + text[s['stop']:]
+            texts[os.path.join(self.guide, 'sections', sid + '.html')] = text
+        edits = []
+        for i in ids:
+            s, draft = self.behind[i], self.drafts[i]
+            now = ' '.join(r['text'] for r in draft['rows'])
+            notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + (f'became “{now[:160]}”' if now else 'was taken out'))
+            if s['kind'] == 'box':
+                edits += self._box_edits(code, boxes[i], draft)
+        data = code.encode()
+        for start, end, new in sorted(edits, reverse=True):
+            data = data[:start] + repr(new).encode() + data[end:]
+        if edits:
+            texts[os.path.join(self.guide, 'diagrams.py')] = data.decode()
+        for path, text in texts.items():
+            write(path, text)
+        self.release(set(ids))
+        return notes
+
+    def _box_edits(self, code, box, draft):
+        """Work out the changes to diagrams.py for one box.
+
+        Parameters
+        ----------
+        code : str
+            diagrams.py.
+        box : tuple
+            Its diagram and node id.
+        draft : dict
+            Its draft.
+
+        Returns
+        -------
+        list of tuple
+            ``(start, end, value)`` for each text. Stops when the box isn't written out in a way that can be changed here.
+        """
+        have, (title, *lines) = anchors.box_strings(code).get(box, {}), draft['after'].split('\n')
+        if len(have.get('title', [])) != 1 or len(have.get('src', [])) != 1 or len(have.get('lines', [])) != len(lines):
+            sys.exit(f'The box {box[1]} in {box[0]} can\'t be changed from here: edit diagrams.py, then run update.py true on it.')
+        return [(a, b, new) for (a, b, _), new in zip(have['title'] + have['lines'] + have['src'], [title, *lines, draft['src']])]
+
+    def keep(self):
+        """Write the drafts and the ledger."""
+        save(self.guide, self.ledger)
+        if self.drafts:
+            write(self.path, json.dumps(self.drafts, indent=1, ensure_ascii=False) + '\n')
+        elif os.path.exists(self.path):
+            os.remove(self.path)
+
+    def ready(self):
+        """List the drafts that can go in.
+
+        Returns
+        -------
+        list of str
+            Ids, in the guide's order.
+        """
+        return [i for i in self.behind if i in self.drafts and self.drafts[i]['agreed']]
+
+    def listing(self):
+        """Write what has to be read again.
+
+        Returns
+        -------
+        list of str
+            Its lines.
+        """
+        out, shown = [f'{progress.plural(len(self.behind), "statement")} behind, at {self.ledger["commit"][:7]}'], set()
+        for sid, s in self.behind.items():
+            state = '✎ Drafted' if sid in self.drafts else '✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again'
+            out += ['', f'{state} · {sid} · {self.titles.get(s["section"], s["section"])} ({s["kind"]})', f'  {s["text"][:600]}']
+            now = self.now(s)
+            for ref in s.get('rests', []):
+                was = plain_ref(ref)
+                if was not in s['behind']['broke']:
+                    continue
+                out.append(f'  was {was} at {s["behind"]["at"][:7]}, now {now[was] or "gone"}' + (' (shown above)' if ref in shown else ''))
+                if ref in shown:
+                    continue
+                shown.add(ref)
+                if places(was)[0][1]:
+                    out += [f'    - {x}' for x in self.ledger['lines'][ref].get('code', [])]
+                    out += [f'    + {x}' for x in (self.code(now[was]) if now[was] else [])]
+                elif now[was]:
+                    out.append(f'    see: git -C {self.repo.path} diff {s["behind"]["at"][:7]} {self.ledger["commit"][:7]} -- {was}')
+            for a in s.get('absent', []):
+                hits = self.repo.matches(a['pattern'], a['in'])
+                if hits:
+                    out.append(f'  searched {" ".join(a["in"]) or "."} for {a["pattern"]}: found {len(hits)}, first in {hits[0]}')
+        return out
+
+    def review(self):
+        """Write the update to approve.
+
+        Returns
+        -------
+        list of str
+            Its lines.
+        """
+        ready = self.ready()
+        out = [f'{progress.plural(len(ready), "change")} to approve, in {progress.plural(len({self.behind[i]["section"] for i in ready}), "section")}']
+        for i in ready:
+            s, draft = self.behind[i], self.drafts[i]
+            rests = list(dict.fromkeys(r for row in draft['rows'] for r in row.get('rests', [])))
+            out += ['', f'{self.titles.get(s["section"], s["section"])}' + (' · code quote, copied from the file' if s['kind'] == 'quote' else ''),
+                    f'  Before · {s["behind"]["at"][:7]}', *(f'    {x}' for x in textwrap.wrap(s['text'], 100)),
+                    f'  After · {", ".join(rests) or "no lines"}',
+                    *(f'    {x}' for x in textwrap.wrap(' '.join(r['text'] for r in draft['rows']) or '(taken out)', 100))]
+            for ref in rests if s['kind'] != 'quote' else rests[:1]:
+                out += [f'  {ref}'] + [f'  {x}' for x in self.code(ref)]
+        read_by = sum(self.behind[i]['kind'] != 'quote' for i in ready)
+        rest = [i for i in self.behind if i not in ready]
+        out += ['', 'Checked before you see it', '  ✓ Every source and every quoted line is in the repo at ' + self.ledger['commit'][:7]]
+        out += [f'  ✓ A second reader checked {progress.plural(read_by, "draft")} against the code'] if read_by else []
+        out.append('  ✓ No other statement rests on lines that changed' if not rest else
+                   f'  ◆ {progress.plural(len(rest), "more statement")} still to read again or to be agreed')
+        return out
+
+
+def finish(update, log):
+    """Build the guide after a step, and hand the panel its status.
+
+    Parameters
+    ----------
+    update : Update
+        The update.
+    log : dict
+        What was recorded in progress.json.
+
+    Returns
+    -------
+    str
+        What went wrong with the build, or nothing.
+    """
+    problem = keep_current.build(update.guide)
+    status = progress.view(update.guide, log)
+    status['update'] = [dict(section=update.titles.get(update.behind[i]['section'], ''), before=update.behind[i]['text'][:300],
+                             after=' '.join(r['text'] for r in update.drafts[i]['rows'])[:300] or '(taken out)',
+                             rests=[r for row in update.drafts[i]['rows'] for r in row.get('rests', [])]) for i in update.ready()]
+    path = os.path.join(update.guide, 'qa', 'status.json')
+    progress.dump(path, status)
+    print('explainer-status: ' + path.replace(os.sep, '/'))
+    return problem
+
+
+def main():
+    """Take one step of the review."""
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('guide')
+    ap.add_argument('action', nargs='?', default='list', choices=ACTIONS)
+    ap.add_argument('ids', nargs='*')
+    ap.add_argument('--src')
+    ap.add_argument('--absent')
+    ap.add_argument('--by-rule', action='store_true')
+    a = ap.parse_intermixed_args()
+    guides = guides_for(a.guide)
+    if len(guides) > 1:
+        sys.exit('More than one guide is next to it. Name one:\n' + '\n'.join(guides))
+    guide = guides[0]
+    if a.action in ('true', 'wrong', 'draft', 'drop', 'agreed') and not a.ids:
+        ap.error(f'{a.action} takes the ids that update.py {a.guide} lists')
+    record = os.path.join(guide, 'progress.json')
+    log = progress.load(record, progress.EMPTY)
+    stood = progress.standing(guide, log)
+    clean, u, notes, title, by = keep_current.is_clean(guide), Update(guide), [], '', 'script'
+    if a.action == 'true':
+        for s in u.pick(a.ids):
+            u.still_true(s, a.src, a.absent)
+            notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true')
+        title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
+    elif a.action == 'wrong':
+        for s in u.pick(a.ids):
+            s['behind']['wrong'] = True
+    elif a.action == 'draft':
+        if len(a.ids) != 2:
+            ap.error('draft takes an id and a file, or - for stdin')
+        s, = u.pick(a.ids[:1])
+        u.draft(s, sys.stdin.read() if a.ids[1] == '-' else read(os.path.expanduser(a.ids[1])) or sys.exit(f'{a.ids[1]} is empty or not there'), a.src)
+    elif a.action == 'drop':
+        for s in u.pick(a.ids):
+            u.draft(s, '')
+    elif a.action == 'agreed':
+        for s in u.pick(a.ids):
+            if s['id'] not in u.drafts:
+                sys.exit(f'{s["id"]} has no draft to agree with.')
+            draft = u.drafts[s['id']]
+            draft.update(agreed=True, marks=u.marks(draft['rows']))
+            draft.pop('problem', None)
+    elif a.action in ('stop-asking', 'ask-again'):
+        log['trust'] = a.action == 'stop-asking'
+    elif a.action == 'apply':
+        if a.by_rule and not log['trust']:
+            sys.exit('Nobody said to stop asking. Show the update, and wait for a yes.')
+        ids = a.ids or u.ready()
+        u.pick(ids)
+        late = [i for i in ids if i not in u.ready()]
+        unseen = [i for i in ids if i not in late and not u.drafts[i]['shown']]
+        if late or not ids:
+            sys.exit('Not put in. ' + (f'No second reader has agreed with: {", ".join(late)}' if late else 'There is no draft that a second reader agreed with.'))
+        if unseen and not a.by_rule:
+            sys.exit('Not put in. Nobody has seen these yet, so nobody can have said yes to them. Run show first: ' + ', '.join(unseen))
+        notes, by = u.apply(ids), 'rule' if a.by_rule else 'person'
+        title = f'Update {progress.plural(len(ids), "statement")} for {u.ledger["commit"][:7]}'
+    if a.action == 'show':
+        for i in u.ready():
+            u.drafts[i]['shown'] = True
+    elif a.action not in ('stop-asking', 'ask-again'):
+        u.quotes()
+    u.keep()
+    if notes:
+        progress.stamp(guide, log, stood)
+    if notes or a.action in ('stop-asking', 'ask-again'):
+        progress.dump(record, log)
+    problem = finish(u, log)
+    if clean and not keep_current.is_clean(guide):
+        keep_current.commit(guide, title or f'Update under way: {a.action}', by, notes)
+    if a.action == 'list':
+        print('\n'.join(u.listing()))
+    elif a.action == 'show':
+        print('\n'.join(u.review()))
+    else:
+        for n in notes:
+            print('✓', n)
+        left = [i for i in u.behind if i not in u.drafts]
+        print(f'{len(u.behind)} behind: {len(left)} to read again or draft, {len(u.drafts) - len(u.ready())} to be agreed, {len(u.ready())} to approve'
+              if u.behind else f'Every statement matches the code at {u.ledger["commit"][:7]}.')
+        if notes and not clean:
+            print('Not committed: the guide had changes of its own. Commit it when they are done.')
+    if problem:
+        sys.exit(f'✗ The page did not build: {problem}')
+
+
+if __name__ == '__main__':
+    main()

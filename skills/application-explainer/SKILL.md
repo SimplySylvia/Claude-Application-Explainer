@@ -1,9 +1,11 @@
 ---
 name: application-explainer
-description: Builds a self-contained HTML "Product & Engineering Guide" for the application repo you're in — product overview, features, site map, architecture diagrams, tech stack, environments, local dev, testing, glossary with hover definitions, search, optional screenshots — with every claim verified against the code. Use when someone asks for an explainer, onboarding guide or docs, system or architecture overview, tech-stack breakdown, "explain this codebase/app", or a documentation site for a whole app or repo, and to update a guide it built earlier after the code changed. Not for single-file questions, README edits, API reference docs, or a guide to one technology and how the app uses it (that's topic-explainer).
+description: Builds a self-contained HTML "Product & Engineering Guide" for the application repo you're in — product overview, features, site map, architecture diagrams, tech stack, environments, local dev, testing, glossary with hover definitions, search, optional screenshots — with every claim verified against the code. Use when someone asks for an explainer, onboarding guide or docs, system or architecture overview, tech-stack breakdown, "explain this codebase/app", or a documentation site for a whole app or repo. Not for single-file questions, README edits, API reference docs, a guide to one technology and how the app uses it (that's topic-explainer), or bringing a guide up to date after the code changed (that's update-guide).
 ---
 
 # Application explainer
+
+Part of Engram, which was called Application Explainer until 2.0.
 
 Produces one self-contained HTML file per app: five part pages (Product, Engineering, Operations, Working process, Reference) with a sidebar, ⌘K search, SVG diagrams with a pan/zoom viewer, an auto-linked glossary, dark and light themes, and an optional screenshot gallery. Every claim is verified against the repo.
 
@@ -19,7 +21,7 @@ Produces one self-contained HTML file per app: five part pages (Product, Enginee
 - **Always stop and ask before** an account change (flags or roles), OAuth consent, deploying, sharing or publishing, and capturing screens that may show real personal data. No earlier answer covers these.
 - **Say where it stands with `progress.py`,** never from memory. It reads the files, prints what to paste in the chat, and feeds the panel. Written and checked are different things, counted apart. `references/moments.md` has the words for each moment.
 - After every phase: build, update `GUIDE/PROGRESS.md`, commit the guide folder, and paste what `progress.py` prints.
-- **Resuming or updating?** If `GUIDE/PROGRESS.md` exists, read it first and continue from the first unticked phase. To refresh a finished guide after the code changed, follow [Updating an existing guide](#updating-an-existing-guide).
+- **Resuming or updating?** If `GUIDE/PROGRESS.md` exists, read it first and continue from the first unticked phase. To refresh a finished guide after the code changed, use the `update-guide` skill.
 
 ## Workflow
 
@@ -109,24 +111,7 @@ Details for each phase are in `references/workflow.md`. Don't tick a phase until
 
 ## Updating an existing guide
 
-When the code has moved on since a guide was built, update only what changed:
-
-1. Read `GUIDE/PROGRESS.md`. If the guide has no `progress.json`, it's from before checks were recorded: run `progress.py GUIDE adopt` once, before any edit. Then run:
-   ```bash
-   python3 SKILL_DIR/scripts/changed_since.py GUIDE
-   ```
-   ```bash
-   python3 SKILL_DIR/scripts/check_statements.py GUIDE
-   ```
-   The second lists the statements whose lines changed, and is the one to go by. It needs `statements.json`; a guide without one gets it from `ledger.py GUIDE`, run before you change anything. The first diffs the repo from `SOURCE_COMMIT` in `guide_config.py` and lists the **affected** sections (they cite a changed file or folder) and changed files that **no section cites**. If the guide has technology deep dives (`TOPICS`), it also flags their docs as `DOCS STALE` after 90 days: refresh those with the topic-explainer skill's Updating steps.
-2. Tell the user what changed and which sections you plan to re-check. Don't rebuild sections nobody asked about.
-3. Read each statement marked `◆ To read again` against its lines, and fix its wording or its source. Give a `↻ Moved` one its new lines. Run a `section-verifier` on the sections you changed, and a `repo-researcher` on any area with significant uncited changes (a new service, routes, jobs, or infra). Apply findings and record the checks as in phase 4.
-4. To pick up the newest look and fixes, run `python3 SKILL_DIR/scripts/update_engine.py GUIDE` (and the hub's folder, if it has one). It keeps the guide's own `tokens.css` and icons.
-5. Rebuild, run QA on both outputs, then run `progress.py GUIDE receipt`, record the new commit and commit the guide:
-   ```bash
-   python3 SKILL_DIR/scripts/changed_since.py GUIDE --mark
-   ```
-6. Re-share through the same channel recorded in the guide README. If the guide is on a hub, the build already refreshed it; re-share the hub with it.
+That's the `update-guide` skill (`../update-guide/SKILL.md`). After each commit a script fixes line numbers that only moved and marks the statements that have to be read again. The skill reads those, drafts new wording, and shows it before it goes in. If the guide was shared, share it again through the channel recorded in its README, and the hub with it.
 
 ## Guide hubs
 
@@ -136,10 +121,10 @@ When a repo has more than one guide, a hub links them: one page that features th
 
 | Path | What |
 |---|---|
-| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `statements.py`, `sources.py`, `icons.py` (+ `icons/`), `styles/`, `scripts/`, `fonts/`. Its `README.md` names every file |
+| `engine/` | Build engine, copied into each guide as `build/`: `build.py`, `layout.py`, `diagram.py`, `statements.py`, `sources.py`, `behind.py`, `icons.py` (+ `icons/`), `styles/`, `scripts/`, `fonts/`. Its `README.md` names every file |
 | `hub/` | Guide hub engine, copied into each hub as `build/`: `build.py`, `hub.css`, `hub.js`, `nav.src.js` (the Guides menu and reading position, written out as `nav.js`), and the `hub_config.py` template |
 | `starter/` | New-guide template: `guide_config.py`, `diagrams.py`, `shots.py`, `outline.json`, `PROGRESS.md`, skeleton `sections/` |
-| `scripts/` | `scan_repo.py` a first look at a repo · `progress.py` where a guide stands, and its receipt · `quotes.py` quoted code against the repo · `ledger.py` what each statement rests on · `check_statements.py` which of them a change may have broken · `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `update_engine.py` newest engine for a guide or hub · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
+| `scripts/` | `scan_repo.py` a first look at a repo · `progress.py` where a guide stands, and its receipt · `quotes.py` quoted code against the repo · `ledger.py` what each statement rests on · `check_statements.py` which of them a change may have broken · `keep_current.py` runs after a commit: fixes moved lines, marks the rest · `update.py` the review of new wording · `new_guide.py` scaffold (also `--topic` / `--into` for topic-explainer) · `new_hub.py` guide hub (and `--connect`) · `update_engine.py` newest engine for a guide or hub · `qa_check.py` headless Chrome checks · `extract_text.py` text + glossary candidates · `merge_glossary.py` · `changed_since.py` stale sections · `fetch_icons.py` |
 | `references/` | `workflow.md` phase details · `moments.md` what to say at each point · `sections.md` catalog · `authoring.md` HTML/diagram/styling · `agent-prompts.md` · `screenshots.md` · `sharing.md` · `hub.md` guide hubs · `lessons.md` tooling gotchas |
 | `apps-script/Code.gs` | Optional: serve the guide from Google Drive to signed-in company accounts |
 | `PROMPT.md` | Kickoff prompt for agents that don't load skills |

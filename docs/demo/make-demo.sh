@@ -49,5 +49,7 @@ cat > "$DEMO/index.html" <<'HTML'
 HTML
 echo "Wrote docs/demo/"
 if [ "${1:-}" != "--no-screenshots" ]; then
-  python3 "$DEMO/capture.py" "$DEMO" "$ROOT/docs/images"
+  bash "$ROOT/evals/_fixture/catch-order-errors.sh"          # one guide after a commit, for its own picture
+  python3 "$SKILL/scripts/keep_current.py" shopfront-guide
+  python3 "$DEMO/capture.py" "$DEMO" "$ROOT/docs/images" shopfront-guide/shopfront-guide.html
 fi

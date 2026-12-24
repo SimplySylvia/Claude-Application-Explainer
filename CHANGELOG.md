@@ -3,6 +3,26 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## 2.0.0 (2026-12-23)
+
+The plugin is called **Engram**, because its guides now remember what they rest on and keep up with the code.
+
+- **After a commit, a script checks the guide in the background.** Line numbers that only moved are fixed. Statements whose code
+  changed are marked. It uses no model, and never holds up a commit or a reply. It's on for guides finished on this computer;
+  `git config engram.check false` in the guide's folder turns it off.
+- **Review an update before and after.** The new `update-guide` skill reads only the marked statements, drafts new wording for
+  those that stopped being true, and shows each change with the code behind it. Nothing goes in until you say yes. You can
+  tell it to stop asking.
+- **Readers see what's behind.** A marked statement says when it was true and which file changed. The header and the hub say how
+  many there are, and a guide that matches says which commit it matches.
+- **A folder as a source** now means which files are in it, not what each of them says. Give lines when the contents matter.
+
+### The new name
+
+- Installs move over when you update the marketplace. `/application-explainer` and `/topic-explainer` still work. Full commands
+  start with `/engram:` now, so one typed as `/application-explainer:topic-explainer` has to change.
+- Guides made with earlier versions build as they are. To give one the check, say "update the guide".
+
 ## 1.9.0 (2026-12-23)
 
 Every statement in a guide knows which lines of code it rests on.

@@ -1,6 +1,6 @@
 ---
 name: glossary-drafter
-description: Drafts glossary rows for one area of an application-explainer guide (usually the terms a glossary-scout picked), verified against the app repo. Reads the repo and guide; writes only its own draft file in the guide's qa/glossary-work folder.
+description: Drafts glossary rows for one area of an Engram guide (usually the terms a glossary-scout picked), verified against the app repo. Reads the repo and guide; writes only its own draft file in the guide's qa/glossary-work folder.
 tools: Read, Grep, Glob, Write
 ---
 

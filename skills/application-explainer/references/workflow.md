@@ -94,4 +94,4 @@ If the user wants to share it, share internally only (`sharing.md`), and record 
 
 ## Updating a guide later
 
-Follow "Updating an existing guide" in `SKILL.md`: `scripts/changed_since.py GUIDE` lists the sections that cite files changed since `SOURCE_COMMIT`, plus changed files no section cites. Re-verify those, rebuild, run QA, get the receipt again, then `changed_since.py GUIDE --mark` to record the new commit. Guides scaffolded before `SOURCE_COMMIT` existed can add `SOURCE_REPO` and `SOURCE_COMMIT` to `guide_config.py` by hand (the commit in the footer is where they were built from).
+Use the `update-guide` skill. The receipt turns the check after a commit on for this guide, by setting `engram.check` in its own git settings. A guide made before `SOURCE_COMMIT` existed needs `SOURCE_REPO` and `SOURCE_COMMIT` in `guide_config.py`, added by hand (the commit in the footer is where it was built from).

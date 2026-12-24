@@ -139,6 +139,7 @@ Claude writes to a **guide folder** outside the app repo (default: a sibling `<a
 ├── PROGRESS.md                       # phase checklist, scope, decisions, open questions (survives across sessions)
 ├── outline.json                      # the questions each part answers, what was left out and why
 ├── statements.json                   # what each statement rests on, written by ledger.py
+├── update.json                       # drafts of new wording, while an update waits for a yes
 ├── progress.json                     # which sections were checked, for progress.py
 └── README.md                         # how to rebuild, and how the guide is shared internally
 ```

@@ -233,7 +233,7 @@ def new_guide(a):
                   '- `build/`: the engine (copied from the skill; update it with its scripts/update_engine.py)\n')
     else:
         readme = (f'# {a.app} — Product & Engineering Guide\n\n'
-                  f'Internal guide to the `{values["__REPO_NAME__"]}` repository, built with the application-explainer skill.\n\n'
+                  f'Internal guide to the `{values["__REPO_NAME__"]}` repository, built with the application-explainer skill of the Engram plugin.\n\n'
                   f'```bash\npython3 build/build.py   # writes {name}.html (and -no-screenshots.html when screenshots exist)\n```\n\n'
                   '- `PROGRESS.md`: phase checklist, scope, decisions, and open questions (read it first when resuming)\n'
                   '- `outline.json`: the questions each part answers, what was left out and why, and what the code could not say\n'
