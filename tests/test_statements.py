@@ -191,7 +191,7 @@ class CheckTest(TempDirCase):
         write(path, text.replace('</section>', '<p data-ran="npm test, 14 Dec 2026: passes">Tests pass.</p></section>'))
         self.assertIn('name the lines that ran', self.script('ledger.py', self.guide).stdout)
         write(path, text.replace('</section>', '<p data-src="package.json:7" data-ran="npm test, 14 Dec 2026: passes">Tests pass.</p></section>'))
-        self.assertIn('1 of them was tried by running the code', self.script('ledger.py', self.guide).stdout)
+        self.assertIn('4 of them were tried by running the code', self.script('ledger.py', self.guide).stdout)
         write(os.path.join(self.app, 'package.json'), read(os.path.join(self.app, 'package.json')).replace('"jest"', '"vitest"'))
         self.commit()
         self.assertIn('tried: npm test, 14 Dec 2026: passes (before the change)', self.script('check_statements.py', self.guide).stdout)
