@@ -5,6 +5,31 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.2.0 (2026-12-24)
+
+What the first guide to a real app taught us: guides are easier to read, and easier to trust. New guides get all of this. For a
+guide you already have, ask Claude to move it to the new engine. Its sections stay as they are.
+
+### Added
+
+- **Every guide has Known problems and Making a change.** The problems Claude finds while reading go on a page of their own and in the receipt, not only in the outline. The second section says where common changes go and how to hand one in.
+- **A statement can say it was tried.** `data-ran` keeps what happened when the code was run, beside the lines that ran, and the Source panel shows it. When those lines change it no longer counts, until someone runs it again.
+- **Line numbers that point at the wrong lines stand out.** `ledger.py` marks a statement that names something its lines don't have but the rest of the file does, and lines with nothing on them. `ledger.py GUIDE --show <section>` prints each statement above its lines, for whoever checks it.
+
+### Changed
+
+- **Code is readable without scrolling sideways.** A long line goes on below, everywhere in the guide. The Source panel opens expanded over the page, with the statement at the top, and shows up to 60 lines of each source instead of 14. **Shrink** puts it beside the text, and the guide remembers which one you use.
+- **Diagrams fit a laptop's page.** A diagram now shrinks to fit until its text would be hard to read, and only then scrolls sideways. One drawn up to 1100 wide fits a window 1280 px wide; older ones, 1200 wide, fit from about 1360. New guides start with diagrams 1100 wide.
+- **Diagrams no longer grow on a wide screen.** They stop at the size they were drawn, so their text stays smaller than the page's.
+- **The button that shows a statement's source says so.** It now reads "Source", touches what it belongs to, and waits a moment before it leaves, so the pointer can reach it.
+
+### Fixed
+
+- **A guide can quote code that has a `TODO` in it.** The word in code quoted from the repo no longer counts as an unwritten part, so it doesn't hold up the receipt.
+- **The first look at a repo says when the project is over.** When the top of the README calls it deprecated, archived or no longer maintained, `scan_repo.py` prints that line, and the scope card asks whether you still want the guide.
+- **A guide works in a preview frame,** such as the one in the Claude app. Links between sections stay in the guide, and moving around no longer logs errors. `qa_check.py` tests this.
+- **No more warning about a "Sources:" line** for a section whose statements already name their sources.
+
 ## 2.1.0 (2026-12-24)
 
 Your guide is there when the code is reviewed, and it remembers what it used to say. No action needed.
