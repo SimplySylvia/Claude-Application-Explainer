@@ -8,7 +8,7 @@ restart Claude Code. If you installed from this repo's own marketplace, use `app
 ## 2.2.0 (2026-12-24)
 
 What the first guide to a real app taught us: guides are easier to read, and easier to trust. New guides get all of this. For a
-guide you already have, ask Claude to move it to the new engine. Its sections stay as they are.
+guide you already have, ask Claude to move it to the new engine; its sections stay as they are. No action needed.
 
 ### Added
 
