@@ -31,6 +31,10 @@ are none, say so.
 - A claim that something was checked, with no script or agent that checked it.
 - A secret, personal data, or a private guide's text sent somewhere public.
 
+**Docs and release**
+- A change under `skills/`, `agents/` or `hooks/` without a changelog fragment, `changelog.d/<slug>.md`.
+- `CHANGELOG.md` or `version` in `plugin.json` edited by anything but a release, made by `assets/src/release.sh`.
+
 ## Skip
 
 `docs/demo/*-guide/` and `docs/demo/*-guides/` are built from `docs/demo/source*/`. Review the source.

@@ -1,0 +1,55 @@
+name: Release
+
+# A version bump on main ships: claude plugin update reads plugin.json's version from main. Once CI passes on a
+# push to main, this publishes that version's GitHub release, titled "Engram X.Y.Z", with its CHANGELOG section as the
+# notes and a Full diff link from the last tagged version, and tags the commit CI tested vX.Y.Z if the tag isn't there
+# yet. A version that already has a release, the usual push, does nothing.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: publish the release for plugin.json's version
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          # The tags too: the Full diff link starts from the last version that has one.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          version=$(assets/src/release-notes.sh version)
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already has a release; nothing to publish"
+            exit 0
+          fi
+          assets/src/release-notes.sh check
+          assets/src/release-notes.sh notes "$version" --repo "$GH_REPO" > "$RUNNER_TEMP/notes.md"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            # Tagged by hand before this workflow ran: publish on that tag, wherever it points.
+            gh release create "$tag" --verify-tag --title "Engram $version" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          else
+            gh release create "$tag" --target "$SHA" --title "Engram $version" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          fi
+          echo "published $tag"

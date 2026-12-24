@@ -32,10 +32,12 @@ python3 -m unittest discover -s tests -t tests     # about two minutes
 python3 -m numpydoc lint $(git ls-files -co --exclude-standard "*.py" ":!:*starter*" ":!:docs/demo/source*")
 docs/demo/make-demo.sh --no-screenshots            # then commit docs/demo/ if it changed
 python3 tests/replay.py <repo> --commits 20         # after a change to the check: nothing may be missed
+bats tests/assets                                  # after a change in assets/src/
+assets/src/release-notes.sh check                  # this version's release notes
 claude plugin validate .                           # the warning about the root CLAUDE.md is expected
 ```
 
-A change under `skills/`, `agents/` or `hooks/` needs a new `version` in `.claude-plugin/plugin.json` and a
-`CHANGELOG.md` entry; CI checks it.
+A change under `skills/`, `agents/` or `hooks/` needs a changelog fragment, `changelog.d/<slug>.md`; CI checks it. Only a
+release edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json` (CONTRIBUTING.md, "Releasing").
 
 Reviews follow `REVIEW.md`.

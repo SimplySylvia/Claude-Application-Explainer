@@ -19,6 +19,8 @@ You need Python 3.9+ and Google Chrome or Chromium. The engine and scripts use t
 | `docs/` | [`HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) workflow and agents; [`WHAT-IT-GENERATES.md`](docs/WHAT-IT-GENERATES.md) what is in each guide; `demo/` live demo (a hub, the main guide, and a topic guide) and their sources; `images/` screenshots for the README and docs (served by GitHub Pages) |
 | [`evals/`](evals/) | `claude plugin eval` suite: trigger, near-miss, and end-to-end cases on a small fixture app |
 | `hooks/` | The panel beside the chat and the band above the prompt ([README](hooks/README.md)). `types/` has the shape of the status file they read |
+| [`assets/src/`](assets/src/) | The scripts that make a release and check its notes |
+| `changelog.d/` | Release notes waiting for the next release, one file per change |
 | [`tests/`](tests/) | Unit tests, and `replay.py`, which tries the check after a commit on real repos |
 | [`PRD.md`](PRD.md) · [`CLAUDE.md`](CLAUDE.md) · [`REVIEW.md`](REVIEW.md) | The build plan · rules for Claude Code in this repo · what a review looks for |
 | `.github/` | CI workflow, issue templates, and the pull request template |
@@ -52,8 +54,11 @@ python3 -m numpydoc lint $(git ls-files -co --exclude-standard "*.py" ":!:*start
 
 The panel and band have their own tests, which run inside Claude Code: `claude plugin test .`.
 
+The release scripts are bash, and have [bats](https://github.com/bats-core/bats-core) tests: `bats tests/assets`. They
+also need `jq`.
+
 CI runs all of these on every push and pull request, along with the demo build and QA. On pull requests, it also checks
-that changes to `skills/` or `agents/` bump the version.
+that a change under `skills/`, `agents/` or `hooks/` has a changelog fragment.
 
 ## Evals
 
@@ -94,6 +99,129 @@ rebuilding without changes leaves the files untouched.
 
 ## Releasing
 
-Bump `version` in `.claude-plugin/plugin.json` when you change the skill or agents, and move the `Unreleased`
-notes in [`CHANGELOG.md`](CHANGELOG.md) under the new version. Users pick it up with `/plugin marketplace update`,
-and the version badge above updates automatically.
+**A change under `skills/`, `agents/` or `hooks/` gets a changelog fragment,** and CI checks that it has one. It adds
+its release notes in a file of its own, `changelog.d/<slug>.md`. `<slug>` is the task's slug; for a change made
+outside a task, pick a short name for the change (`check-without-progress.md`). The `changelog.d/` folder is always there:
+a release keeps it and its `README.md`, which is not a fragment.
+
+**A fragment's format.** Notes under any of three headings, in the wording of
+[`CHANGELOG.md`](CHANGELOG.md):
+
+```markdown
+### Added
+
+- **A release script.** `assets/src/release.sh <version>` gathers the changelog fragments into `CHANGELOG.md`.
+
+### Changed
+
+- **Changelog notes in a file per change.** A task writes its notes to `changelog.d/<slug>.md`.
+
+### Fixed
+
+- **The check after a commit no longer stops for a guide without a `progress.json`.** It did once an update had been put in.
+```
+
+Leave out a heading you have no note for. The release script refuses a fragment it can't place, so: only
+`### Added`, `### Changed` and `### Fixed`; no text above the first heading; each heading once, with at least one
+note under it; and no other line that starts with `#` (indent a code example inside a note).
+
+**A task never edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json`.** Two unmerged tasks that both
+did would conflict on the same lines. The one exception is a release's own diff.
+
+**Commit the fragments before you release.** The release deletes them, and git can bring back only a file that
+was committed.
+
+**To release,** on a branch from `main`, run
+
+```bash
+assets/src/release.sh <version>      # for example: assets/src/release.sh 2.2.0
+```
+
+- **It writes** a new `## <version> (<today's date>)` section into `CHANGELOG.md`, above the last release: the
+  fragments' notes under `### Added`, `### Changed` and `### Fixed`, fragments in the order of their file names.
+  It sets the version line of `.claude-plugin/plugin.json` to `<version>` and changes nothing else in that file.
+- **It deletes** the fragments and keeps `changelog.d/` and its `README.md`. Its output lists each fragment it
+  gathered.
+- **It refuses,** and changes nothing, when:
+  - there is no fragment;
+  - `<version>` is not `X.Y.Z` (no `v` in front), or is not higher than the current version;
+  - `CHANGELOG.md` already has a `## <version>` section;
+  - a fragment has no heading at all, text above its first heading, a heading other than the three, a heading
+    twice, or a heading with no note under it (the message names the file, and the line where there is one);
+  - `CHANGELOG.md` or `.claude-plugin/plugin.json` is missing, or `plugin.json` has no single version line, or a
+    version there that is not `X.Y.Z`.
+- **It does not commit, tag or push.** The section it writes is a draft: add the summary and fit each entry to
+  [Writing release notes](#writing-release-notes), run `assets/src/release-notes.sh check`, then commit. Leave the
+  tag to the Release workflow (below).
+
+**To undo a release you have not committed yet,** run this in the repo root:
+
+```bash
+git checkout HEAD -- CHANGELOG.md .claude-plugin/plugin.json changelog.d
+```
+
+If nothing in `changelog.d/` was ever committed, leave `changelog.d` out of that command: git has none to bring
+back. The script's output ends with the same command.
+
+`assets/src/release.sh --help` says the same. Users pick a release up with `claude plugin update engram@exocortex` once
+their marketplace refreshes (`engram@application-explainer` when they installed from this repo's own marketplace), and that reads the
+version on `main`, so a bump that lands on `main` ships.
+
+**Open the release as a pull request.** Merging it is what releases it.
+
+You don't tag or publish by hand. When CI passes on a push to `main`, the Release workflow
+(`.github/workflows/release.yml`) publishes the GitHub release for that version: titled `Engram X.Y.Z`, with the
+version's CHANGELOG section as its notes, tagged `vX.Y.Z` on the commit CI tested, and marked latest. A version that
+already has a release is skipped, so ordinary pushes publish nothing.
+
+CI's `release notes` step runs `assets/src/release-notes.sh check`, so a bump whose section is missing, undated, empty,
+or breaks a rule below fails before it ships. To preview the release as it will be published:
+
+```bash
+assets/src/release-notes.sh notes "$(assets/src/release-notes.sh version)" --repo SimplySylvia/Claude-Application-Explainer
+```
+
+### Writing release notes
+
+A version's CHANGELOG section is its release note, so write it for the person deciding whether to update, not for
+whoever built the change. The rules follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+[Common Changelog](https://common-changelog.org/), the release-notes part of
+[GitHub's docs style guide](https://docs.github.com/en/contributing/style-guide-and-content-model/style-guide), and
+[Kubernetes' release-notes guide](https://www.kubernetes.dev/docs/guide/release-notes/).
+
+```markdown
+## 2.2.0 (2027-01-15)
+
+One or two sentences on what this release brings. No action needed.
+
+### Action needed
+### Added
+### Changed
+### Deprecated
+### Removed
+### Fixed
+### Security
+```
+
+- **Summary first.** One or two sentences, at most 300 characters. End it with "No action needed." unless there's
+  an Action needed group.
+- **Action needed** holds the steps an update asks of you, such as running `update_engine.py` on a guide. The entry for the
+  change behind each step starts `**Breaking:**`, first in its group.
+- **Groups** come in the order above, each once. Leave out the empty ones.
+- **One entry, one change.** A bold lead-in that states what you now get, then at most two sentences: 800
+  characters in all. Link the docs for the rest.
+- **What the user sees, not how it was built.** Leave out module moves, tests, CI, and pixel values. A fix says
+  what no longer happens ("Tab no longer cuts off…"), never "Fixed a bug".
+- **Present tense, "you", and backticks** for commands, flags, files, and settings.
+- **Point to where it's explained.** End an entry with a link to the part of the README or `docs/` on the change, when there is one.
+  When the change is one you can see, also embed its image there under the entry: copy its `<img>` or
+  `<picture>` block, alt text and all, and swap each `images/…` path for its URL at the tag (below).
+- **Absolute links, pinned to the tag**: `https://github.com/SimplySylvia/Claude-Application-Explainer/blob/vX.Y.Z/README.md#section`
+  for a page, `…/raw/vX.Y.Z/docs/images/…` for an image. Relative links break on the release page. The workflow adds the
+  Full diff link, from the last version that has a tag.
+
+Wrap lines in the CHANGELOG as usual: `notes` joins them for the release, since GitHub shows every newline as a
+line break. `check` enforces the summary and its length, the group names and order, no empty group, the bold
+lead-ins, entry length (an image block doesn't count), "Fixed a bug", absolute links and image sources, alt text on
+every image, and the action signal. A link pinned to the release's own tag must name a file in that commit, and its
+`#section` a heading in that file. Whether a change is user-visible or breaking is your call.

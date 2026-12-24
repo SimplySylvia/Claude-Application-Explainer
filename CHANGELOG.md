@@ -1,22 +1,33 @@
 # Changelog
 
-All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
-copy with `/plugin marketplace update`.
+All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`. To update an
+installed copy, run `claude plugin marketplace update exocortex`, then `claude plugin update engram@exocortex`, and
+restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
+`engram@application-explainer`.
 
 ## 2.1.0 (2026-12-24)
 
-The guide is there when the code is reviewed, and remembers what it used to say.
+Your guide is there when the code is reviewed, and it remembers what it used to say. No action needed.
 
-- **Docs in a pull request.** The new `docs-in-pr` skill adds a section to the description with the statements that change when it
-  merges: what the guide says today, and what it will say. A pull request that changes none gets no heading. On a public repo it
-  asks before it quotes the guide. After the merge the approved wording goes in by itself.
-- **Guide history.** The guide's last section shows every update before and after, with who approved it, or that a script did it.
-  `undo.py` takes one back.
-- **A guide follows the default branch.** Commits on another branch no longer move its line numbers or mark its statements.
-  `git config engram.branch <name>` in the guide's folder picks another branch. A repo without a remote works as before.
-- **Fixed:** the check after a commit stopped working for a guide without a `progress.json` once an update had been put in.
+### Added
 
-Existing guides start their history at the next check. Run `update_engine.py` on them to show it.
+- **A pull request says what it changes in the guide.** The new `docs-in-pr` skill adds the statements that change to the
+  description, as they are today and as they will be, and the wording you approve goes in after the merge. On a public
+  repo it asks before it quotes the guide.
+- **A guide shows its history.** Its last section has every update before and after, with who approved it, or that a
+  script did, and `undo.py` takes one back. An existing guide starts its history at the next check; run
+  `update_engine.py` on it to show the section. See
+  [Keeping a guide up to date](https://github.com/SimplySylvia/Claude-Application-Explainer/blob/v2.1.0/docs/HOW-IT-WORKS.md#keeping-a-guide-up-to-date).
+
+### Changed
+
+- **A guide follows the default branch.** Commits on another branch no longer move its line numbers or mark its
+  statements. To follow another branch, run `git config engram.branch <name>` in the guide's folder.
+
+### Fixed
+
+- **The check after a commit no longer stops for a guide without a `progress.json`.** It did once an update had been put
+  in.
 
 ## 2.0.1 (2026-12-23)
 
