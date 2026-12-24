@@ -102,7 +102,7 @@ def wrap_section(section_html, sid):
     tuple
         The new HTML, and the subsections as ``[(id, title)]`` for the contents.
     """
-    m = re.match(r'(?s)(.*?<section id="[\w-]+">\s*)<h2>(.*?)</h2>(\s*<p class="sub">.*?</p>)?(.*)(</section>\s*)$', section_html)
+    m = re.match(r'(?s)(.*?<section id="[\w-]+">\s*)<h2>(.*?)</h2>(\s*<p class="sub"[^>]*>.*?</p>)?(.*)(</section>\s*)$', section_html)
     assert m, sid
     prefix, title, sub, body, suffix = m.groups()
     parts = re.split(r'(?m)^  <h3[^>]*>(.*?)</h3>\s*$', body)

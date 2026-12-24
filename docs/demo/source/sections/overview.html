@@ -6,16 +6,16 @@
     <div class="card" style="--accent: var(--c-client)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="users"></svg></span>Who uses it</h3>
       <ul>
-        <li><b>Shoppers</b>: browse the catalog, place orders, and look up an order by id</li>
-        <li><b>Staff</b>: add products through the admin catalog editor (behind the <span class="pill p-purple">newAdmin</span> flag)</li>
+        <li data-src="client/src/routes.jsx:9-11; README.md:3"><b>Shoppers</b>: browse the catalog, place orders, and look up an order by id</li>
+        <li data-src="client/src/routes.jsx:12-13; client/src/flags.js:1; README.md:4"><b>Staff</b>: add products through the admin catalog editor (behind the <span class="pill p-purple">newAdmin</span> flag)</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-run)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="dash"></svg></span>What it does</h3>
       <ul>
-        <li>Lists products and product details from PostgreSQL</li>
-        <li>Creates orders from a cart and rejects empty carts</li>
-        <li>Lets staff create products through <code>/api/admin</code></li>
+        <li data-src="server/routes/products.js:3-4">Lists products and product details from PostgreSQL</li>
+        <li data-src="server/routes/orders.js:4-8">Creates orders from a cart and rejects empty carts</li>
+        <li data-src="server/index.js:10; server/routes/products.js:6">Lets staff create products through <code>/api/admin</code></li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-edge)">
@@ -23,7 +23,7 @@
       <ul>
         <li><b>Web client</b>: a React single-page app built with Vite (<code>client/</code>)</li>
         <li><b>API</b>: one Express server on port 4000, shipped as a Docker image (<code>Dockerfile</code>)</li>
-        <li><b>Database</b>: PostgreSQL, reached through <code>DATABASE_URL</code></li>
+        <li data-src="server/db.js:1-2"><b>Database</b>: PostgreSQL, reached through <code>DATABASE_URL</code></li>
       </ul>
     </div>
   </div>

@@ -48,9 +48,9 @@ def term_ids(section_html):
         The section. ``<b>PR / Pull request</b>`` gets ``gl-pr-pull-request``.
     """
     def row(m):
-        term = html.unescape(re.sub(r'<[^>]+>', '', m.group(1)))
-        return f'<tr id="gl-{re.sub(r"[^a-z0-9]+", "-", term.lower()).strip("-")}"><td><b>{m.group(1)}</b>'
-    return re.sub(r'<tr><td><b>(.*?)</b>', row, section_html)
+        term = html.unescape(re.sub(r'<[^>]+>', '', m.group(2)))
+        return f'<tr id="gl-{re.sub(r"[^a-z0-9]+", "-", term.lower()).strip("-")}"{m.group(1)}><td><b>{m.group(2)}</b>'
+    return re.sub(r'<tr((?: data-[^>]*)?)><td><b>(.*?)</b>', row, section_html)
 
 
 def label_cells(section_html):

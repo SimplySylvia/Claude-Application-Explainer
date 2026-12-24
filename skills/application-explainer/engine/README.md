@@ -8,6 +8,8 @@ plugin. `update_engine.py` brings an older guide up to date.
 | `build.py` | Reads the guide's settings, sections, diagrams and screenshots, and writes one HTML file |
 | `layout.py` | The page around the sections: header, contents, pages, and sections that fold |
 | `diagram.py` | Draws diagrams as SVG from boxes and wires, checks their geometry, and writes the downward version for phones |
+| `statements.py` | Finds the statements in a section or diagram, and what each says it rests on |
+| `sources.py` | Puts those sources into the page |
 | `highlight.py` | Code blocks: colours, line numbers, lit lines and the Example tag |
 | `tables.py` | Labels table cells for phones, and gives glossary terms their links |
 | `gallery.py` | Screenshots: thumbnails in tables and the gallery |

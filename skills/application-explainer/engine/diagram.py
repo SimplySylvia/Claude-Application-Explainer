@@ -17,6 +17,7 @@ as a list, one box under the other, which phones show instead.
 import html
 
 from icons import ICONS
+from statements import make_id
 
 REGISTRY = {}
 
@@ -114,6 +115,7 @@ class Diagram:
         self.layers = {'zone': [], 'edge': [], 'node': [], 'label': []}
         self.nodes, self.zones, self.labels, self.edges = {}, [], [], []
         self.areas, self.details, self.lines = [], {}, []
+        self.ids, self.sources, self.seen = {}, {}, {}
         self.cats, self.kinds = set(), set()
         self.warn = []
 
@@ -138,7 +140,7 @@ class Diagram:
         self.zones.append((px, y - 9, lw, 18, label))
         self.areas.append((x, y, w, h, label))
 
-    def node(self, nid, x, y, w, cat, icon, title, lines=(), num=None, h=None):
+    def node(self, nid, x, y, w, cat, icon, title, lines=(), num=None, h=None, src=''):
         """Draw a box.
 
         Parameters
@@ -159,6 +161,8 @@ class Diagram:
             The walkthrough step it's part of.
         h : int, optional
             Height, when the usual one doesn't fit the layout.
+        src : str, optional
+            What the box rests on, written as in ``data-src``. Without it, the paths in ``lines`` are used.
 
         Returns
         -------
@@ -169,7 +173,9 @@ class Diagram:
         h = h or ((48 + 32 * n) if self.rows else 50 if n == 0 else 46 + 16 * n)
         color = CATS[cat][0]
         self.cats.add(cat)
-        out = [f'<g class="node c-{color}"{_step_attr(num)}>',
+        self.ids[nid] = make_id(self.name, ' '.join((title, *lines)), self.seen)
+        self.sources[nid] = src
+        out = [f'<g class="node c-{color}"{_step_attr(num)} data-st="{self.ids[nid]}">',
                f'<rect class="card" x="{x}" y="{y}" width="{w}" height="{h}" rx="12"/>',
                f'<rect class="wash" x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="url(#wash-{color})"/>',
                f'<rect class="badge" x="{x + 12}" y="{y + 12}" width="26" height="26" rx="8"/>',
@@ -365,7 +371,7 @@ class Diagram:
             An ``<li>``.
         """
         color, icon, title, lines, num = self.details[nid]
-        return (f'<li class="st-node c-{color}"{_step_attr(num)}>'
+        return (f'<li class="st-node c-{color}"{_step_attr(num)} data-st="{self.ids[nid]}">'
                 f'<span class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg></span>'
                 f'<span class="st-text"><b>{esc(title)}</b>{"".join(f"<span>{esc(t)}</span>" for t in lines)}</span>'
                 + ('' if num is None else f'<span class="num-ring">{num}</span>') + '</li>')

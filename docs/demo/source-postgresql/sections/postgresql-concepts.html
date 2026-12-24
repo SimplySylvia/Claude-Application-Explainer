@@ -1,7 +1,7 @@
 <!-- ============ CORE CONCEPTS ============ -->
 <section id="postgresql-concepts">
   <h2>Core concepts</h2>
-  <p class="sub">The ideas you need before reading Shopfront's database code, then each one in code. node-postgres publishes docs for its current release only; everything here also works on the 8.11 line Shopfront allows (see <a href="#postgresql-versions">Versions</a>).</p>
+  <p class="sub" data-src="none">The ideas you need before reading Shopfront's database code, then each one in code. node-postgres publishes docs for its current release only; everything here also works on the 8.11 line Shopfront allows (see <a href="#postgresql-versions">Versions</a>).</p>
   <table class="stack">
     <colgroup><col style="width:18%"><col><col style="width:22%"><col style="width:18%"></colgroup>
     <tr><th>Concept</th><th>What it means</th><th>In Shopfront</th><th>Official docs</th></tr>
@@ -42,7 +42,7 @@ const values = ['example', { color: 'blue' }];   // a plain object is sent as JS
 const { rows } = await pool.query(text, values);
 const newId = rows[0].id;                        // a string if the column is bigint/bigserial</code></pre>
 
-  <p><b>Run a transaction.</b> Not in Shopfront yet: an order plus stock changes would need one.</p>
+  <p data-absent="query\(.?(begin|commit) in server/"><b>Run a transaction.</b> Not in Shopfront yet: an order plus stock changes would need one.</p>
   <pre class="code" data-lang="js" data-title="Example (node-postgres docs)"><code>const client = await pool.connect();
 try {
   await client.query('BEGIN');
@@ -56,7 +56,7 @@ try {
   client.release();                      // always give the connection back
 }</code></pre>
 
-  <p><b>Turn a database error into a response</b> (Express 4). What Shopfront's handlers are missing.</p>
+  <p data-src="server/routes/orders.js:4-10; server/routes/products.js:3-6" data-absent="catch in server/"><b>Turn a database error into a response</b> (Express 4). What Shopfront's handlers are missing.</p>
   <pre class="code" data-lang="js" data-title="Example (node-postgres + Express 4 docs)"><code>app.post('/items', async (req, res, next) =&gt; {
   try {
     const { rows } = await pool.query('INSERT INTO items(name) VALUES($1) RETURNING id', [req.body.name]);
@@ -67,7 +67,7 @@ try {
   }
 });</code></pre>
 
-  <p><b>Start a local database and create a table.</b> Bind to <code>127.0.0.1</code> so it isn't reachable from your network.</p>
+  <p data-src="none"><b>Start a local database and create a table.</b> Bind to <code>127.0.0.1</code> so it isn't reachable from your network.</p>
   <pre class="code" data-lang="bash" data-title="Example (Docker official image)"><code>docker run --name pg-local -e POSTGRES_PASSWORD=&lt;local-password&gt; -p 127.0.0.1:5432:5432 -d postgres
 docker exec -it pg-local psql -U postgres</code></pre>
   <pre class="code" data-lang="sql" data-title="Example (PostgreSQL tutorial)"><code>CREATE TABLE items (

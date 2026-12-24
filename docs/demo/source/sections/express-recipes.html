@@ -12,7 +12,7 @@
   </table>
 
   <h3 style="margin-top:24px">Adding an endpoint, in code</h3>
-  <p>A cancel endpoint in the orders router, written the way the rest of the file is, plus the error handling it currently lacks:</p>
+  <p data-src="none">A cancel endpoint in the orders router, written the way the rest of the file is, plus the error handling it currently lacks:</p>
   <pre class="code" data-lang="js" data-title="server/routes/orders.js (example change)"><code>router.post('/:id/cancel', async (req, res, next) =&gt; {
   try {
     const { rows } = await db.query('update orders set status = $2 where id = $1 returning id', [req.params.id, 'cancelled']);
@@ -26,5 +26,5 @@
   <pre class="code" data-lang="js" data-title="test/orders.test.js (example)"><code>test('cancel needs a real order', async () =&gt; {
   await request(app).post('/api/orders/999/cancel').expect(404);
 });</code></pre>
-  <p class="caption">The <code>status</code> column is illustrative: the repo has no schema, so check the real table first. The test needs a database, unlike the existing empty-cart test.</p>
+  <p class="caption" data-src="test/orders.test.js:3-5" data-absent="create table|migrat|seed in .">The <code>status</code> column is illustrative: the repo has no schema, so check the real table first. The test needs a database, unlike the existing empty-cart test.</p>
 </section>

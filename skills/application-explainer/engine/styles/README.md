@@ -14,6 +14,7 @@ The build joins these into the page, in the order that `assets.py` lists. Only `
 | `content.css` | What sections are made of: cards, tables, pills, code, route trees |
 | `diagram.css` | Diagrams, their phone version and the viewer |
 | `walkthrough.css` | Numbered steps, and Previous and Next |
+| `sources.css` | Statements with a source, and the panel that shows it |
 | `search.css` | Search in the header |
 | `glossary.css` | Terms in the text and their cards |
 | `gallery.css` | Screenshots and their viewer |

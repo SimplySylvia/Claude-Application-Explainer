@@ -135,10 +135,11 @@ Boards: Stays true 5 and 6.
 `statements.json` sits in the guide's folder and is written by a script. A **statement** is one paragraph, bullet,
 table row, code quote or diagram box. Each has:
 
-- an id made from its section and its place, which stays the same while its wording does;
+- an id made from its section and its wording, so it stays the same wherever the statement moves in that section;
 - what it **rests on**: files with line ranges and a hash of those lines, and, for "nothing does this", the pattern
   that was searched for, where, and how many matches there were;
-- its **source**: the code, a page on the web, a person (with the name they gave), or `unsourced`.
+- its **source**: the code, a page on the web, a person (with the name they gave), a general term in the glossary, none
+  because it says nothing about the app, or `unsourced`.
 
 Sections carry the links in the markup (`data-src`, `data-absent`, `data-said`), so the text and what it rests on are
 edited together and reviewed together. Statements written before this are read as well as they can be from the paths

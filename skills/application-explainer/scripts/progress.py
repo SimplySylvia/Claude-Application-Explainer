@@ -14,7 +14,8 @@
     python3 progress.py <guide> receipt                      # the guide is finished, if everything holds
 
 A section is written when its file has no TODO left. It's checked when ``checked`` named it and its text hasn't changed since.
-``receipt`` refuses until every section is checked, every quote matches the repo and qa_check.py has passed on every page that was built.
+``receipt`` refuses until every section is checked, every statement has a source in statements.json (ledger.py writes it), every
+quote matches the repo and qa_check.py has passed on every page that was built.
 
 What was recorded is in <guide>/progress.json, which goes in the guide's git history. What to show is in <guide>/qa/status.json.
 Neither has times in it. Every state has a mark and a word, so it reads the same with no colour.
@@ -26,6 +27,7 @@ import os
 import re
 
 from guide_files import git, parts, read, repo_of, section_text, settings, write
+from ledger import make as make_ledger, summary, text_of
 from quotes import check as check_quotes
 
 EMPTY = dict(stage='outline', checked={}, by_writer=[], before={}, agents=[], fixed=[], dropped=[])
@@ -297,6 +299,15 @@ def missing(guide, s, log):
             why.append(f'{words}: {", ".join(ids)}')
     n, wrong = check_quotes(guide)
     why += wrong
+    ledger, broken = make_ledger(guide)
+    why += broken
+    loose = [x for x in ledger['statements'] if x['source'] == 'unsourced'
+             and log['before'].get(x['section']) != digest(section_text(guide, x['section']))]
+    if loose:
+        why.append(f'{plural(len(loose), "statement")} with no source; ledger.py --list names them. The first is in {loose[0]["section"]}: '
+                   f'“{loose[0]["text"][:70]}”')
+    if not broken and read(os.path.join(guide, 'statements.json')) != text_of(ledger):
+        why.append('statements.json is older than the sections: run ledger.py, then build and test the page again')
     qa = qa_results(guide)
     if not qa['passed']:
         why.append('qa_check.py has not passed on the page as it is built now')
@@ -307,6 +318,7 @@ def missing(guide, s, log):
     who = [f'{count(s) - old - own} checked by someone other than the writer'] if count(s) > old + own else []
     who += ([f'{own} checked by the writer'] if own else []) + ([f'{old} unchanged since before checks were recorded'] if old else [])
     rows = [['Sections', f'{count(s)} written: ' + ', '.join(who)],
+            ['Statements', summary(ledger).replace(' statements: ', ' written: ').replace('1 have', '1 has')],
             ['Quotes', f'{plural(n, "code block")} from the repo, word for word' if n
              else 'none from the repo'],
             ['Left out', plural(len(s['dropped']), 'statement') + ' the code does not show' if s['dropped'] else 'nothing'],

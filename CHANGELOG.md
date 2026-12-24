@@ -3,6 +3,23 @@
 All notable changes to this plugin. Versions match `version` in `.claude-plugin/plugin.json`; update an installed
 copy with `/plugin marketplace update`.
 
+## 1.9.0 (2026-12-23)
+
+Every statement in a guide knows which lines of code it rests on.
+
+- **See the code behind a sentence.** Point at a statement and press the mark beside it, or press **Sources** (`S`) in the
+  header to mark them all and tap one or move with the arrow keys. A panel shows the lines, what was searched when the
+  statement says something isn't there, and who said it when the code can't show it. It works from the file alone.
+- **`statements.json`** in the guide's folder records it: each paragraph, bullet, table row, quote and diagram box, its
+  source, and a fingerprint of those lines. `ledger.py` writes it. Lines that look like a secret are left out.
+- **`check_statements.py`** finds the statements a change to the code may have broken, with no model: true, moved, or to
+  read again. The same commit always gives the same answer.
+- **Ask in the chat.** The new `ask-the-guide` skill answers questions about an app from its guide, and checks the lines
+  first. When the guide doesn't cover it, it says so, looks in the code, and offers to add it.
+- The receipt counts statements by where they come from, and waits until each has a source.
+- Older guides build as before. Run `update_engine.py`, then `ledger.py`, to give one its sources: paths it already cites
+  are used, and `--list` names the statements that have none.
+
 ## 1.8.0 (2026-12-23)
 
 Making a guide takes two answers from you instead of a stop at every phase.

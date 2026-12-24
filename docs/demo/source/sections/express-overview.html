@@ -6,16 +6,16 @@
     <div class="card" style="--accent: var(--c-client)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="book"></svg></span>In one paragraph</h3>
       <ul>
-        <li>An Express <b>app</b> is a request handler for Node's HTTP server. You build it from a stack of <b>middleware</b> functions that run in order.</li>
+        <li data-src="none">An Express <b>app</b> is a request handler for Node's HTTP server. You build it from a stack of <b>middleware</b> functions that run in order.</li>
         <li>Each middleware gets the request and response, and either answers or calls <code>next()</code> to pass the request on (<a href="https://expressjs.com/en/4x/guide/using-middleware.html">Using middleware</a>).</li>
-        <li><b>Routers</b> group endpoints under a path prefix, so each resource gets its own file.</li>
+        <li data-src="none"><b>Routers</b> group endpoints under a path prefix, so each resource gets its own file.</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-run)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="puzzle"></svg></span>The problem it solves</h3>
       <ul>
-        <li>Plain Node <code>http</code> hands you raw requests. Express adds URL routing with parameters, body parsing, and helpers like <code>res.status(201).json(…)</code>.</li>
-        <li>It stays unopinionated: no ORM, no project layout, so apps choose their own (Shopfront uses <code>pg</code> directly).</li>
+        <li data-src="none">Plain Node <code>http</code> hands you raw requests. Express adds URL routing with parameters, body parsing, and helpers like <code>res.status(201).json(…)</code>.</li>
+        <li data-src="package.json:10; server/db.js:1-2">It stays unopinionated: no ORM, no project layout, so apps choose their own (Shopfront uses <code>pg</code> directly).</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-edge)">
@@ -28,8 +28,8 @@
     <div class="card" style="--accent: var(--c-data)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="apps"></svg></span>How Shopfront uses it</h3>
       <ul>
-        <li>One app with JSON parsing, three routers (products, orders, admin), one auth middleware, and Postgres behind it (<a href="#express-usage">usage map</a>).</li>
-        <li>The React client doesn't call it yet; tests do, through supertest. The repo doesn't record why Express was chosen.</li>
+        <li data-src="server/index.js:6-10">One app with JSON parsing, three routers (products, orders, admin), one auth middleware, and Postgres behind it (<a href="#express-usage">usage map</a>).</li>
+        <li data-src="test/orders.test.js:1-5" data-absent="fetch\(|axios in client/">The React client doesn't call it yet; tests do, through supertest. The repo doesn't record why Express was chosen.</li>
       </ul>
     </div>
   </div>

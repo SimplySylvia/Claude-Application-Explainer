@@ -51,7 +51,7 @@ Then fill in `outline.json`. It's what the user approves, and it stays with the 
 ## 3 · Write
 
 - Work section by section, or one general-purpose agent per section (`agent-prompts.md` §2), following `authoring.md`.
-- Cite paths in a Where/Code column or the `Sources:` line. If you can't verify something, leave it out or mark it unverified.
+- Give each statement its source on its own tag, and cite paths in a Where/Code column or the `Sources:` line for readers. If you can't verify something, leave it out or mark it unverified.
 - Prefer tables and short bullets. Each section should be scannable in about 2 minutes.
 - Draw diagrams in `diagrams.py` and fix every geometry warning the build prints.
 - Set collapse defaults in `guide_config.py`: overviews open; deep dives, long reference tables, and the glossary collapsed.

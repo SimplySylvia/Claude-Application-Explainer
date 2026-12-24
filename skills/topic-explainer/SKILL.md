@@ -90,7 +90,7 @@ Details are in `references/workflow.md`. Don't tick a phase until its **Done whe
 
    Pick sections (`references/sections.md`), and drop the ones that don't apply. Fill in `GUIDE/outline.json` (`AE_DIR/references/workflow.md`, phase 2), naming the flow the walkthrough follows in its question. Paste what `python3 AE_DIR/scripts/progress.py GUIDE outline` prints, and ask.
    **Done when:** every chosen section has findings (repo paths or URLs), the version gap between the repo and the latest release is known, and the user has approved the outline. Then run `progress.py GUIDE writing`, and don't stop again until phase 7.
-3. **Write** the sections and the flow diagram following `AE_DIR/references/authoring.md` and `references/sections.md`. Concept sections cite official pages with `<a href="https://…">`; in-app sections cite repo paths. **Show, don't just tell:** each core concept gets a short highlighted code example (`<pre class="code" data-lang="…">`), and the walkthrough and recipes quote the real repo lines they discuss (see Code examples in `references/sections.md`). Build often and fix every warning:
+3. **Write** the sections and the flow diagram following `AE_DIR/references/authoring.md` and `references/sections.md`. Every statement names its source on its tag ("Sources" in `authoring.md`); run `python3 AE_DIR/scripts/ledger.py GUIDE --list` before each build. Concept sections cite official pages with `<a href="https://…">`; in-app sections cite repo paths. **Show, don't just tell:** each core concept gets a short highlighted code example (`<pre class="code" data-lang="…">`), and the walkthrough and recipes quote the real repo lines they discuss (see Code examples in `references/sections.md`). Build often and fix every warning:
    ```bash
    python3 GUIDE/build/build.py
    ```
@@ -112,7 +112,7 @@ Details are in `references/workflow.md`. Don't tick a phase until its **Done whe
 
 Technologies change on two clocks: the repo (new usages, version bumps) and the web (new releases, moved docs).
 
-1. Read `GUIDE/PROGRESS.md` and run `python3 AE_DIR/scripts/changed_since.py GUIDE`. It lists sections that cite changed files (the versions section cites the manifest and lockfile, so a version bump flags it) and topics whose docs were last checked more than 90 days ago (`DOCS STALE`).
+1. Read `GUIDE/PROGRESS.md`. Run `python3 AE_DIR/scripts/check_statements.py GUIDE` for the statements whose lines changed, and `python3 AE_DIR/scripts/changed_since.py GUIDE`. It lists sections that cite changed files (the versions section cites the manifest and lockfile, so a version bump flags it) and topics whose docs were last checked more than 90 days ago (`DOCS STALE`).
 2. Tell the user what's stale and what you plan to re-check.
 3. Re-run `section-verifier` on affected sections. For a version bump or stale docs, re-run `tech-researcher` with the new version, then `source-verifier` on the concept, versions, and resources sections.
 4. Rebuild, run QA and get the receipt, then record the update: `changed_since.py GUIDE --mark` (repo commit) and `--mark-docs <topic-slug>` (docs date).

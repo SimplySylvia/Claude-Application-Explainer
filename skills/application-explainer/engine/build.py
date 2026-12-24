@@ -20,6 +20,8 @@ import assets  # noqa: E402
 import diagram as dg  # noqa: E402
 import highlight  # noqa: E402
 import layout  # noqa: E402
+import sources  # noqa: E402
+import statements  # noqa: E402
 import tables  # noqa: E402
 from diagram import esc  # noqa: E402
 from gallery import Shots  # noqa: E402
@@ -30,7 +32,7 @@ CITED_PATH = re.compile(r'<code>[^<]*(/|\.[A-Za-z]{1,6}\b|Makefile|Dockerfile)[^
 # A link to an outside page: topic guides cite official docs this way. Opened in a new tab, without a referrer.
 EXTERNAL_LINK = re.compile(r'<a href="(https?://[^"]+)"(?![^>]*\btarget=)')
 DIAGRAM = re.compile(r'<div class="diagram" data-diagram="([\w-]+)"></div>')
-SCRIPTS = ('layout', 'walkthrough', 'diagram-viewer', 'shots-viewer', 'search', 'glossary', 'code')
+SCRIPTS = ('layout', 'walkthrough', 'diagram-viewer', 'shots-viewer', 'search', 'glossary', 'code', 'sources')
 
 warnings = []
 
@@ -138,11 +140,15 @@ def build(no_shots):
     shots = Shots(None if no_shots else ROOT, warnings.append)
     sections, subsections = read_sections(parts), {}
     for sid in sections:
-        sections[sid] = render(sections[sid], sid, shots)
+        sections[sid] = render(statements.mark(sections[sid], sid), sid, shots)
     place_diagrams(sections)
     for sid in sections:
         sections[sid], subsections[sid] = layout.wrap_section(sections[sid], sid)
     pages = ''.join(layout.page(parts, i, sections, esc) for i in range(len(parts)))
+
+    ledger = sources.load(ROOT)
+    if ledger:
+        warnings.extend(sources.stale(ledger, pages))
 
     # A guide hub (new_hub.py) lists every guide for the repo. Its nav.js adds the guide switcher, reading position and
     # cross-guide search; the guide still works without it.
@@ -150,8 +156,9 @@ def build(no_shots):
     nav = f'<script src="{esc(os.path.dirname(hub_url) or ".")}/nav.js" defer></script>\n' if hub_url else ''
     header = layout.header(getattr(cfg, 'LOGO_SVG', ''), layout.page_tabs(parts, esc), esc(cfg.TITLE), esc(cfg.SHORT_TITLE),
                            hub_url and esc(hub_url), getattr(cfg, 'HUB_TITLE', None) or 'All guides')
-    used = {'shots-viewer': bool(shots), 'code': 'class="code-copy"' in pages, 'walkthrough': 'class="sec walk"' in pages}
+    used = {'shots-viewer': bool(shots), 'code': 'class="code-copy"' in pages, 'walkthrough': 'class="sec walk"' in pages, 'sources': bool(ledger)}
     tail = f'<script type="application/json" id="shots-data">{shots.payload()}</script>\n' if shots else ''
+    tail += f'<script type="application/json" id="sources-data">{sources.payload(ledger)}</script>\n' if ledger else ''
     tail += ''.join(assets.script(os.path.join(E, 'scripts', name + '.js'), GUIDE_KEY=key) for name in SCRIPTS if used.get(name, True))
     footer = 'This share version leaves out the screenshots; the full guide includes them. ' if no_shots else ''
     doc = f'''<!DOCTYPE html>

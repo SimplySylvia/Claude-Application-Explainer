@@ -4,7 +4,7 @@
     python3 capture.py docs/demo out_dir/
 
 Main guide: guide-engineering.png (light theme), guide-glossary.png and guide-search.png, and four shots of the Express
-deep dive on its Topics page: guide-topic.png, guide-walkthrough.png, guide-topic-code.png and guide-topic-link.png. Hub:
+deep dive on its Topics page: guide-topic.png, guide-walkthrough.png, guide-sources.png, guide-topic-code.png and guide-topic-link.png. Hub:
 hub.png (with "Continue reading"), hub-search.png and hub-table.png (a topic guide's sections previewed), plus
 guide-menu.png, the PostgreSQL topic guide with its Guides menu open. All at 1800px wide, dark unless noted.
 Each shot is a copy of a page, written beside it in a temporary copy of the demo so relative links and the hub's
@@ -50,6 +50,10 @@ SHOTS = {  # file name: (page, header tab to open or None, setup script)
     'guide-topic': (MAIN, 'topics', DARK),
     'guide-walkthrough': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-walkthrough');"
                           "for (var i = 0; i < 2; i++) document.querySelector('#express-walkthrough [data-go=\"1\"]').click();"),
+    'guide-sources': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-conventions'); window.scrollBy = function () {};"
+                      "document.querySelector('#express-conventions .card').style.display = 'none'; document.querySelector('.src-toggle').click();"
+                      "[].slice.call(document.querySelectorAll('#express-conventions li[data-st]')).filter(function (e) {"
+                      " return /failed query/.test(e.textContent); })[0].click();"),
     'guide-topic-code': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-concepts--concepts-in-code');"),
     'guide-topic-link': (MAIN, 'engineering', DARK + FOCUS + "focusOn('stack');"
                          "document.querySelectorAll('#stack tr.group').forEach(function (r) {"

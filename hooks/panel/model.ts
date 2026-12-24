@@ -11,7 +11,7 @@ export const TABS: readonly Tab[] = ['Now', 'Pages', 'Checks']
 /** One line of the panel. `kind` says how it's drawn: a heading, plain text, or text that matters less. */
 export type Line = { kind: 'head' | 'text' | 'quiet'; text: string; tone?: 'success' | 'warning' | 'claude' }
 
-const LISTS = ['found', 'parts', 'agents', 'fixed', 'dropped', 'left_out', 'unanswered', 'look', 'receipt'] as const
+const LISTS = ['found', 'parts', 'agents', 'fixed', 'dropped', 'left_out', 'unanswered', 'look', 'receipt', 'answer'] as const
 
 /**
  * Write a count.
@@ -180,6 +180,15 @@ export function partLine(p: Part): Line {
  */
 function nowLines(s: Status): Line[] {
   const n = counts(sectionsOf(s))
+  if (s.answer.length > 0) {
+    return [
+      { kind: 'head', text: 'Answered from' },
+      ...s.answer.flatMap((a): Line[] => [
+        { kind: 'text', tone: a.mark.startsWith('◆') ? 'warning' : undefined, text: `${a.mark} · ${a.text}` },
+        { kind: 'quiet', text: `  ${[a.section, ...a.rests].join(' · ')}` },
+      ]),
+    ]
+  }
   if (s.stage === 'scope') {
     return [
       ...list('What I found', s.found.map(([label, text]) => `${label}: ${text}`)),

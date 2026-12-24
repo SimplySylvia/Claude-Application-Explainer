@@ -38,9 +38,9 @@ def main():
         m = re.match(r'\s*<tr class="group" style="--accent: ([^"]+)"><td colspan="3"><span class="row-icon" data-icon="([\w-]+)"></span>(.*?)</td></tr>', line)
         if m:
             cur = m.group(3); groups[cur] = []; meta[cur] = (m.group(2), m.group(1)); continue
-        if line.strip().startswith('<tr><td><b>'):
+        if re.match(r'\s*<tr[^>]*><td><b>', line):
             groups[cur].append(line.strip())
-    known = {a: re.match(r'<tr><td><b>(.*?)</b>', r).group(1) for g in groups.values() for r in g for a in aliases(re.match(r'<tr><td><b>(.*?)</b>', r).group(1))}
+    known = {a: re.match(r'<tr[^>]*><td><b>(.*?)</b>', r).group(1) for g in groups.values() for r in g for a in aliases(re.match(r'<tr[^>]*><td><b>(.*?)</b>', r).group(1))}
     added = collections.Counter()
     for f in drafts:
         cur = None
@@ -52,7 +52,7 @@ def main():
             m = re.match(r'<!-- GROUP: (.*?) -->', line)
             if m:
                 cur = m.group(1); groups.setdefault(cur, []); continue
-            m = re.match(r'<tr><td><b>(.*?)</b></td>', line)
+            m = re.match(r'<tr[^>]*><td><b>(.*?)</b></td>', line)
             if not m:
                 continue
             term = m.group(1)
@@ -66,7 +66,7 @@ def main():
             for a in aliases(term):
                 known[a] = term
             groups[cur].append(line); added[cur] += 1
-    key = lambda r: html.unescape(re.sub(r'<[^>]+>', '', re.match(r'<tr><td><b>(.*?)</b>', r).group(1))).lstrip('@.').lower()
+    key = lambda r: html.unescape(re.sub(r'<[^>]+>', '', re.match(r'<tr[^>]*><td><b>(.*?)</b>', r).group(1))).lstrip('@.').lower()
     names = order or list(groups)
     assert set(names) == set(groups), f'--order must list exactly these groups: {list(groups)}'
     out = []

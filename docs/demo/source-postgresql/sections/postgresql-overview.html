@@ -6,16 +6,16 @@
     <div class="card" style="--accent: var(--c-data)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="db"></svg></span>In one paragraph</h3>
       <ul>
-        <li>PostgreSQL stores data in <b>tables</b> you query with SQL. It runs as its own server; the API connects to it over the network.</li>
-        <li><b>node-postgres</b> keeps a <b>pool</b> of open connections, so each query doesn't pay for a new one (<a href="https://node-postgres.com/apis/pool">Pool</a>).</li>
+        <li data-src="none">PostgreSQL stores data in <b>tables</b> you query with SQL. It runs as its own server; the API connects to it over the network.</li>
+        <li data-src="none"><b>node-postgres</b> keeps a <b>pool</b> of open connections, so each query doesn't pay for a new one (<a href="https://node-postgres.com/apis/pool">Pool</a>).</li>
         <li>You write the SQL yourself. Values go in separately as <code>$1</code>, <code>$2</code>… (<a href="https://node-postgres.com/features/queries">Queries</a>).</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-run)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="puzzle"></svg></span>The problem it solves</h3>
       <ul>
-        <li>Durable, consistent storage: rows survive restarts, and many API requests can read and write at once.</li>
-        <li>node-postgres handles the connection protocol, pooling, and type conversion (<code>json</code> columns become objects, timestamps become <code>Date</code>s).</li>
+        <li data-src="none">Durable, consistent storage: rows survive restarts, and many API requests can read and write at once.</li>
+        <li data-src="none">node-postgres handles the connection protocol, pooling, and type conversion (<code>json</code> columns become objects, timestamps become <code>Date</code>s).</li>
       </ul>
     </div>
     <div class="card" style="--accent: var(--c-edge)">
@@ -27,8 +27,8 @@
     <div class="card" style="--accent: var(--c-client)">
       <h3 class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" data-card-icon="apps"></svg></span>How Shopfront uses it</h3>
       <ul>
-        <li>One shared pool from <code>DATABASE_URL</code>, two tables, four queries, all parameterized (<a href="#postgresql-usage">usage map</a>).</li>
-        <li>No schema, migrations, or seeds in the repo, and no tests that touch the database.</li>
+        <li data-src="server/db.js:1-2; server/routes/orders.js:6; server/routes/orders.js:10; server/routes/products.js:3-4">One shared pool from <code>DATABASE_URL</code>, two tables, four queries, all parameterized (<a href="#postgresql-usage">usage map</a>).</li>
+        <li data-src="test/orders.test.js:3-5" data-absent="create table|migrat|seed in .">No schema, migrations, or seeds in the repo, and no tests that touch the database.</li>
       </ul>
     </div>
   </div>

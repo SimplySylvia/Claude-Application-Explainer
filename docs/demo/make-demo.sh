@@ -27,6 +27,8 @@ cp -R "$DEMO/source/." shopfront-guide/
 rm -rf shopfront-postgresql-guide/sections
 cp -R "$DEMO/source-postgresql/." shopfront-postgresql-guide/
 cp "$DEMO/source-hub/hub_config.py" shopfront-guides/
+python3 "$SKILL/scripts/ledger.py" shopfront-guide
+python3 "$SKILL/scripts/ledger.py" shopfront-postgresql-guide
 python3 shopfront-guide/build/build.py --no-hub
 python3 shopfront-postgresql-guide/build/build.py --no-hub
 python3 shopfront-guides/build/build.py            # once both guides exist (a guide's own build would refresh it too)
