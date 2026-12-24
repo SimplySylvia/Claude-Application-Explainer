@@ -21,7 +21,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
-                                'skills', 'application-explainer', 'scripts'))
+                                'skills', 'application-explainer', 'scripts', 'checks'))
 from qa_check import FLAGS, chrome  # noqa: E402
 
 MAIN = 'shopfront-guide/shopfront-guide.html'
