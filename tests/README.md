@@ -11,6 +11,7 @@
 | `test_changed_since.py` | Which sections a change to the app's repo affects |
 | `test_code_docs.py` | Every code folder has a README that names its files, README links lead somewhere, and JavaScript doc comments match their functions |
 | `test_diagram.py` | Geometry warnings for diagrams |
+| `test_evals.py` | Every eval's fixture runs |
 | `test_glossary.py` | Glossary extraction and merging |
 | `test_highlight.py` | Syntax highlighting |
 | `test_hub.py` | Creating a hub and connecting guides to it |
