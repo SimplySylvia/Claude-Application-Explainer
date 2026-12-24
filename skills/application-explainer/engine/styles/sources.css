@@ -13,10 +13,10 @@
 :is(p, li, tr, figure, .st-node).is-sourced { background: var(--bg-accent) !important; outline: 1px solid var(--border-accent); outline-offset: 2px; border-radius: var(--radius-xs); }
 .node.is-sourced .card { stroke: var(--text-accent) !important; stroke-width: 2; stroke-dasharray: none; }
 
-.src-panel { position: fixed; z-index: 8; top: calc(var(--bar-height) + 28px); right: var(--gutter); width: min(480px, 40vw); max-height: calc(100vh - var(--bar-height) - 52px);
+.src-panel { position: fixed; z-index: 8; top: calc(var(--bar-height) + 28px); right: var(--gutter); width: min(560px, 40vw); max-height: calc(100vh - var(--bar-height) - 52px);
   overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; background: var(--glass), var(--surface-1); border: 1px solid var(--border-float); border-radius: var(--radius-lg); box-shadow: var(--shadow-lv3); }
 .src-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 8px 8px 16px; background: var(--surface-1); }
-.src-head h2 { margin: 0; font: 600 16px/24px var(--font-sans); }
+.src-head h2 { margin: 0 auto 0 0; font: 600 16px/24px var(--font-sans); }
 .src-body h3 { margin: 16px 0 4px; font: 600 14px/20px var(--font-sans); }
 .src-body p { margin: 0 0 4px; font: 450 14px/22px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
 .src-body .src-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
@@ -25,13 +25,26 @@
 .src-state svg { width: 16px; height: 16px; fill: none; stroke: var(--text-success); stroke-width: 2.5; }
 .src-body .code-block { margin: 0 0 12px; }
 .src-body .code-title, .src-files code { white-space: normal; overflow-wrap: anywhere; }
-.src-more { padding: 4px 16px 8px; }
+.src-wide { min-height: 32px; padding: 0 12px; margin-right: 8px; font-size: 13px; }
+.src-wide svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Expanded, it goes over the text, so the statement comes along. */
+.src-panel.is-wide { width: min(1160px, calc(100vw - 2 * var(--gutter))); }
+.src-body .src-says { display: none; margin: 4px 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--border-accent); font-size: 15px; color: var(--text-primary); }
+.src-panel.is-wide .src-says { display: block; }
+.src-panel:not(.is-wide) .cl:nth-child(n+15) { display: none; }
+.src-body .src-more { padding: 6px 8px 0; }
+.src-panel.is-wide button.src-more { display: none; }
+button.src-more { display: block; border: 0; background: none; font: 500 14px/20px var(--font-sans); color: var(--text-accent); cursor: pointer; }
+button.src-more:hover { text-decoration: underline; }
 .src-files { margin: 0; padding: 0; list-style: none; font: 450 14px/22px var(--font-sans); }
 .src-files li { padding: 4px 0; overflow-wrap: anywhere; }
 .src-files span { font: 400 12.5px/16px var(--font-mono); color: var(--text-secondary); }
 /* Where there's room, the text moves over instead of going under the panel. */
-@media (min-width: 1200px) { .has-sources main { margin-right: calc(min(480px, 40vw) + var(--gutter)); } }
+@media (min-width: 1200px) { .has-sources:not(.has-wide-sources) main { margin-right: calc(min(560px, 40vw) + var(--gutter)); } }
 @media (max-width: 760px) {
-  .src-panel { inset: auto 0 0; width: auto; max-height: 70vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .src-panel, .src-panel.is-wide { inset: auto 0 0; width: auto; max-height: 70vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .src-toggle { order: 8; }
+  .src-wide { display: none; }
+  .src-panel .cl:nth-child(n+15) { display: block !important; }
+  .src-panel button.src-more { display: none; }
 }

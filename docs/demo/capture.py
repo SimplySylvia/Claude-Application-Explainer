@@ -57,7 +57,7 @@ SHOTS = {  # file name: (page, header tab to open or None, setup script)
     'guide-sources': (MAIN, 'topics', DARK + FOCUS + "focusOn('express-conventions'); window.scrollBy = function () {};"
                       "document.querySelector('#express-conventions .card').style.display = 'none'; document.querySelector('.src-toggle').click();"
                       "[].slice.call(document.querySelectorAll('#express-conventions li[data-st]')).filter(function (e) {"
-                      " return /failed query/.test(e.textContent); })[0].click();"),
+                      " return /failed query/.test(e.textContent); })[0].click(); document.querySelector('.src-wide').click();"),
     'guide-behind': (BEHIND, 'topics', DARK + FOCUS + "focusOn('express-conventions');"
                      "document.querySelector('#express-conventions .card').style.display = 'none';"),
     'guide-history': (UPDATED, 'reference', DARK + FOCUS + "focusOn('guide-history');"),

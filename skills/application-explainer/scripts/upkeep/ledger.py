@@ -27,7 +27,7 @@ from shared.guide_files import blob, git, load_source, parts, read, repo_of, sec
 from evidence import statements  # noqa: E402
 
 
-SHOWN = 14      # how many lines of code one source shows on the page
+SHOWN = 60      # how many lines of code one source can show on the page. sources.js shows the first 14 until it's expanded
 SECRET = re.compile(r'''(?ix) -----BEGIN | \b(?:AKIA|ghp_|gho_|github_pat_|sk-|xox[abp]-|AIza)[\w-]{8,}
     | (?:secret|token|passw(?:or)?d|api_?key|private_?key|credential)\w*["']?\s*[:=]\s*["'][^"'\s$<{]{6,}["'] | ://[^/\s:@]+:[^/\s@${<]+@''')
 PATH = re.compile(r'^[\w.@()\[\]-]+(?:/[\w.@()\[\]-]+)*/?$')

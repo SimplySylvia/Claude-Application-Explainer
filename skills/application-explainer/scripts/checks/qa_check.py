@@ -45,6 +45,8 @@ then(function(){
   o.badImages=[].filter.call(document.querySelectorAll('img[data-shot]'),function(i){return !i.src||i.src.indexOf('data:image')!==0}).length;
   var ids={};document.querySelectorAll('[id]').forEach(function(e){ids[e.id]=1});
   o.brokenLinks=[].map.call(document.querySelectorAll('a[href^="#"]'),function(a){return a.getAttribute('href').slice(1)}).filter(function(id){return id&&!ids[decodeURIComponent(id)]}).filter(function(v,i,a){return a.indexOf(v)===i});
+  o.wideCode=[].filter.call(document.querySelectorAll('main .page:not([hidden]) .code-block pre'),function(x){return x.scrollWidth>x.clientWidth+1}).length;
+  if(o.wideCode)fail(o.wideCode+' code block(s) scroll sideways');
   // A TODO in code quoted from the repo is the app's own. Only a quote's caption has line numbers.
   var text=document.querySelector('main').cloneNode(true);
   text.querySelectorAll('.code-block').forEach(function(b){if(b.querySelector('.code-lines'))b.querySelector('pre').remove()});
@@ -69,6 +71,7 @@ then(function(){if(!document.querySelector('.src-toggle'))return;var s=document.
   if(!s){fail('Sources marked no statement that Tab can reach');return}
   s.focus();s.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
   var p=document.getElementById('sources');if(p.hidden||p.textContent.length<30)fail('a statement did not show its source');
+  var w=p.querySelector('.src-wide');[0,1].forEach(function(){if([].some.call(p.querySelectorAll('pre'),function(x){return x.scrollWidth>x.clientWidth+1}))fail('code in the source panel scrolls sideways');if(w)w.click()});
   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));if(!p.hidden)fail('Escape did not close the source')});
 setTimeout(run,1500);
 })();
