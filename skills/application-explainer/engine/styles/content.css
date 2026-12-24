@@ -75,9 +75,11 @@ tr.row-hidden { display: none; }
 .code-copy:hover { color: var(--text-primary); border-color: var(--border-strong); }
 .code-block pre { margin: 0; padding: 10px 0; overflow-x: auto; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); tab-size: 2; }
 .code-block.example pre { border-style: dashed; }
-.code-block pre code { display: block; width: max-content; min-width: 100%; padding: 0; font: 400 12.5px/20px var(--font-mono); color: var(--text-primary); background: none; white-space: pre; overflow-wrap: normal; }
-.cl { display: block; min-height: 20px; padding: 0 16px; }
-.cl[data-n]::before { content: attr(data-n); display: inline-block; width: 3.2em; margin-right: 16px; text-align: right; color: var(--text-muted); user-select: none; }
+.code-block pre code { display: block; padding: 0; font: 400 12.5px/20px var(--font-mono); color: var(--text-primary); background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A long line goes on below, set in a little, so nobody has to scroll sideways to read it. */
+.cl { display: block; min-height: 20px; padding: 0 16px 0 calc(16px + 4ch); text-indent: -4ch; }
+.cl[data-n] { position: relative; padding-left: calc(32px + 3.2em + 4ch); }
+.cl[data-n]::before { content: attr(data-n); position: absolute; left: 16px; width: 3.2em; text-indent: 0; text-align: right; color: var(--text-muted); user-select: none; }
 .cl.hot { background: var(--bg-accent); box-shadow: inset 3px 0 0 var(--fill-accent); }
 .tk-com { color: var(--syntax-comment); font-style: italic; }
 .tk-str { color: var(--syntax-string); }

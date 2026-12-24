@@ -6,7 +6,9 @@
   var ICONS = __ICONS__;
   var data = JSON.parse(document.getElementById('sources-data').textContent);
   var body = document.body, main = document.getElementById('main');
-  var panel, toggle, mark, shown = null, back = null;
+  var FEW = 14;       // lines of one source that show before it's expanded. The styles hide the rest
+  var WIDE_KEY = 'guide-wide-source';
+  var panel, toggle, mark, wider, shown = null, back = null;
 
   /**
    * Draw an icon.
@@ -141,7 +143,8 @@
     return '<figure class="code-block"><figcaption><span class="code-title">' + plain(m[1]) + '</span><span class="code-lines">' +
       (n > 1 ? 'lines ' + first + '–' + last : 'line ' + first) + '</span></figcaption><pre tabindex="0"><code>' +
       code.map(function (line, i) { return '<span class="cl" data-n="' + (first + i) + '">' + line + '\n</span>'; }).join('') + '</code></pre>' +
-      (code.length < n ? '<p class="src-more">' + (n - code.length) + ' more lines in the file</p>' : '') + '</figure>';
+      (code.length > FEW ? '<button type="button" class="src-more">Show ' + (code.length - FEW) + ' more lines</button>' : '') +
+      (code.length < n ? '<p class="src-more">' + (n - code.length) + ' more lines are only in the file</p>' : '') + '</figure>';
   }
 
   /**
@@ -186,6 +189,63 @@
   }
 
   /**
+   * Read a statement's words, for the expanded panel, which covers it.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   *
+   * Returns
+   * -------
+   * string
+   *     Its text, with a dot between the cells of a row or the lines of a box. Nothing for a code quote.
+   */
+  function words(el) {
+    if (el.matches('figure')) return '';
+    var parts = el.matches('tr') ? el.cells : el.matches('.node') ? el.querySelectorAll('text') : [el];
+    return [].map.call(parts, function (x) { return x.textContent.trim(); }).filter(Boolean).join(' · ');
+  }
+
+  /**
+   * Change something that moves the text, and keep a statement where it was, or above the panel on a phone.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   * change : function
+   *     What to do.
+   */
+  function hold(el, change) {
+    var top = el.getBoundingClientRect().top;
+    change();
+    var at = el.getBoundingClientRect(), under = window.matchMedia('(max-width: 760px)').matches && at.bottom > panel.getBoundingClientRect().top;
+    window.scrollBy({ top: under ? at.top - 150 : at.top - top, behavior: 'instant' });
+  }
+
+  /**
+   * Expand the panel over the text, or put it beside it. It starts expanded, and then the way it was left.
+   *
+   * Parameters
+   * ----------
+   * on : boolean
+   *     True to expand it.
+   * remember : boolean
+   *     Save it for the next visit.
+   */
+  function setWide(on, remember) {
+    function change() {
+      panel.classList.toggle('is-wide', on);
+      body.classList.toggle('has-wide-sources', on);
+      wider.innerHTML = on ? icon('zoomOut') + 'Shrink' : icon('expand') + 'Expand';
+      wider.setAttribute('aria-pressed', on);
+    }
+    if (shown) hold(shown, change); else change();
+    if (remember) { try { localStorage.setItem(WIDE_KEY, on ? 'yes' : 'no'); } catch (e) { /* storage unavailable */ } }
+  }
+
+  /**
    * Show a statement's source.
    *
    * Parameters
@@ -196,17 +256,16 @@
    *     Move the keyboard into the panel, and back here when it closes.
    */
   function open(el, focus) {
-    var top = el.getBoundingClientRect().top;
-    if (shown) shown.classList.remove('is-sourced');
-    shown = el;
-    el.classList.add('is-sourced');
-    panel.querySelector('.src-body').innerHTML = contents(data.of[el.getAttribute('data-st')]);
-    panel.hidden = false;
-    panel.scrollTop = 0;
-    body.classList.add('has-sources');
-    // The text gets narrower, so keep the statement where it was, or above the panel on a phone.
-    var at = el.getBoundingClientRect(), under = window.matchMedia('(max-width: 760px)').matches && at.bottom > panel.getBoundingClientRect().top;
-    window.scrollBy({ top: under ? at.top - 150 : at.top - top, behavior: 'instant' });
+    var says = words(el);
+    hold(el, function () {
+      if (shown) shown.classList.remove('is-sourced');
+      shown = el;
+      el.classList.add('is-sourced');
+      panel.querySelector('.src-body').innerHTML = (says ? '<p class="src-says">' + plain(says) + '</p>' : '') + contents(data.of[el.getAttribute('data-st')]);
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      body.classList.add('has-sources');
+    });
     if (focus) { back = el; panel.focus(); } else back = null;
   }
 
@@ -280,9 +339,15 @@
   panel.hidden = true;
   panel.tabIndex = -1;
   panel.setAttribute('aria-label', 'What this statement rests on');
-  panel.innerHTML = '<div class="src-head"><h2>Source</h2><button type="button" class="icon-btn" aria-label="Close source">' + icon('close') + '</button></div><div class="src-body"></div>';
+  panel.innerHTML = '<div class="src-head"><h2>Source</h2><button type="button" class="btn src-wide"></button><button type="button" class="icon-btn src-close" aria-label="Close source">' + icon('close') + '</button></div><div class="src-body"></div>';
   body.appendChild(panel);
-  panel.querySelector('button').addEventListener('click', close);
+  panel.querySelector('.src-close').addEventListener('click', close);
+  wider = panel.querySelector('.src-wide');
+  wider.addEventListener('click', function () { setWide(!panel.classList.contains('is-wide'), true); });
+  panel.addEventListener('click', function (e) { if (e.target.closest('button.src-more')) { setWide(true, true); wider.focus({ preventScroll: true }); } });
+  var kept = null;
+  try { kept = localStorage.getItem(WIDE_KEY); } catch (e) { /* storage unavailable */ }
+  setWide(kept !== 'no', false);
 
   // With a mouse, a mark follows the statement being pointed at. It waits a moment before it leaves, so the pointer can reach it.
   var over = null, next = null, timer = null;

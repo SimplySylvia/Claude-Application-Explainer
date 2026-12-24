@@ -638,9 +638,11 @@ tr.row-hidden { display: none; }
 .code-copy:hover { color: var(--text-primary); border-color: var(--border-strong); }
 .code-block pre { margin: 0; padding: 10px 0; overflow-x: auto; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); tab-size: 2; }
 .code-block.example pre { border-style: dashed; }
-.code-block pre code { display: block; width: max-content; min-width: 100%; padding: 0; font: 400 12.5px/20px var(--font-mono); color: var(--text-primary); background: none; white-space: pre; overflow-wrap: normal; }
-.cl { display: block; min-height: 20px; padding: 0 16px; }
-.cl[data-n]::before { content: attr(data-n); display: inline-block; width: 3.2em; margin-right: 16px; text-align: right; color: var(--text-muted); user-select: none; }
+.code-block pre code { display: block; padding: 0; font: 400 12.5px/20px var(--font-mono); color: var(--text-primary); background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A long line goes on below, set in a little, so nobody has to scroll sideways to read it. */
+.cl { display: block; min-height: 20px; padding: 0 16px 0 calc(16px + 4ch); text-indent: -4ch; }
+.cl[data-n] { position: relative; padding-left: calc(32px + 3.2em + 4ch); }
+.cl[data-n]::before { content: attr(data-n); position: absolute; left: 16px; width: 3.2em; text-indent: 0; text-align: right; color: var(--text-muted); user-select: none; }
 .cl.hot { background: var(--bg-accent); box-shadow: inset 3px 0 0 var(--fill-accent); }
 .tk-com { color: var(--syntax-comment); font-style: italic; }
 .tk-str { color: var(--syntax-string); }
@@ -916,10 +918,10 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 :is(p, li, tr, figure, .st-node).is-sourced { background: var(--bg-accent) !important; outline: 1px solid var(--border-accent); outline-offset: 2px; border-radius: var(--radius-xs); }
 .node.is-sourced .card { stroke: var(--text-accent) !important; stroke-width: 2; stroke-dasharray: none; }
 
-.src-panel { position: fixed; z-index: 8; top: calc(var(--bar-height) + 28px); right: var(--gutter); width: min(480px, 40vw); max-height: calc(100vh - var(--bar-height) - 52px);
+.src-panel { position: fixed; z-index: 8; top: calc(var(--bar-height) + 28px); right: var(--gutter); width: min(560px, 40vw); max-height: calc(100vh - var(--bar-height) - 52px);
   overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; background: var(--glass), var(--surface-1); border: 1px solid var(--border-float); border-radius: var(--radius-lg); box-shadow: var(--shadow-lv3); }
 .src-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 8px 8px 16px; background: var(--surface-1); }
-.src-head h2 { margin: 0; font: 600 16px/24px var(--font-sans); }
+.src-head h2 { margin: 0 auto 0 0; font: 600 16px/24px var(--font-sans); }
 .src-body h3 { margin: 16px 0 4px; font: 600 14px/20px var(--font-sans); }
 .src-body p { margin: 0 0 4px; font: 450 14px/22px var(--font-sans); color: var(--text-secondary); overflow-wrap: anywhere; }
 .src-body .src-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
@@ -928,15 +930,28 @@ a.gl-term:hover, a.gl-term:focus-visible, a.gl-term.gl-active { text-decoration-
 .src-state svg { width: 16px; height: 16px; fill: none; stroke: var(--text-success); stroke-width: 2.5; }
 .src-body .code-block { margin: 0 0 12px; }
 .src-body .code-title, .src-files code { white-space: normal; overflow-wrap: anywhere; }
-.src-more { padding: 4px 16px 8px; }
+.src-wide { min-height: 32px; padding: 0 12px; margin-right: 8px; font-size: 13px; }
+.src-wide svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Expanded, it goes over the text, so the statement comes along. */
+.src-panel.is-wide { width: min(1160px, calc(100vw - 2 * var(--gutter))); }
+.src-body .src-says { display: none; margin: 4px 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--border-accent); font-size: 15px; color: var(--text-primary); }
+.src-panel.is-wide .src-says { display: block; }
+.src-panel:not(.is-wide) .cl:nth-child(n+15) { display: none; }
+.src-body .src-more { padding: 6px 8px 0; }
+.src-panel.is-wide button.src-more { display: none; }
+button.src-more { display: block; border: 0; background: none; font: 500 14px/20px var(--font-sans); color: var(--text-accent); cursor: pointer; }
+button.src-more:hover { text-decoration: underline; }
 .src-files { margin: 0; padding: 0; list-style: none; font: 450 14px/22px var(--font-sans); }
 .src-files li { padding: 4px 0; overflow-wrap: anywhere; }
 .src-files span { font: 400 12.5px/16px var(--font-mono); color: var(--text-secondary); }
 /* Where there's room, the text moves over instead of going under the panel. */
-@media (min-width: 1200px) { .has-sources main { margin-right: calc(min(480px, 40vw) + var(--gutter)); } }
+@media (min-width: 1200px) { .has-sources:not(.has-wide-sources) main { margin-right: calc(min(560px, 40vw) + var(--gutter)); } }
 @media (max-width: 760px) {
-  .src-panel { inset: auto 0 0; width: auto; max-height: 70vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .src-panel, .src-panel.is-wide { inset: auto 0 0; width: auto; max-height: 70vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .src-toggle { order: 8; }
+  .src-wide { display: none; }
+  .src-panel .cl:nth-child(n+15) { display: block !important; }
+  .src-panel button.src-more { display: none; }
 }
 
 /* What is behind the code: the statement, its note, the line at the top of its section, and the pill in the header. */
@@ -3190,10 +3205,12 @@ li[data-behind] { padding-right: 8px; }
  * them with the arrow keys. The lines come from the page itself, as they were at the commit the guide was built from.
  */
 (function () {
-  var ICONS = {"check": "<g class=\"ln\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/></g>", "close": "<g class=\"ln\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></g>", "code": "<g class=\"ln\"><path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/></g>"};
+  var ICONS = {"check": "<g class=\"ln\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/></g>", "close": "<g class=\"ln\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></g>", "code": "<g class=\"ln\"><path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/></g>", "expand": "<g class=\"ln\"><path d=\"M15 3h6v6\"/><path d=\"m21 3-7 7\"/><path d=\"m3 21 7-7\"/><path d=\"M9 21H3v-6\"/></g>", "zoomOut": "<g class=\"ln\"><path d=\"M5 12h14\"/></g>"};
   var data = JSON.parse(document.getElementById('sources-data').textContent);
   var body = document.body, main = document.getElementById('main');
-  var panel, toggle, mark, shown = null, back = null;
+  var FEW = 14;       // lines of one source that show before it's expanded. The styles hide the rest
+  var WIDE_KEY = 'guide-wide-source';
+  var panel, toggle, mark, wider, shown = null, back = null;
 
   /**
    * Draw an icon.
@@ -3328,7 +3345,8 @@ li[data-behind] { padding-right: 8px; }
     return '<figure class="code-block"><figcaption><span class="code-title">' + plain(m[1]) + '</span><span class="code-lines">' +
       (n > 1 ? 'lines ' + first + '–' + last : 'line ' + first) + '</span></figcaption><pre tabindex="0"><code>' +
       code.map(function (line, i) { return '<span class="cl" data-n="' + (first + i) + '">' + line + '\n</span>'; }).join('') + '</code></pre>' +
-      (code.length < n ? '<p class="src-more">' + (n - code.length) + ' more lines in the file</p>' : '') + '</figure>';
+      (code.length > FEW ? '<button type="button" class="src-more">Show ' + (code.length - FEW) + ' more lines</button>' : '') +
+      (code.length < n ? '<p class="src-more">' + (n - code.length) + ' more lines are only in the file</p>' : '') + '</figure>';
   }
 
   /**
@@ -3373,6 +3391,63 @@ li[data-behind] { padding-right: 8px; }
   }
 
   /**
+   * Read a statement's words, for the expanded panel, which covers it.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   *
+   * Returns
+   * -------
+   * string
+   *     Its text, with a dot between the cells of a row or the lines of a box. Nothing for a code quote.
+   */
+  function words(el) {
+    if (el.matches('figure')) return '';
+    var parts = el.matches('tr') ? el.cells : el.matches('.node') ? el.querySelectorAll('text') : [el];
+    return [].map.call(parts, function (x) { return x.textContent.trim(); }).filter(Boolean).join(' · ');
+  }
+
+  /**
+   * Change something that moves the text, and keep a statement where it was, or above the panel on a phone.
+   *
+   * Parameters
+   * ----------
+   * el : Element
+   *     The statement.
+   * change : function
+   *     What to do.
+   */
+  function hold(el, change) {
+    var top = el.getBoundingClientRect().top;
+    change();
+    var at = el.getBoundingClientRect(), under = window.matchMedia('(max-width: 760px)').matches && at.bottom > panel.getBoundingClientRect().top;
+    window.scrollBy({ top: under ? at.top - 150 : at.top - top, behavior: 'instant' });
+  }
+
+  /**
+   * Expand the panel over the text, or put it beside it. It starts expanded, and then the way it was left.
+   *
+   * Parameters
+   * ----------
+   * on : boolean
+   *     True to expand it.
+   * remember : boolean
+   *     Save it for the next visit.
+   */
+  function setWide(on, remember) {
+    function change() {
+      panel.classList.toggle('is-wide', on);
+      body.classList.toggle('has-wide-sources', on);
+      wider.innerHTML = on ? icon('zoomOut') + 'Shrink' : icon('expand') + 'Expand';
+      wider.setAttribute('aria-pressed', on);
+    }
+    if (shown) hold(shown, change); else change();
+    if (remember) { try { localStorage.setItem(WIDE_KEY, on ? 'yes' : 'no'); } catch (e) { /* storage unavailable */ } }
+  }
+
+  /**
    * Show a statement's source.
    *
    * Parameters
@@ -3383,17 +3458,16 @@ li[data-behind] { padding-right: 8px; }
    *     Move the keyboard into the panel, and back here when it closes.
    */
   function open(el, focus) {
-    var top = el.getBoundingClientRect().top;
-    if (shown) shown.classList.remove('is-sourced');
-    shown = el;
-    el.classList.add('is-sourced');
-    panel.querySelector('.src-body').innerHTML = contents(data.of[el.getAttribute('data-st')]);
-    panel.hidden = false;
-    panel.scrollTop = 0;
-    body.classList.add('has-sources');
-    // The text gets narrower, so keep the statement where it was, or above the panel on a phone.
-    var at = el.getBoundingClientRect(), under = window.matchMedia('(max-width: 760px)').matches && at.bottom > panel.getBoundingClientRect().top;
-    window.scrollBy({ top: under ? at.top - 150 : at.top - top, behavior: 'instant' });
+    var says = words(el);
+    hold(el, function () {
+      if (shown) shown.classList.remove('is-sourced');
+      shown = el;
+      el.classList.add('is-sourced');
+      panel.querySelector('.src-body').innerHTML = (says ? '<p class="src-says">' + plain(says) + '</p>' : '') + contents(data.of[el.getAttribute('data-st')]);
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      body.classList.add('has-sources');
+    });
     if (focus) { back = el; panel.focus(); } else back = null;
   }
 
@@ -3467,9 +3541,15 @@ li[data-behind] { padding-right: 8px; }
   panel.hidden = true;
   panel.tabIndex = -1;
   panel.setAttribute('aria-label', 'What this statement rests on');
-  panel.innerHTML = '<div class="src-head"><h2>Source</h2><button type="button" class="icon-btn" aria-label="Close source">' + icon('close') + '</button></div><div class="src-body"></div>';
+  panel.innerHTML = '<div class="src-head"><h2>Source</h2><button type="button" class="btn src-wide"></button><button type="button" class="icon-btn src-close" aria-label="Close source">' + icon('close') + '</button></div><div class="src-body"></div>';
   body.appendChild(panel);
-  panel.querySelector('button').addEventListener('click', close);
+  panel.querySelector('.src-close').addEventListener('click', close);
+  wider = panel.querySelector('.src-wide');
+  wider.addEventListener('click', function () { setWide(!panel.classList.contains('is-wide'), true); });
+  panel.addEventListener('click', function (e) { if (e.target.closest('button.src-more')) { setWide(true, true); wider.focus({ preventScroll: true }); } });
+  var kept = null;
+  try { kept = localStorage.getItem(WIDE_KEY); } catch (e) { /* storage unavailable */ }
+  setWide(kept !== 'no', false);
 
   // With a mouse, a mark follows the statement being pointed at. It waits a moment before it leaves, so the pointer can reach it.
   var over = null, next = null, timer = null;

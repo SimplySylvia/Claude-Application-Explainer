@@ -124,7 +124,7 @@ code. It's researched for the version your repo pins, and links to the official 
   <img src="docs/images/guide-walkthrough.png" alt="A guided walkthrough in the Express deep dive: numbered steps with Previous and Next, and the current step lit in the diagram." width="880">
 </p>
 
-Point at any statement to see the lines of code it rests on:
+Point at any statement and select **Source** to see the lines of code it rests on, over the whole page or beside the text:
 
 <p align="center">
   <img src="docs/images/guide-sources.png" alt="A gotcha in the guide, selected. Beside it, the source panel shows three code excerpts and says that a search for catch in server/ found none." width="880">
