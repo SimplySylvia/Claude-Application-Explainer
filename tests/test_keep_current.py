@@ -152,6 +152,36 @@ class KeepTest(GuideCase):
         absent = next(i for i, s in rows.items() if s.get('absent'))
         self.assertIn('say what it rests on now', self.script('update.py', self.guide, 'true', absent).stderr)
 
+    def read_again(self, *args):
+        """Say that a statement someone once ran is still true, after its code changed.
+
+        Parameters
+        ----------
+        *args : str
+            More for ``update.py true``.
+
+        Returns
+        -------
+        str
+            Its section afterwards.
+        """
+        path = os.path.join(self.guide, 'sections', 'features.html')
+        write(path, read(path).replace('data-src="server/routes/orders.js:4-9"', 'data-src="server/routes/orders.js:4-9" data-ran="Sent an empty cart, 14 Dec 2026: refused"'))
+        self.script('ledger.py', self.guide)
+        self.commit(self.guide)
+        self.break_it()
+        self.hook()
+        row = next(i for i, s in self.behind().items() if s.get('ran'))
+        self.assertEqual(self.script('update.py', self.guide, 'true', row, *args).returncode, 0)
+        return read(path)
+
+    def test_an_earlier_run_comes_off_when_its_code_changed(self):
+        self.assertNotIn('data-ran', self.read_again())
+
+    def test_a_new_run_takes_the_place_of_the_old_one(self):
+        text = self.read_again('--ran', 'Sent again, 15 Dec 2026: refused')
+        self.assertEqual(re.findall('data-ran="([^"]*)"', text), ['Sent again, 15 Dec 2026: refused'])
+
     def test_sections_stay_checked_through_a_whole_update(self):
         self.script('progress.py', self.guide, 'adopt')
         self.script('progress.py', self.guide, 'checked', 'features')

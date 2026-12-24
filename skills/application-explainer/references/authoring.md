@@ -35,6 +35,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 | `data-src` | Lines, a whole file, or a folder ending in `/`. Separate files with `;`. A folder means which files are in it, so give lines when what a file says matters | `<li data-src="server/routes/orders.js:4-8,10; server/index.js:9">` |
 | `data-absent` | "Nothing does this": the search that finds nothing, as a `git grep -E` pattern and where | `<li data-absent="try \{\|\.catch\( in server/">` |
 | `data-said` | What a person told you and the code can't show: who and when | `<p data-said="Dana, 14 Dec 2026">` |
+| `data-ran` | What you saw when you ran it, and when, next to the `data-src` lines that ran. Only for what you ran yourself | `<li data-src="server/auth.js:2-3" data-ran="Sent the header by hand on a local copy, 14 Dec 2026: let in">` |
 | `data-src="none"` | A sentence that says nothing about the app, such as "Links checked 13 October" or how a technology works in general | `<p data-src="none">` |
 
 - **Name the fewest lines that would have to change for the statement to become false.** A whole file is flagged by every edit to it, so use one only when the statement is about the whole file.
@@ -43,7 +44,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 - Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source.
 - `|` in a pattern is fine in HTML. Write `"` as `&quot;`. Two searches are separated by `; `.
 
-After each section, run `python3 SKILL_DIR/scripts/upkeep/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Then build: the page takes its sources from that file.
+After each section, run `python3 SKILL_DIR/scripts/upkeep/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Lines marked `?` are there but may be the wrong ones: open them, and fix the source or leave it if it's right. `ledger.py GUIDE --show <section>` prints each statement above its lines, so you can read them together. Then build: the page takes its sources from that file.
 
 A statement that rests on nothing you can name is one to leave out.
 

@@ -44,7 +44,7 @@ Then fill in `outline.json`. It's what the user approves, and it stays with the 
 | `questions` | For each part's id, the questions it answers, in a newcomer's words. A section name can hide a gap; a question can't |
 | `left_out` | `{"what", "why"}` for each thing a reader might expect and won't find: "Data model", "There's no schema or migration in the repo" |
 | `unanswered` | `{"question", "where"}` for what the code can't say, with the file that raised it. If the user doesn't answer, the guide says it isn't in the repo |
-| `look` | `{"what", "where"}` for problems in their code. Say each once; don't fix it. A suspected secret is a file and line, never its value |
+| `look` | `{"what", "where"}` for problems in their code. Say each once; don't fix it. It becomes the Known problems section. A suspected secret is a file and line, never its value |
 
 `progress.py GUIDE outline` prints all of it. Add the last question ("Write this outline?") and wait. If the biggest part could come later, say so as the second choice. After the yes, run `progress.py GUIDE writing`.
 
@@ -59,7 +59,7 @@ Then fill in `outline.json`. It's what the user approves, and it stays with the 
 ## 4 · Check
 
 1. **Structure review** (`structure-reviewer`, §3): order, gaps, duplication, what a newcomer would miss.
-2. **Per-section verification** (`section-verifier`, §4): each claim checked against the repo; wrong, stale, or missing items with evidence.
+2. **Per-section verification** (`section-verifier`, §4): run `ledger.py GUIDE --show <sections>` into a file and give it to the agent, so it reads each statement next to its lines. Each claim checked against the repo; wrong, stale, or missing items with evidence.
 
 Spot-check the key flagged claims yourself before changing text. Report repo problems (stale docs, suspicious config, possible secrets) to the user instead of fixing them. Never quote secret values.
 

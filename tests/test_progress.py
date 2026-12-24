@@ -110,10 +110,10 @@ class ProgressTest(TempDirCase):
     def test_an_edit_takes_the_check_away(self):
         self.finish()
         self.progress('writing')
-        self.assertIn('3 written, 3 checked', self.progress('checked', 'overview', 'features', 'sitemap')[1])
+        self.assertIn('4 written, 3 checked', self.progress('checked', 'overview', 'features', 'sitemap')[1])
         path = os.path.join(self.guide, 'sections', 'features.html')
         write(path, read(path).replace('</section>', '<p>One more.</p></section>'))
-        self.assertIn('3 written, 2 checked', self.progress()[1])
+        self.assertIn('4 written, 2 checked', self.progress()[1])
 
     def test_receipt_waits_until_everything_holds(self):
         self.finish()
@@ -154,7 +154,7 @@ class ProgressTest(TempDirCase):
         self.progress('checked', '--by-writer', 'overview')
         code, out, _ = self.progress('receipt')
         self.assertEqual(code, 0, out)
-        self.assertIn('1 checked by the writer, 17 unchanged since before checks were recorded', out)
+        self.assertIn('1 checked by the writer, 19 unchanged since before checks were recorded', out)
         self.assertNotIn('someone other', out)
 
     def test_a_quote_that_differs_from_the_repo_is_reported(self):

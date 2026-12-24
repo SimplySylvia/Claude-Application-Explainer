@@ -1,9 +1,9 @@
 {
  "questions": {
-  "product": ["What is it?", "Who uses it?", "What can they do?"],
+  "product": ["What is it?", "Who uses it?", "What can they do?", "What is known to be wrong?"],
   "engineering": ["How do the pieces fit?", "What is each tool for?"],
   "operations": ["Where does it run?", "How does a change get there?"],
-  "process": ["How do I run it?", "How do I test it?"],
+  "process": ["How do I run it?", "How do I test it?", "Where does my change go?"],
   "topics": ["What is Express, and how does an order go through it?"],
   "reference": ["What was that command?", "What does this word mean?"]
  },
@@ -17,6 +17,9 @@
   {"question": "Where is the orders table created?", "where": "used in server/routes/orders.js"}
  ],
  "look": [
-  {"what": "requireStaff lets anyone in who sends an x-staff-role header, unless the proxy strips it", "where": "server/auth.js:2"}
+  {"what": "requireStaff lets anyone in who sends an x-staff-role header, unless the proxy strips it", "where": "server/auth.js:2-3"},
+  {"what": "A failed database query stops the whole API, because no handler catches it", "where": "server/routes/orders.js:6"},
+  {"what": "Adding a product on the admin screen saves nothing", "where": "server/routes/products.js:6"},
+  {"what": "An order that doesn't exist answers 200 with nothing in it", "where": "server/routes/orders.js:10"}
  ]
 }

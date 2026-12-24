@@ -72,7 +72,7 @@ class SeparateTopicGuideTest(TopicCase):
               '<section id="overview">\n  <h2>What is React Router?</h2>\n'
               '  <p class="sub">A router. See <a href="https://reactrouter.com/6.23.0">the v6 docs</a>.</p>\n</section>\n')
         r = self.build(self.guide)
-        self.assertNotIn("section 'overview' cites no repo paths", r.stdout)
+        self.assertNotIn("section 'overview' names no source", r.stdout)
         html = read(os.path.join(self.guide, 'shopfront-react-router-guide.html'))
         self.assertIn('<a href="https://reactrouter.com/6.23.0" target="_blank" rel="noopener noreferrer">', html)
 

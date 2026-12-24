@@ -4,6 +4,7 @@
     python3 update.py <guide>                                  # what to read again: the code then, and the code now
     python3 update.py <guide> true <id> [...]                  # read again, and it's still true. Gives it its new lines
     python3 update.py <guide> true <id> --src "a.js:4-12"      # the same, with other lines (or --absent "pattern in folder/")
+                                    [--ran "…"]                # it was run again. Without this, an earlier run is taken off
     python3 update.py <guide> wrong <id> [...]                 # it isn't true any more. The page says so until it's changed
     python3 update.py <guide> draft <id> <file>                # new wording for it, as HTML with its data-src. - reads stdin
     python3 update.py <guide> drop <id> [...]                  # nothing replaces it: take it out
@@ -205,7 +206,7 @@ class Update:
             words = after.split('\n')
             if not after or not src:
                 sys.exit('A diagram box needs its title and lines, and --src. To take one out, edit diagrams.py.')
-            rows = self.try_out([dict(id=s['id'], kind='box', text=' · '.join(words), src=src, absent='', said='', codes=words[1:], links=[])], s['section'])
+            rows = self.try_out([dict(id=s['id'], kind='box', text=' · '.join(words), src=src, absent='', said='', ran='', codes=words[1:], links=[])], s['section'])
         else:
             found = in_section(after, s['section']) if after else []
             tag = dict(paragraph='p', bullet='li', row='tr', quote='pre')[s['kind']]
@@ -240,7 +241,7 @@ class Update:
             self.draft(s, f'{head}<code>{html.escape(shifted, quote=False)}</code></pre>')
             self.drafts[sid]['agreed'] = True      # copied, so there's nothing for a second reader to judge
 
-    def still_true(self, s, src=None, absent=None):
+    def still_true(self, s, src=None, absent=None, ran=None):
         """Give a statement that is still true the lines it rests on now.
 
         Parameters
@@ -249,6 +250,8 @@ class Update:
             The statement.
         src, absent : str, optional
             Its sources, when they aren't simply the lines that took the old ones' place.
+        ran : str, optional
+            What running the code as it is now showed. An earlier run was of other code, so it doesn't stay without this.
         """
         if s['kind'] == 'quote':
             sys.exit(f'{s["id"]} is a code quote. Its new text is drafted already: see show.')
@@ -257,9 +260,12 @@ class Update:
         if (found and not absent) or (not src and not all(move.values())):
             sys.exit(f'{s["id"]}: say what it rests on now, with --src or --absent. ' + ('A search it relied on finds something.' if found else 'Its old lines are gone.'))
         moves = {k: v for k, v in move.items() if v and v != k}
-        if (src or absent) and s['kind'] != 'box':
+        if (src or absent or ran or s.get('ran')) and s['kind'] != 'box':
             path = os.path.join(self.guide, 'sections', s['section'] + '.html')
-            attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent)) if v}
+            if not src and not absent:
+                was = next(x for x in in_section(read(path), s['section']) if x['id'] == s['id'])
+                src, absent = was['src'], was['absent']
+            attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent), ('data-ran', ran)) if v}
             write(path, anchors.set_source(read(path), s['section'], s['id'], attrs))
         elif src:
             sys.exit(f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.')
@@ -502,7 +508,7 @@ def take(u, a, log):
     notes, title = [], ''
     if a.action == 'true':
         for s in u.pick(a.ids):
-            u.still_true(s, a.src, a.absent)
+            u.still_true(s, a.src, a.absent, a.ran)
             notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true')
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
@@ -577,6 +583,7 @@ def main():
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--src')
     ap.add_argument('--absent')
+    ap.add_argument('--ran')
     ap.add_argument('--by-rule', action='store_true')
     ap.add_argument('--title')
     a = ap.parse_intermixed_args()

@@ -92,7 +92,7 @@ class PullRequestTest(GuideCase):
         self.assertEqual(len(rows), 1)
         self.assertIn('| Patterns & gotchas | **A failed query crashes the server.** Every handler is `async`', rows[0])
         self.assertIn('passes it to Express \\| @<!-- -->dana. |', rows[0])
-        self.assertIn('Also a new code quote in Guided walkthrough and 7 line numbers.', text)
+        self.assertIn('Also a new code quote in Guided walkthrough and 8 line numbers.', text)
         self.assertNotIn('failed', self.docs('text', '--counts').stdout)
         self.assertEqual(self.behind(), {})
         self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')

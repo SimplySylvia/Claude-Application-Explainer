@@ -13,10 +13,11 @@ fictional app called Shopfront. A real app produces more sections and longer tab
 **The HTML guide** inlines all of its CSS, JS, icons, fonts, and images, so it opens straight from disk. It has:
 
 - **Five part pages** shown as header tabs, each with a sidebar:
-  - **Product:** overview, features (grouped by area, with route, code location, and rollout flag), site map and route tree
+  - **Product:** overview, features (grouped by area, with route, code location, and rollout flag), site map and route tree,
+    known problems
   - **Engineering:** architecture diagram, tech stack by layer with versions
   - **Operations:** environments, URLs, and how a change reaches production (including rollback)
-  - **Working process:** local dev setup and daily loop, testing strategy
+  - **Working process:** local dev setup and daily loop, testing strategy, making a change
   - **Reference:** cheat sheet of commands, glossary
 - **Optional sections** chosen to fit the app, such as request lifecycle, auth, data model, async jobs, data
   pipeline, observability, security, and AI features. See the full catalog in

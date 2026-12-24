@@ -119,10 +119,13 @@ class BuildTest(TempDirCase):
         write(os.path.join(guide, 'sections', 'cheatsheet.html'),
               '<section id="cheatsheet">\n  <h2>Cheat sheet</h2>\n  <p class="sub">Run <code>npm test</code>.</p>\n</section>\n')
         r = self.build(guide, '--no-hub')
-        self.assertIn("section 'cheatsheet' cites no repo paths", r.stdout)
+        self.assertIn("section 'cheatsheet' names no source", r.stdout)
         write(os.path.join(guide, 'sections', 'cheatsheet.html'),
               '<section id="cheatsheet">\n  <h2>Cheat sheet</h2>\n  <p class="sub">From <code>package.json</code>.</p>\n</section>\n')
         self.assertNotIn('WARNING', self.build(guide, '--no-hub').stdout)
+        write(os.path.join(guide, 'sections', 'cheatsheet.html'),
+              '<section id="cheatsheet">\n  <h2>Cheat sheet</h2>\n  <p class="sub" data-src="package.json:7">Run the tests.</p>\n</section>\n')
+        self.assertNotIn('names no source', self.build(guide, '--no-hub').stdout)
 
     def test_unplaced_diagram_warns(self):
         self.scaffold()

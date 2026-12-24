@@ -45,7 +45,7 @@ Start with what to do with it: which page a reader should open first, and why.
 
 > Your guide is ready. I'd start a new engineer on **Architecture**, then **Guided walkthrough**, which follows one order through the code.
 
-Paste the receipt. Then offer at most three things, each on its own line, and start none of them without a yes:
+Paste the receipt. It lists what is worth a look in their code: don't fix any of it unless they ask. Then offer at most three things, each on its own line, and start none of them without a yes:
 
 - share it inside the company (`sharing.md`)
 - a topic guide the glossary scout named
