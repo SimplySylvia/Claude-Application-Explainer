@@ -1,4 +1,5 @@
 """What Windows does differently, tried on every system: its older text encoding, and where its browsers are."""
+import json
 import os
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import unittest
 from unittest import mock
 
 import helpers
-from helpers import SCRIPTS, GuideCase, read, tool
+from helpers import ROOT, SCRIPTS, GuideCase, read, tool
 
 sys.path.insert(0, os.path.join(SCRIPTS, 'checks'))
 import qa_check  # noqa: E402
@@ -25,12 +26,22 @@ class Encoding(GuideCase):
             self.assertNotIn('Traceback', r.stderr, command)
             self.assertNotIn('\ufffd', r.stdout)
 
-    def test_every_script_prints_utf_8(self):
+    def test_each_script_sets_its_encoding(self):
         for folder, _, names in os.walk(os.path.dirname(SCRIPTS)):
             for name in names:
                 text = read(os.path.join(folder, name)) if name.endswith('.py') else ''
                 if "__name__ == '__main__'" in text:
                     self.assertTrue("utf8()" in text or "reconfigure(encoding=" in text, os.path.join(folder, name))
+
+
+class Hook(unittest.TestCase):
+    """Reads the plugin's hooks."""
+
+    def test_a_commit_in_bash_or_powershell_starts_the_check(self):
+        entry, = json.loads(read(os.path.join(ROOT, 'hooks', 'hooks.json')))['hooks']['PostToolUse']
+        self.assertEqual(entry['matcher'], 'Bash|PowerShell')
+        self.assertEqual([h['if'] for h in entry['hooks']], ['Bash(git *)', 'PowerShell(git *)'])
+        self.assertEqual(len({h['command'] for h in entry['hooks']}), 1)
 
 
 class Browser(unittest.TestCase):

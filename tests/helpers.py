@@ -6,6 +6,8 @@ SKILL = os.path.join(ROOT, 'skills', 'application-explainer')
 SCRIPTS = os.path.join(SKILL, 'scripts')
 ENGINE = os.path.join(SKILL, 'engine')
 sys.path[:0] = [SCRIPTS, ENGINE]
+# By its path, since Windows would otherwise take the bash of its Linux subsystem before Git's.
+BASH = shutil.which('bash')
 FIXTURE = os.path.join(ROOT, 'evals', '_fixture', 'make-app.sh')
 
 
@@ -81,7 +83,7 @@ class TempDirCase(unittest.TestCase):
         """Create the folder and the app."""
         self.tmp = tempfile.mkdtemp(prefix='ae-test-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        run('bash', FIXTURE, cwd=self.tmp)
+        run(BASH, FIXTURE, cwd=self.tmp)
         self.app = os.path.join(self.tmp, 'app')
 
     def scaffold(self, app='Shopfront', *extra):
@@ -182,7 +184,7 @@ class GuideCase(TempDirCase):
 
     def break_it(self):
         """Commit the change that the boards show: createOrder passes its errors on."""
-        run('bash', os.path.join(ROOT, 'evals', '_fixture', 'catch-order-errors.sh'), cwd=self.tmp)
+        run(BASH, os.path.join(ROOT, 'evals', '_fixture', 'catch-order-errors.sh'), cwd=self.tmp)
 
     def hook(self, **call):
         """Do what Claude Code does after a command.

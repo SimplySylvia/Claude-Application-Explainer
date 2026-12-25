@@ -5,11 +5,18 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
             "if": "Bash(git *)",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook",
+            "async": true,
+            "timeout": 300
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook || python \"${CLAUDE_PLUGIN_ROOT}/skills/application-explainer/scripts/upkeep/keep_current.py\" --hook",
             "async": true,
             "timeout": 300

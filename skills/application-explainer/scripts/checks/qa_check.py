@@ -167,9 +167,9 @@ def probe(doc, src, script, size, budget):
         The result. None if there was none.
     """
     tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-', encoding='utf-8')
-    tmp.write(doc.replace('</body>', script + '</body>'))
-    tmp.close()
     try:
+        with tmp:
+            tmp.write(doc.replace('</body>', script + '</body>'))
         out = subprocess.run([chrome(), *FLAGS, f'--virtual-time-budget={budget}',
                               f'--window-size={size[0]},{size[1]}', '--dump-dom', pathlib.Path(tmp.name).as_uri()],
                              capture_output=True, encoding='utf-8', errors='replace', timeout=180).stdout
@@ -200,9 +200,9 @@ def phone_probe(doc, src):
         The result. None if there was none.
     """
     tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-phone-', encoding='utf-8')
-    tmp.write(doc.replace('</body>', PHONE_PROBE + '</body>'))
-    tmp.close()
     try:
+        with tmp:
+            tmp.write(doc.replace('</body>', PHONE_PROBE + '</body>'))
         return probe(f'<!DOCTYPE html><html><body style="margin:0"><iframe src="{os.path.basename(tmp.name)}" '
                      'style="width:390px;height:844px;border:0"></iframe></body></html>', src, FROM_FRAME, (600, 900), 12000)
     finally:

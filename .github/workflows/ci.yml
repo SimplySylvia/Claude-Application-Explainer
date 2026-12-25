@@ -38,6 +38,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Unit tests
+        shell: bash
         run: python -m unittest discover -s tests -t tests
       - name: Build demo and run qa_check.py
         if: always()
