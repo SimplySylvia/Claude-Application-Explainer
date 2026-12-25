@@ -23,6 +23,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 from shared.paths import SKILL  # noqa: E402
 
 TOPIC_STARTER = os.path.join(os.path.dirname(SKILL), 'topic-explainer', 'starter')
@@ -45,7 +46,7 @@ def git(repo, *args):
         What it printed, or ``unknown`` if it didn't work.
     """
     try:
-        return subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(['git', '-C', repo, *args], capture_output=True, encoding='utf-8', check=True).stdout.strip()
     except Exception:
         return 'unknown'
 
@@ -286,8 +287,8 @@ def new_guide(a):
     values = {'__APP__': a.app, '__SLUG__': slug, **repo_values(repo), **(topic_values(a.topic, '') if a.topic else {})}
     fill_tree(dest, values)
 
-    open(os.path.join(dest, '.gitignore'), 'w').write('qa/\n__pycache__/\n*.pyc\n.DS_Store\n')
-    open(os.path.join(dest, 'README.md'), 'w').write(readme_for(a, name, values['__REPO_NAME__']))
+    open(os.path.join(dest, '.gitignore'), 'w', encoding='utf-8').write('qa/\n__pycache__/\n*.pyc\n.DS_Store\n')
+    open(os.path.join(dest, 'README.md'), 'w', encoding='utf-8').write(readme_for(a, name, values['__REPO_NAME__']))
     subprocess.run(['git', 'init', '-q', dest])
     print(f'Created {dest}')
     if not a.no_hub:
@@ -428,6 +429,7 @@ def add_topic(a):
 
 def main():
     """Read the command line, and create a guide or add a topic to one."""
+    utf8()
     ap = argparse.ArgumentParser()
     ap.add_argument('--repo', help='path to the application repository (read-only); optional with --into')
     ap.add_argument('--app', required=True, help='display name of the application, e.g. "Acme Portal"')

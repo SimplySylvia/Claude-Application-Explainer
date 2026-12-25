@@ -16,14 +16,22 @@ import hashlib
 import html
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
+
 CHROME_CANDIDATES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chromium-browser',
                      '/opt/pw-browsers/chromium']
+# On Windows neither browser is on the PATH. Edge comes with Windows and is built on Chromium, so it can run the test too.
+CHROME_CANDIDATES += [os.path.join(os.environ[v], *p) for p in (('Google', 'Chrome', 'Application', 'chrome.exe'),
+                                                               ('Microsoft', 'Edge', 'Application', 'msedge.exe'))
+                      for v in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA') if v in os.environ]
 # Chrome's sandbox doesn't work for root, which is who runs things in most containers.
 FLAGS = ['--headless=new', '--disable-gpu'] + (['--no-sandbox'] if getattr(os, 'geteuid', lambda: 1)() == 0 else [])
 
@@ -158,13 +166,13 @@ def probe(doc, src, script, size, budget):
     dict or None
         The result. None if there was none.
     """
-    tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-')
-    tmp.write(doc.replace('</body>', script + '</body>'))
-    tmp.close()
+    tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-', encoding='utf-8')
     try:
+        with tmp:
+            tmp.write(doc.replace('</body>', script + '</body>'))
         out = subprocess.run([chrome(), *FLAGS, f'--virtual-time-budget={budget}',
-                              f'--window-size={size[0]},{size[1]}', '--dump-dom', 'file://' + tmp.name],
-                             capture_output=True, text=True, timeout=180).stdout
+                              f'--window-size={size[0]},{size[1]}', '--dump-dom', pathlib.Path(tmp.name).as_uri()],
+                             capture_output=True, encoding='utf-8', errors='replace', timeout=180).stdout
     finally:
         os.unlink(tmp.name)
     m = re.search(r'<pre id="QA_OUT">(.*?)</pre>', out, re.S)
@@ -192,9 +200,9 @@ def phone_probe(doc, src):
         The result. None if there was none.
     """
     tmp = tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, dir=os.path.dirname(src), prefix='.qa-phone-', encoding='utf-8')
-    tmp.write(doc.replace('</body>', PHONE_PROBE + '</body>'))
-    tmp.close()
     try:
+        with tmp:
+            tmp.write(doc.replace('</body>', PHONE_PROBE + '</body>'))
         return probe(f'<!DOCTYPE html><html><body style="margin:0"><iframe src="{os.path.basename(tmp.name)}" '
                      'style="width:390px;height:844px;border:0"></iframe></body></html>', src, FROM_FRAME, (600, 900), 12000)
     finally:
@@ -252,7 +260,7 @@ def prints(src):
     """
     with tempfile.TemporaryDirectory() as tmp:
         pdf = os.path.join(tmp, 'guide.pdf')
-        subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=4000', f'--print-to-pdf={pdf}', 'file://' + src],
+        subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=4000', f'--print-to-pdf={pdf}', pathlib.Path(src).as_uri()],
                        capture_output=True, timeout=180)
         return os.path.exists(pdf) and os.path.getsize(pdf) > 5000
 
@@ -283,7 +291,7 @@ def record(src, doc, passed):
 
 
 def chrome():
-    """Find Chrome or Chromium, or stop.
+    """Find Chrome, Chromium or, on Windows, Edge, or stop.
 
     Returns
     -------
@@ -293,11 +301,12 @@ def chrome():
     for c in CHROME_CANDIDATES:
         if os.path.exists(c) or shutil.which(c):
             return c
-    sys.exit('Google Chrome not found')
+    sys.exit('No browser found. The page test needs Google Chrome, Chromium or, on Windows, Edge.')
 
 
 def main():
     """Check one guide and print what was found."""
+    utf8()
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     src = os.path.abspath(sys.argv[1])
@@ -314,7 +323,7 @@ def main():
     if '--screenshot' in sys.argv:
         shot = os.path.abspath(sys.argv[sys.argv.index('--screenshot') + 1])
         subprocess.run([chrome(), *FLAGS, '--virtual-time-budget=6000', '--window-size=1440,900',
-                        f'--screenshot={shot}', 'file://' + src], capture_output=True, timeout=120)
+                        f'--screenshot={shot}', pathlib.Path(src).as_uri()], capture_output=True, timeout=120)
         print('screenshot:', shot, '(headless Chrome renders blank if the page is scrolled; screenshots show the top of page 1)')
     for k in ('pages', 'sections', 'diagrams', 'images', 'badImages', 'glossaryTerms', 'glossaryLinks', 'searchHits', 'todos'):
         print(f'{k:15} {r.get(k)}')

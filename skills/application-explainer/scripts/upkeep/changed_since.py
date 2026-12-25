@@ -21,6 +21,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
+
 CODE = re.compile(r'<code>([^<]+)</code>')
 DOCS_MAX_AGE = 90      # days
 SHOWN = 12             # files listed for one section
@@ -42,7 +45,7 @@ def git(repo, *args):
     str
         What it printed. Stops the script when it fails.
     """
-    r = subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True)
+    r = subprocess.run(['git', '-C', repo, *args], capture_output=True, encoding='utf-8', errors='replace')
     if r.returncode:
         sys.exit(f'git {" ".join(args)} failed in {repo}: {r.stderr.strip()}')
     return r.stdout.strip()
@@ -228,6 +231,7 @@ def report(guide, changed):
 
 def main():
     """Report what changed, or record a check, as the command line says."""
+    utf8()
     args = sys.argv[1:]
     if not args or args[0].startswith('-'):
         sys.exit(__doc__)

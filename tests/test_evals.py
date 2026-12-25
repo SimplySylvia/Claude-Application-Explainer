@@ -1,7 +1,7 @@
 """Every eval's fixture still runs, so a script that moves doesn't leave an eval without its folder."""
 import os, subprocess, tempfile, unittest
 
-from helpers import ROOT
+from helpers import BASH, ROOT
 
 EVALS = os.path.join(ROOT, 'evals')
 
@@ -14,7 +14,7 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(names)
         for name in names:
             with self.subTest(name), tempfile.TemporaryDirectory() as folder:
-                out = subprocess.run(['bash', os.path.join(EVALS, name, 'fixture.sh')], cwd=folder, capture_output=True, text=True)
+                out = subprocess.run([BASH, os.path.join(EVALS, name, 'fixture.sh')], cwd=folder, capture_output=True, encoding='utf-8')
                 self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 

@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from checks.progress import plural  # noqa: E402
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
 from upkeep import branch, history, keep_current, waiting  # noqa: E402
 from upkeep.check_statements import guides_for  # noqa: E402
@@ -347,6 +348,7 @@ def text(guide, repo, name, how):
 
 def main():
     """Do one step for the branch that is checked out."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('step', choices=['start', 'text', 'drop'])

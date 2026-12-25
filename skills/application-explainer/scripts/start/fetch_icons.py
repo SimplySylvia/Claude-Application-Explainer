@@ -14,12 +14,14 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from start.update_engine import icon_files, icons_file, register_icon  # noqa: E402
+from shared.console import utf8  # noqa: E402
 
 URL = 'https://unpkg.com/lucide-static@1.96.0/icons/{}.svg'
 
 
 def main():
     """Fetch and register every ``key=name`` on the command line."""
+    utf8()
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     build = os.path.abspath(os.path.expanduser(sys.argv[1]))

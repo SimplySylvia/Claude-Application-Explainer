@@ -23,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import blob, git, load_source, parts, read, repo_of, section_text, settings, write  # noqa: E402
 from evidence import statements  # noqa: E402
 
@@ -514,6 +515,7 @@ def summary(ledger):
 
 def main():
     """Write one guide's ledger."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('--list', action='store_true', help='name each statement that has no source')

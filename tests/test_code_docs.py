@@ -24,7 +24,7 @@ def code_files():
     list of str
         Paths from the repo's root, sorted.
     """
-    out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-co', '--exclude-standard'], capture_output=True, text=True,
+    out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-co', '--exclude-standard'], capture_output=True, encoding='utf-8',
                          check=True).stdout.split('\n')
     return sorted(p for p in out if p.endswith(CODE) and not p.startswith(SKIP) and '/icons/' not in p
                   and os.path.exists(os.path.join(ROOT, p)))
@@ -104,7 +104,7 @@ class CodeDocsTest(unittest.TestCase):
         self.assertEqual([p for path in code_files() if path.endswith(SCRIPT) for p in problems(path)], [])
 
     def test_every_link_in_a_readme_leads_to_a_file(self):
-        out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-co', '--exclude-standard', '*README.md', 'CONTRIBUTING.md'], capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-co', '--exclude-standard', '*README.md', 'CONTRIBUTING.md'], capture_output=True, encoding='utf-8', check=True).stdout
         broken = [f'{path}: {to}' for path in out.split('\n') if path and os.path.exists(os.path.join(ROOT, path))
                   for to in re.findall(r'\]\((?!https?:|#)([^)#]+)', read(os.path.join(ROOT, path)))
                   if not os.path.exists(os.path.join(ROOT, os.path.dirname(path), to))]

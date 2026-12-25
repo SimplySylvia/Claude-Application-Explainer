@@ -204,7 +204,7 @@ def refresh_hub():
     if not os.path.exists(script):
         print(f'WARNING HUB_URL points at {hub}, which has no build/build.py; see new_hub.py')
         return
-    r = subprocess.run([sys.executable, script], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, script], capture_output=True, encoding='utf-8')
     if r.returncode == 0:
         for line in r.stdout.strip().splitlines():
             print('hub:', line)
@@ -214,6 +214,8 @@ def refresh_hub():
 
 def main():
     """Build what the command line asks for."""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding='utf-8')   # Windows gives a script an older encoding, which can't print every title
     no_shots = '--no-screenshots' in sys.argv
     out, has_shots = build(no_shots)
     for w in warnings:

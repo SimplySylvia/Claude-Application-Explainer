@@ -50,7 +50,7 @@ code only checks for a header, so the guide says so and asks which one is true.
 
 ## Quick start
 
-You need [Claude Code](https://code.claude.com/docs) with plugin support, Python 3.9+, and Google Chrome or Chromium
+You need [Claude Code](https://code.claude.com/docs) with plugin support, Python 3.9+, and Google Chrome or Chromium (Edge will do on Windows)
 for the final checks. Topic guides also need web access. This repo is both the plugin and its marketplace:
 
 ```

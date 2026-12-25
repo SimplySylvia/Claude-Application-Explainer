@@ -29,6 +29,25 @@ jobs:
           python -m pip install numpydoc==1.11.0
           python -m numpydoc lint $(git ls-files "*.py" ":!:*starter*" ":!:docs/demo/source*")
 
+  windows:
+    name: Tests and a page test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Unit tests
+        shell: bash
+        # Starting a program is slow on Windows, and the tests start many: four files at a time.
+        run: |
+          cd tests
+          ls test_*.py | sed 's/\.py$//' | xargs -P4 -I{} sh -c 'python -m unittest {} > {}.log 2>&1 || { cat {}.log; exit 1; }'
+      - name: Build demo and run qa_check.py
+        if: always()
+        shell: bash
+        run: docs/demo/make-demo.sh --no-screenshots
+
   demo:
     name: Demo guide builds, passes QA, and is up to date
     runs-on: ubuntu-latest

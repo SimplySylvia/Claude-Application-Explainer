@@ -29,6 +29,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from checks.quotes import check as check_quotes  # noqa: E402
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
 from upkeep.ledger import load as load_ledger, make as make_ledger, summary, text_of  # noqa: E402
 
@@ -398,6 +399,7 @@ def missing(guide, s, log):
 
 def main():
     """Record what the command line says, then print where the guide stands."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('step', nargs='?', choices=['outline', 'writing', 'working', 'finished', 'checked', 'adopt', 'fixed', 'dropped', 'receipt'])

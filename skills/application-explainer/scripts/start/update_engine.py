@@ -14,6 +14,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 from shared.paths import ENGINE, HUB  # noqa: E402
 
 HUB_FILES = ('build.py', 'find.py', 'search.py', 'view.py', 'nav.src.js', 'hub.css', 'hub.js')
@@ -170,6 +171,7 @@ def update_hub(hub):
 
 def main():
     """Update every folder named on the command line."""
+    utf8()
     if len(sys.argv) < 2 or sys.argv[1].startswith('-'):
         sys.exit(__doc__)
     for folder in sys.argv[1:]:

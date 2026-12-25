@@ -129,4 +129,4 @@ When a repo has more than one guide, a hub links them: one page that features th
 | `apps-script/Code.gs` | Optional: serve the guide from Google Drive to signed-in company accounts |
 | `PROMPT.md` | Kickoff prompt for agents that don't load skills |
 
-Requirements: Python 3.9+ and Google Chrome or Chromium (for `qa_check.py` and screenshots).
+Requirements: Python 3.9+ and Google Chrome, Chromium or, on Windows, Edge (for `qa_check.py` and screenshots).

@@ -1,5 +1,5 @@
 """new_guide.py scaffolding and build.py output, on the eval fixture app."""
-import os, re, shutil, sys, unittest
+import ast, os, re, shutil, sys, unittest
 
 from helpers import ROOT, TempDirCase, read, run, tool, write
 
@@ -24,7 +24,8 @@ class ScaffoldTest(TempDirCase):
         self.assertIn(commit, config)
         full = run('git', '-C', self.app, 'rev-parse', 'HEAD').stdout.strip()
         self.assertIn(f"SOURCE_COMMIT = '{full}'", config)
-        self.assertIn(f"SOURCE_REPO = '{os.path.realpath(self.app)}'", config.replace(self.app, os.path.realpath(self.app)))
+        repo = ast.literal_eval(re.search(r"^SOURCE_REPO = ('.*?')", config, re.M).group(1))
+        self.assertEqual(os.path.realpath(repo), os.path.realpath(self.app))
         self.assertIn('# Shopfront guide: progress', read(os.path.join(guide, 'PROGRESS.md')))
         for root, _, files in os.walk(guide):
             if os.sep + 'build' in root or os.sep + '.git' in root:

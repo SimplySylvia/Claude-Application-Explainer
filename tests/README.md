@@ -21,6 +21,7 @@
 | `test_scaffold_build.py` | Scaffolding a guide, and building the starter and the demo |
 | `test_statements.py` | What each statement rests on, and which statements a change to the code affects |
 | `test_topic.py` | Topic guides and deep dives |
+| `test_windows.py` | What Windows does differently: its text encoding, and where its browsers are |
 
 The fixture app comes from `evals/_fixture/make-app.sh`.
 

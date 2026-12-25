@@ -17,6 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from checks import progress  # noqa: E402
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, section_text, write  # noqa: E402
 from upkeep import history, keep_current  # noqa: E402
 from upkeep.check_statements import guides_for  # noqa: E402
@@ -128,6 +129,7 @@ def undo(guide, eid):
 
 def main():
     """List what can be taken back, or take one back."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('entry', nargs='?')

@@ -22,6 +22,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 from shared.paths import HUB  # noqa: E402
 from start.new_guide import config_value, fill, slugify  # noqa: E402
 from start.update_engine import update_guide, update_hub  # noqa: E402
@@ -201,7 +202,7 @@ def connect(guide, hub, update=False, quiet=False):
         sys.exit(f'{guide}/build predates hub support. Re-run with --update-engine to update it '
                  "(the guide's own tokens.css and icons are kept).")
 
-    src = set_value(src, 'HUB_URL', os.path.relpath(os.path.join(hub, 'index.html'), guide))
+    src = set_value(src, 'HUB_URL', os.path.relpath(os.path.join(hub, 'index.html'), guide).replace(os.sep, '/'))    # it's a link in the page
     src = set_value(src, 'HUB_TITLE', config_value(hub_src, 'TITLE'))
     src = set_value(src, 'THEME_KEY', (config_value(hub_src, 'STORAGE_KEY') or slugify(os.path.basename(hub))) + '-theme')
     kind = config_value(src, 'GUIDE_KIND') or ('topic' if 'Topic Guide' in (config_value(src, 'TITLE') or '') else 'app')
@@ -229,7 +230,7 @@ def build_hub(hub):
     int
         0 if it worked.
     """
-    r = subprocess.run([sys.executable, os.path.join(hub, 'build', 'build.py')], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, os.path.join(hub, 'build', 'build.py')], capture_output=True, encoding='utf-8')
     print(r.stdout.strip() or r.stderr.strip())
     return r.returncode
 
@@ -253,7 +254,7 @@ def new_hub(a):
     values = {'__APP__': a.app, '__SLUG__': slug, '__REPO_PATH__': repo.replace('\\', '\\\\').replace("'", "\\'")}
     open(os.path.join(dest, 'hub_config.py'), 'w', encoding='utf-8').write(
         fill(open(os.path.join(HUB, 'hub_config.py'), encoding='utf-8').read(), values))
-    open(os.path.join(dest, '.gitignore'), 'w').write('qa/\n__pycache__/\n*.pyc\n.DS_Store\n')
+    open(os.path.join(dest, '.gitignore'), 'w', encoding='utf-8').write('qa/\n__pycache__/\n*.pyc\n.DS_Store\n')
     open(os.path.join(dest, 'README.md'), 'w', encoding='utf-8').write(
         f'# {a.app} guides — hub\n\n'
         f'One page that links every guide built for the `{os.path.basename(repo)}` repository, built with the '
@@ -281,6 +282,7 @@ def new_hub(a):
 
 def main():
     """Read the command line, and create a hub or connect a guide to one."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--repo', help='path to the application repository (read-only)')
     ap.add_argument('--app', help='display name of the application, e.g. "Acme Portal"')

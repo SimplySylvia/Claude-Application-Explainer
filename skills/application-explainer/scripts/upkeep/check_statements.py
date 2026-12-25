@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, repo_of, settings  # noqa: E402
 from upkeep.ledger import FILE, Repo, all_statements, digest, load, name_of, plain_ref  # noqa: E402
 from evidence.statements import places  # noqa: E402
@@ -479,6 +480,7 @@ def answer(guides, at, words):
 
 def main():
     """Check one guide."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('--at', default='HEAD', metavar='COMMIT')
