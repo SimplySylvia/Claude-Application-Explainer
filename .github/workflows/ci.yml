@@ -39,7 +39,10 @@ jobs:
           python-version: '3.13'
       - name: Unit tests
         shell: bash
-        run: python -m unittest discover -s tests -t tests
+        # Starting a program is slow on Windows, and the tests start many: four files at a time.
+        run: |
+          cd tests
+          ls test_*.py | sed 's/\.py$//' | xargs -P4 -I{} sh -c 'python -m unittest {} > {}.log 2>&1 || { cat {}.log; exit 1; }'
       - name: Build demo and run qa_check.py
         if: always()
         shell: bash
