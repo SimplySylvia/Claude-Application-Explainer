@@ -41,7 +41,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 - **Name the fewest lines that would have to change for the statement to become false.** A whole file is flagged by every edit to it, so use one only when the statement is about the whole file.
 - **"No", "nothing", "never", "every" and "only" need a `data-absent`** as well as the lines: the lines can stay the same while something is added elsewhere. Search for what would make it false.
 - A quote needs nothing: its `data-title` has the lines. A diagram box takes `src='…'` on `node()`.
-- Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source.
+- Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source. When a definition names nothing in `<code>` and gives no number, the file in its Where column only says where to look: the row is read again only when that file is gone.
 - `|` in a pattern is fine in HTML. Write `"` as `&quot;`. Two searches are separated by `; `.
 
 After each section, run `python3 SKILL_DIR/scripts/upkeep/ledger.py GUIDE --list`. It writes `statements.json`, names each statement with no source, and refuses lines that aren't there and searches that find something. Lines marked `?` are there but may be the wrong ones: open them, and fix the source or leave it if it's right. `ledger.py GUIDE --show <section>` prints each statement above its lines, so you can read them together. Then build: the page takes its sources from that file.

@@ -1,6 +1,6 @@
 """Rewrites where a guide says its statements come from, in its sections and diagrams. Other scripts import this.
 
-Only places change: ``data-src``, the title of a code quote, a path in ``<code>``, and the ``src=`` and lines of a diagram box.
+Only places change: ``data-src``, the paths in ``data-absent``, the title of a code quote, a path in ``<code>``, and the ``src=`` and lines of a diagram box.
 Never the words around them.
 """
 import ast
@@ -88,6 +88,28 @@ def respec(text, moves):
     return ''.join(out)
 
 
+def research(text, moves):
+    """Change where a search looks.
+
+    Parameters
+    ----------
+    text : str
+        A ``data-absent`` value.
+    moves : dict
+        As for ``respec()``.
+
+    Returns
+    -------
+    str
+        The same with new paths. The patterns stay as they are.
+    """
+    out = []
+    for item in re.split(r'(;\s+)', text):
+        pattern, within, where = item.rpartition(' in ')
+        out.append(pattern + within + re.sub(r'\S+', lambda m: moves.get(m.group(0), m.group(0)), where) if within else item)
+    return ''.join(out)
+
+
 def relight(tag, now):
     """Keep the lit lines of a code quote on the lines they were on.
 
@@ -137,6 +159,8 @@ def in_text(source, sid, moves):
         move = moves.get(s['id'])
         if not move:
             continue
+        for m in re.finditer(r'\bdata-absent="([^"]*)"', source[s['at']:s['end']]):
+            edits.append((s['at'] + m.start(1), s['at'] + m.end(1), html.escape(research(html.unescape(m.group(1)), move))))
         for m in re.finditer(r'\b(data-src|data-title)="([^"]*)"', source[s['at']:s['end']]):
             edits.append((s['at'] + m.start(2), s['at'] + m.end(2), html.escape(respec(html.unescape(m.group(2)), move))))
         if s['kind'] == 'quote':

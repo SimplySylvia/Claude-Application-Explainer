@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from checks import progress  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
-from upkeep import anchors, history  # noqa: E402
+from upkeep import anchors, history, loose_ends  # noqa: E402
 from upkeep import keep_current  # noqa: E402
 from upkeep.check_statements import Change, guides_for  # noqa: E402
 from upkeep.ledger import SECRET, Repo, load, make, plain_ref, row_for, save  # noqa: E402
@@ -125,6 +125,9 @@ class Update:
             (path, first, last), = places(plain_ref(ref))
             mark = self.ledger['lines'][ref]['hash']
             out[plain_ref(ref)] = (first and change.place(path, first, last, mark)) or change.stretch(path, first, last)
+        for name in {n for a in s.get('absent', []) for n in a['in']}:
+            if name in change.renamed and not self.repo.find(name):
+                out[name] = change.renamed[name]
         return out
 
     def code(self, ref):
@@ -241,6 +244,37 @@ class Update:
             self.draft(s, f'{head}<code>{html.escape(shifted, quote=False)}</code></pre>')
             self.drafts[sid]['agreed'] = True      # copied, so there's nothing for a second reader to judge
 
+    def cannot(self, s, src=None, absent=None):
+        """Say why a statement can't be called true as it was asked. Nothing is written before every statement passes this.
+
+        Parameters
+        ----------
+        s : dict
+            The statement.
+        src, absent : str, optional
+            Its sources, as for ``still_true()``.
+
+        Returns
+        -------
+        str
+            The reason, or nothing.
+        """
+        if s['kind'] == 'quote':
+            return f'{s["id"]} is a code quote. Its new text is drafted already: see show.'
+        if src and s['kind'] == 'box':
+            return f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.'
+        move = self.now(s)
+        gone = [] if src else [ref for ref, now in move.items() if not now]
+        if gone:
+            left = '; '.join(now for now in move.values() if now)
+            return f'{s["id"]}: say what it rests on now, with --src. {", ".join(gone)} is gone' + (f', and it still has {left}.' if left else '.')
+        if not absent and any(x.startswith('no ') for x in s['behind']['broke']):
+            return f'{s["id"]}: say what it rests on now, with --absent. A search it relied on finds something, or looks in a file that is gone.'
+        if src or absent:
+            said = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], src=src or '', absent=absent or '', said='', ran='', codes=[], links=[])
+            return '\n'.join(row_for(said, self.repo, {})[1])
+        return ''
+
     def still_true(self, s, src=None, absent=None, ran=None):
         """Give a statement that is still true the lines it rests on now.
 
@@ -253,12 +287,7 @@ class Update:
         ran : str, optional
             What running the code as it is now showed. An earlier run was of other code, so it doesn't stay without this.
         """
-        if s['kind'] == 'quote':
-            sys.exit(f'{s["id"]} is a code quote. Its new text is drafted already: see show.')
-        found = [x for x in s['behind']['broke'] if x.startswith('no ')]
         move = self.now(s)
-        if (found and not absent) or (not src and not all(move.values())):
-            sys.exit(f'{s["id"]}: say what it rests on now, with --src or --absent. ' + ('A search it relied on finds something.' if found else 'Its old lines are gone.'))
         moves = {k: v for k, v in move.items() if v and v != k}
         if (src or absent or ran or s.get('ran')) and s['kind'] != 'box':
             path = os.path.join(self.guide, 'sections', s['section'] + '.html')
@@ -267,8 +296,6 @@ class Update:
                 src, absent = was['src'], was['absent']
             attrs = {k: v for k, v in (('data-src', src), ('data-absent', absent), ('data-ran', ran)) if v}
             write(path, anchors.set_source(read(path), s['section'], s['id'], attrs))
-        elif src:
-            sys.exit(f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.')
         if moves:
             keep_current.rewrite(self.guide, [s], {s['id']: moves})
         at = [x['id'] for x in self.ledger['statements']].index(s['id'])
@@ -425,12 +452,28 @@ class Update:
                     out += [f'    - {x}' for x in self.ledger['lines'][ref].get('code', [])]
                     out += [f'    + {x}' for x in (self.code(now[was]) if now[was] else [])]
                 elif now[was]:
-                    out.append(f'    see: git -C {self.repo.path} diff {s["behind"]["at"][:7]} {self.ledger["commit"][:7]} -- {was}')
+                    out.append(f'    see: git -C {self.repo.path} diff {s["behind"]["at"][:7]} {self.ledger["commit"][:7]} -- {" ".join(dict.fromkeys([was, now[was]]))}')
             for a in s.get('absent', []):
                 hits = self.repo.matches(a['pattern'], a['in'])
                 if hits:
                     out.append(f'  searched {" ".join(a["in"]) or "."} for {a["pattern"]}: found {len(hits)}, first in {hits[0]}')
-        return out
+                gone = [n for n in a['in'] if not now.get(n) and not self.repo.find(n)]
+                if gone:
+                    out.append(f'  searched {" ".join(gone)} for {a["pattern"]}, which is gone')
+        return out + self.loose()
+
+    def loose(self):
+        """List what may be out of date outside the statements. It's changed by hand.
+
+        Returns
+        -------
+        list of str
+            Its lines. None when there is nothing.
+        """
+        listed = [f'  {p["what"]} ({p["where"]}, changed after {p["changed"]})' for p in loose_ends.problems(self.guide) if p.get('changed')]
+        names = [f'  {line}' for line in loose_ends.gone_names(self.guide, self.cfg, self.repo)]
+        return (['', 'Problems on the receipt whose code changed. In outline.json, take out the ones that are fixed, and "changed" from the rest:', *listed] if listed else []) + \
+               (['', 'Headings and other words with a file that is gone:', *names] if names else [])
 
     def review(self):
         """Write the update to approve.
@@ -457,7 +500,7 @@ class Update:
         out += [f'  ✓ A second reader checked {progress.plural(read_by, "draft")} against the code'] if read_by else []
         out.append('  ✓ No other statement rests on lines that changed' if not rest else
                    f'  ◆ {progress.plural(len(rest), "more statement")} still to read again or to be agreed')
-        return out
+        return out + self.loose()
 
 
 def finish(update, log):
@@ -507,9 +550,14 @@ def take(u, a, log):
     """
     notes, title = [], ''
     if a.action == 'true':
-        for s in u.pick(a.ids):
+        chosen = u.pick(a.ids)
+        why = [w for w in (u.cannot(s, a.src, a.absent) for s in chosen) if w]
+        if why:
+            sys.exit('Nothing was changed.\n' + '\n'.join(f'  ✗ {w}' for w in why))
+        for s in chosen:
+            guessed = [] if a.src else [now for was, now in u.now(s).items() if was in s['behind']['broke']]
             u.still_true(s, a.src, a.absent, a.ran)
-            notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true')
+            notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else ''))
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
         for s in u.pick(a.ids):
@@ -518,7 +566,10 @@ def take(u, a, log):
         if len(a.ids) != 2:
             sys.exit('draft takes an id and a file, or - for stdin')
         s, = u.pick(a.ids[:1])
-        u.draft(s, sys.stdin.read() if a.ids[1] == '-' else read(os.path.expanduser(a.ids[1])) or sys.exit(f'{a.ids[1]} is empty or not there'), a.src)
+        words = sys.stdin.read() if a.ids[1] == '-' else read(os.path.expanduser(a.ids[1]))
+        if not words.strip():
+            sys.exit(f'{"What came in" if a.ids[1] == "-" else a.ids[1]} is empty. To take the statement out, use drop.')
+        u.draft(s, words, a.src)
     elif a.action == 'drop':
         for s in u.pick(a.ids):
             u.draft(s, '')

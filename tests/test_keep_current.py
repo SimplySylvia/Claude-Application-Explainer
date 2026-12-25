@@ -110,6 +110,89 @@ class KeepTest(GuideCase):
         self.assertEqual(self.hook(hook_event_name='SessionStart').stdout, '')
         self.assertEqual(ledger.load(self.guide)['commit'], at)
 
+    def add(self, section, block):
+        """Add something to the end of a section, and finish the guide again.
+
+        Parameters
+        ----------
+        section : str
+            The section's id.
+        block : str
+            Its HTML.
+        """
+        path = os.path.join(self.guide, 'sections', section + '.html')
+        write(path, read(path).replace('</section>', block + '\n</section>'))
+        self.assertEqual(self.script('ledger.py', self.guide).returncode, 0)
+        self.commit(self.guide)
+
+    def test_a_renamed_file_is_followed_and_what_named_its_folder_is_read_again(self):
+        self.add('testing', '<h3>Orders: server/routes/orders.js</h3>\n'
+                 '<p data-src="server/index.js:1" data-absent="zebra in client/ server/routes/orders.js">No stripes.</p>\n'
+                 '<p data-src="server/routes/orders.js">All in <code>server/routes/</code>.</p>\n<p data-src="server/routes/orders.js">Orders.</p>')
+        self.git(self.app, 'mv', 'server/routes/orders.js', 'server/orders.js')
+        self.commit(self.app)
+        self.hook()
+        text = read(os.path.join(self.guide, 'sections', 'testing.html'))
+        self.assertIn('data-absent="zebra in client/ server/orders.js"', text)
+        self.assertIn('<p data-src="server/orders.js">Orders.</p>', text)
+        late = [s['text'] for s in self.behind().values() if s['section'] == 'testing']
+        self.assertIn('All in server/routes/.', late)
+        self.assertFalse({'Orders.', 'No stripes.'} & set(late), late)
+        self.assertRegex(self.script('update.py', self.guide).stdout, r'sections/testing\.html:\d+ names server/routes/orders\.js')
+        # The search is a real one in the new file, and a file that is gone can't pass it.
+        write(os.path.join(self.app, 'server', 'orders.js'), read(os.path.join(self.app, 'server', 'orders.js')) + '// zebra\n')
+        self.commit(self.app)
+        self.hook()
+        self.assertIn('No stripes.', [s['text'] for s in self.behind().values()])
+
+    def test_a_search_in_a_deleted_file_is_read_again(self):
+        self.add('testing', '<p data-absent="zebra in server/auth.js">No stripes.</p>')
+        os.remove(os.path.join(self.app, 'server', 'auth.js'))
+        self.commit(self.app)
+        self.hook()
+        which = next(i for i, s in self.behind().items() if s['text'] == 'No stripes.')
+        self.assertIn('searched server/auth.js for zebra, which is gone', self.script('update.py', self.guide).stdout)
+        self.assertIn('with --absent', self.script('update.py', self.guide, 'true', which).stderr)
+        self.assertEqual(self.script('update.py', self.guide, 'true', which, '--absent', 'zebra in server/').returncode, 0)
+        self.assertNotIn(which, self.behind())
+
+    def test_a_general_term_only_says_where_to_look(self):
+        self.break_it()
+        self.hook()
+        late = ' '.join(s['text'] for s in self.behind().values() if s['section'] == 'glossary')
+        self.assertIn('createOrder', late)          # it says what the code does
+        self.add('glossary', '<table><tr><td><b>Order</b></td><td>What a shopper sends.</td><td><code>server/routes/orders.js</code></td></tr></table>')
+        write(self.orders, read(self.orders) + '// more\n')
+        self.commit(self.app)
+        self.hook()
+        self.assertNotIn('What a shopper sends', ' '.join(s['text'] for s in self.behind().values()))
+
+    def test_a_problem_on_the_receipt_is_followed(self):
+        self.break_it()
+        self.hook()
+        look = {p['what'][:12]: p for p in json.loads(read(os.path.join(self.guide, 'outline.json')))['look']}
+        self.assertIn('changed', look['A failed dat'])
+        self.assertEqual((look['An order tha'].get('changed'), look['An order tha']['where']), (None, 'server/routes/orders.js:14'))
+        self.assertNotIn('changed', look['requireStaff'])
+        self.assertIn('A failed database query stops', self.script('update.py', self.guide).stdout.split('Problems on the receipt')[1])
+        self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+
+    def test_true_takes_all_of_them_or_none_and_an_empty_draft_is_refused(self):
+        self.add('testing', '<p data-src="server/routes/orders.js:4-8">Fine.</p>\n<p data-src="server/auth.js">Gone.</p>')
+        self.break_it()
+        os.remove(os.path.join(self.app, 'server', 'auth.js'))
+        self.commit(self.app)
+        self.hook()
+        ids = {s['text']: i for i, s in self.behind().items() if s['section'] == 'testing'}
+        def refused(*args, stdin=None):  # numpydoc ignore=GL08
+            r = self.script('update.py', self.guide, *args, stdin=stdin)
+            self.assertEqual((r.returncode, self.git(self.guide, 'status', '--porcelain')), (1, ''))
+            return r.stderr
+        self.assertIn('server/auth.js is gone', refused('true', ids['Fine.'], ids['Gone.']))
+        self.assertIn('nope.js:1 is not in the repo', refused('true', ids['Gone.'], '--src', 'nope.js:1'))
+        self.assertIn('use drop', refused('draft', ids['Fine.'], '-', stdin=' \n'))
+        self.assertRegex(self.script('update.py', self.guide, 'true', ids['Fine.']).stdout, r'is still true, and rests on server/routes/orders\.js:4-\d+ now')
+
     def test_new_wording_waits_for_a_second_reader_and_a_yes(self):
         self.break_it()
         self.hook()

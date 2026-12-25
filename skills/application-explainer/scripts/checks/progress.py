@@ -157,7 +157,8 @@ def view(guide, log):
     status = dict(stage=log['stage'], app=cfg.SHORT_TITLE.removesuffix(' Guide'),
                   repo=dict(name=os.path.basename(repo), commit=(getattr(cfg, 'SOURCE_COMMIT', '') or '')[:7]), guide=guide,
                   page=os.path.join(guide, cfg.OUTPUT_NAME + '.html'), parts=shown, agents=log['agents'], fixed=log['fixed'],
-                  dropped=log['dropped'], left_out=outline['left_out'], unanswered=outline['unanswered'], look=outline['look'])
+                  dropped=log['dropped'], left_out=outline['left_out'], unanswered=outline['unanswered'],
+                  look=[dict(r, where=r['where'] + (', changed since: read it again' if r.get('changed') else '')) for r in outline['look']])
     if log['stage'] == 'ready':
         status['receipt'] = log.get('receipt', [])
     ledger = load_ledger(guide)

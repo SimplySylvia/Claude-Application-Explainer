@@ -27,7 +27,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from shared.guide_files import git, repo_of, settings  # noqa: E402
-from upkeep.ledger import Repo, digest, load, name_of, plain_ref  # noqa: E402
+from upkeep.ledger import FILE, Repo, all_statements, digest, load, name_of, plain_ref  # noqa: E402
 from evidence.statements import places  # noqa: E402
 
 STATES = ('unchanged', 'moved', 'changed', 'found')
@@ -193,6 +193,24 @@ class Checker:
             self._changes[commit] = Change(Repo(self.path, commit) if known else None, self.new)
         return self._changes[commit]
 
+    def pointer(self, ref, commit):
+        """Check a source that only says where to look, as a glossary row's does. What the file says doesn't matter.
+
+        Parameters
+        ----------
+        ref : str
+            Its path.
+        commit : str
+            When it was read.
+
+        Returns
+        -------
+        dict
+            As ``lines()`` gives it.
+        """
+        now = ref if self.new.find(ref) == ref else self.since(commit).now(ref)
+        return dict(what=ref, state='changed') if not now else dict(what=ref, state='unchanged') if now == ref else dict(what=ref, state='moved', now=now)
+
     def lines(self, ref, mark, commit):
         """Check one source.
 
@@ -222,25 +240,84 @@ class Checker:
             return dict(what=ref, state='changed')
         return dict(what=ref, state='unchanged') if now == ref else dict(what=ref, state='moved', now=now)
 
-    def search(self, absent):
+    def search(self, absent, commit):
         """Repeat a search that found nothing.
 
         Parameters
         ----------
         absent : dict
             Its ``pattern``, and what it looked ``in``.
+        commit : str
+            When it was last run.
 
         Returns
         -------
-        dict
-            ``what``, its ``state``, and the first and how many it found.
+        list of dict
+            ``what``, its ``state``, and the first and how many it found. After it, each file it looks in that has another name now.
         """
-        key = (absent['pattern'], *absent['in'])
+        change, moved, gone = self.since(commit), [], []
+        for name in absent['in'] if change.old else []:
+            if not self.new.find(name) and change.old.find(name):      # git finds nothing in a file that isn't there
+                now = change.now(name)
+                moved += [dict(what=name, state='moved', now=now)] if now else []
+                gone += [] if now else [name]
+        names = {m['what']: m['now'] for m in moved}
+        where = [names.get(name, name) for name in absent['in']]
+        key = (absent['pattern'], *where)
         if key not in self._seen:
-            self._seen[key] = self.new.matches(absent['pattern'], absent['in'])
+            self._seen[key] = self.new.matches(absent['pattern'], where)
         hits = self._seen[key]
-        row = dict(what=f'no {absent["pattern"]} in {" ".join(absent["in"]) or "."}', state='found' if hits else 'unchanged')
-        return dict(row, now=hits[0], times=len(hits)) if hits else row
+        row = dict(what=f'no {absent["pattern"]} in {" ".join(absent["in"]) or "."}', state='found' if hits else 'changed' if gone else 'unchanged')
+        return [dict(row, now=hits[0], times=len(hits)) if hits else row, *moved]
+
+
+def only_places(guide):
+    """Find the glossary rows that define a general term, so that the file they name is only a place to look.
+
+    A row that names something in the code, or gives a number, says what the file does. It's checked like any other.
+
+    Parameters
+    ----------
+    guide : str
+        The guide's folder.
+
+    Returns
+    -------
+    set of str
+        Their ids.
+    """
+    out = set()
+    for s in all_statements(guide, settings(guide)):
+        if s['section'] != 'glossary' or s['kind'] != 'row' or s['src'] or s['absent'] or s['ran']:
+            continue
+        words = s['text']
+        for path in (c for c in s['codes'] if '/' in c or FILE.search(c)):
+            words = words.replace(path, '')
+        named = [c for c in s['codes'] if c in words]
+        if not named and not re.search(r'\d|\b[a-z]+[A-Z]|\w_\w', words):
+            out.add(s['id'])
+    return out
+
+
+def left_folder(s, link):
+    """Tell whether a file went out of a folder that the statement names, as in "The tests in `lib/` do nothing".
+
+    Parameters
+    ----------
+    s : dict
+        The statement.
+    link : dict
+        What ``Checker.lines()`` says of the file.
+
+    Returns
+    -------
+    bool
+        Then the lines are the same, and the words may not be true.
+    """
+    if link['state'] != 'moved':
+        return False
+    was, now = (os.path.dirname(places(link[k])[0][0]) for k in ('what', 'now'))
+    return was != now and bool(was) and bool(re.search(rf'(?<![\w/.-]){re.escape(was)}/(?![\w@(\[])', s['text']))
 
 
 def check(guide, at='HEAD'):
@@ -261,13 +338,18 @@ def check(guide, at='HEAD'):
     ledger = load(guide)
     if not ledger:
         sys.exit(f'{guide} has no statements.json. Run ledger.py on it first.')
-    checker, links, out = Checker(repo_of(guide, settings(guide)), at), {}, []
+    checker, links, loose, out = Checker(repo_of(guide, settings(guide)), at), {}, only_places(guide), []
     for s in ledger['statements']:
         since = s['behind']['at'] if s.get('behind') else ledger['commit']
+        rests = []
         for ref in s.get('rests', []):
+            if s['id'] in loose and not places(plain_ref(ref))[0][1]:
+                rests.append(checker.pointer(plain_ref(ref), since))
+                continue
             if ref not in links:
                 links[ref] = checker.lines(plain_ref(ref), ledger['lines'][ref]['hash'], since)
-        rests = [links[ref] for ref in s.get('rests', [])] + [checker.search(a) for a in s.get('absent', [])]
+            rests.append(links[ref] if not left_folder(s, links[ref]) else dict(what=links[ref]['what'], state='changed'))
+        rests += [row for a in s.get('absent', []) for row in checker.search(a, since)]
         state = max((r['state'] for r in rests), key=STATES.index, default='')
         row = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source=s['source'], state=state, links=rests)
         out.append(dict(row, **{k: s[k] for k in ('ran', 'behind') if s.get(k)}))

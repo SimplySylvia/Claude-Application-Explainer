@@ -23,12 +23,12 @@ A script finds the statements that a commit may have broken and fixes the line n
    python3 AE_DIR/scripts/upkeep/keep_current.py GUIDE
    ```
    If it says another branch than the guide's is checked out, the guide has nothing to catch up with yet: the `docs-in-pr` skill is for that. If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
-2. **List what is behind,** with the code then and now:
+2. **List what is behind,** with the code then and now. After the statements it lists problems on the receipt whose code changed, and headings that name a file that is gone:
    ```bash
    python3 AE_DIR/scripts/upkeep/update.py GUIDE
    ```
 3. **Read each statement against the code now.** With more than about ten, share them out between `section-verifier` agents. For each one:
-   - **Still true:** `update.py GUIDE true <id> …`. The script moves its source to the lines that took the old ones' place. If those aren't the right ones, give them with `--src "path:lines"`, one id at a time. If a search it relied on finds something now, but the statement holds, give a better search with `--absent`. An earlier "tried by running it" was of the old code, so it comes off, unless you ran it again and say what happened with `--ran`.
+   - **Still true:** `update.py GUIDE true <id> …`. The script moves its source to the lines that took the old ones' place, and names them: look at them. If those aren't the right ones, give them with `--src "path:lines"`, one id at a time. If a search it relied on finds something now, but the statement holds, give a better search with `--absent`. An earlier "tried by running it" was of the old code, so it comes off, unless you ran it again and say what happened with `--ran`.
    - **Not true any more:** run `update.py GUIDE wrong <id> …` straight away, so the page says so while you write. Then draft it.
    - **Still true, but it now leaves out something a reader needs:** draft it. That's a rewording like any other.
 4. **Draft** the fewest words that make it true again, in the guide's voice (`AE_DIR/references/authoring.md`). Write the whole element, with its own source, and hand it over:
@@ -39,7 +39,7 @@ A script finds the statements that a commit may have broken and fixes the line n
    ```
    It refuses a source that isn't there. Code quotes are drafted by the script. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
 5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
-   Ask it one more thing: does anything else in these sections contradict the new wording?
+   Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder, and name headings and table groups, which the check doesn't watch.
 6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. Then ask:
 
    **Put these in the guide?**
@@ -49,13 +49,15 @@ A script finds the statements that a commit may have broken and fixes the line n
 
    The third is never first and never recommended. Offer it only from the second update on.
 7. **On a yes,** `update.py GUIDE apply --title "…"`, or with the ids they said yes to. The title is what changed in the app, in a few words, such as "Order errors go to Express". The guide's history shows it. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
-8. **Test the page:** `python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt`. Commit the guide if anything is left.
-9. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
+8. **Follow up by hand,** in the guide's files, once the yes is there. In `outline.json`, take a problem that is fixed out of `look`. If it's still there, give it its lines now and take off `changed`. Correct the headings that the list or the second reader named. Then run `ledger.py GUIDE` and `python3 GUIDE/build/build.py`, and, once the second reader has seen those sections, `progress.py GUIDE checked <section> …`.
+9. **Test the page:** `python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt`. Commit the guide if anything is left.
+10. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
 
 ## What the check can't see
 
 - **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
 - **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
+- **Headings and table groups.** It says when one names a file that is gone, and nothing else about them.
 - **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
 
 ## Undoing an update
@@ -80,4 +82,4 @@ A guide from before 1.9 has no `statements.json`. If `PROGRESS.md` says it was n
 1. `progress.py GUIDE adopt`, unless it has a `progress.json`. Its sections then count as they are.
 2. `update_engine.py GUIDE`, so the page can show sources and marks. It keeps the guide's own `tokens.css` and icons.
 3. `ledger.py GUIDE --list`. Paths the guide cites become sources. It lists the statements without one, which the check can't watch. You can give them sources later, a section at a time (`authoring.md`, "Sources").
-4. `python3 GUIDE/build/build.py`, then `qa_check.py` and `progress.py GUIDE receipt`, as in step 8. The receipt turns the check on. Commit the guide, then start at step 1.
+4. `python3 GUIDE/build/build.py`, then `qa_check.py` and `progress.py GUIDE receipt`, as in step 9. The receipt turns the check on. Commit the guide, then start at step 1.
