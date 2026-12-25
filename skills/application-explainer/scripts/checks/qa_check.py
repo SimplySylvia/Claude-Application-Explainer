@@ -107,7 +107,9 @@ setTimeout(step,1000);
 
 
 # Third pass at phone width, in both themes. The page is put in a narrow frame, because Chrome's own window stops at 500px.
-PHONE_PROBE = r'''<script>
+# Without transitions: where the system asks for less motion they are very short, not off, and a color read right after the
+# switch can still be the old one.
+PHONE_PROBE = r'''<style>*,*::before,*::after{transition:none!important}</style><script>
 (function(){
 var o={wide:[],themes:[]};
 var root=document.documentElement,tabs=[].slice.call(document.querySelectorAll('.page-tabs a')),i=0;
