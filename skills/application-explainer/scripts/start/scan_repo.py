@@ -32,6 +32,19 @@ DATA = {'pg': 'PostgreSQL', 'postgres': 'PostgreSQL', 'psycopg': 'PostgreSQL', '
         '@prisma/client': 'Prisma', 'drizzle-orm': 'Drizzle', 'typeorm': 'TypeORM', 'sqlalchemy': 'SQLAlchemy'}
 JOBS = {'bullmq': 'BullMQ', 'bull': 'Bull', 'celery': 'Celery', 'sidekiq': 'Sidekiq', 'inngest': 'Inngest', 'rq': 'RQ'}
 GROUPS = (('Client', CLIENT), ('API', API), ('Data', DATA), ('Jobs', JOBS))
+# Which database is behind an ORM. The package doesn't say, but a Prisma schema, a Drizzle config or a compose file does.
+ENGINES = {'postgresql': 'PostgreSQL', 'postgres': 'PostgreSQL', 'postgis': 'PostgreSQL', 'pgvector': 'PostgreSQL',
+           'timescaledb': 'PostgreSQL', 'mysql': 'MySQL', 'mariadb': 'MariaDB', 'sqlite': 'SQLite', 'turso': 'SQLite',
+           'sqlserver': 'SQL Server', 'mongodb': 'MongoDB', 'mongo': 'MongoDB', 'cockroachdb': 'CockroachDB',
+           'cockroach': 'CockroachDB', 'redis': 'Redis', 'valkey': 'Valkey'}
+NAMED_IN = ((r'\.prisma$', r'^\s*datasource\s+\w+\s*\{[^}]*?^\s*provider\s*=\s*"(\w+)"'),
+            (r'(^|/)drizzle\.config\.\w+$', r'''\bdialect:\s*['"](\w+)['"]'''),
+            (r'(^|/)(docker-)?compose(\.[\w-]+)*\.ya?ml$', r'''^\s*(?:-\s*)?image:\s*['"]?(?:[\w.:-]+/)*([a-z]+)(?=[:@'"\s]|$)'''))
+# Parts of a repo that aren't the app: what they use or start says nothing about it.
+ASIDE = re.compile(r'(^|/)(tests?|__tests__|e2e|fixtures|__fixtures__|examples?|templates?|node_modules|vendor)/', re.I)
+# A script that runs a worker, and not one that builds, tests or watches it: `worker`, `start:worker`, `email-worker:prod`.
+WORKER = re.compile(r'^(?:start[:-])?((?!(?:dev|build|test|lint|watch|debug|deploy|typecheck|stop)[:-])[\w-]+[:-])?workers?(?:[:-](?:start|prod))?$')
+SITE_HOSTS = {'Vercel', 'Netlify'}      # they host a site, so a worker next to it is one more thing to deploy
 # A README that says the project itself is over. A sentence has to name the project: "Node 16 is no longer supported" isn't that.
 RETIRED = re.compile(r'^\W*(?:deprecated|archived|unmaintained|abandoned|discontinued)\b(?=\W*(?:$|[:.!—–-]))'
                      r'|\b(?:project|repo|repository|package|library|app|application|plugin|module|tool) (?:is|has been)(?: \w+)? '
@@ -92,34 +105,115 @@ def packages(repo, files):
     return found
 
 
-def shipping(files):
+def databases(repo, files):
+    """Find the databases that the repo's settings name.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+    files : list of str
+        Its files.
+
+    Returns
+    -------
+    list of str
+        What to call each, once, in the order of NAMED_IN.
+    """
+    found = []
+    for where, names in NAMED_IN:
+        for path in files:
+            if re.search(where, path) and not ASIDE.search(path):
+                for name in re.findall(names, read(os.path.join(repo, path)), re.M):
+                    if name in ENGINES and ENGINES[name] not in found:
+                        found.append(ENGINES[name])
+    return found
+
+
+def processes(repo, files):
+    """Find what the app runs as, from the scripts in each package.json.
+
+    Parameters
+    ----------
+    repo : str
+        The repo.
+    files : list of str
+        Its files.
+
+    Returns
+    -------
+    tuple of list of str
+        The commands that start a site or server, and the ones that start a worker.
+    """
+    starts, workers, root = [], [], ''
+    for path in files:
+        if os.path.basename(path) != 'package.json' or ASIDE.search(path):
+            continue
+        try:
+            data = json.loads(read(os.path.join(repo, path)))
+            scripts = {k: str(v) for k, v in (data.get('scripts') or {}).items()}
+        except (ValueError, AttributeError):
+            continue
+        folder = os.path.dirname(path)
+        place = f' in {folder}' if folder else ''
+        if scripts.get('start') and not re.search(r'\bwatch\b|storybook', scripts['start']):
+            starts.append('npm start' + place)
+            if not folder and ('workspaces' in data or 'pnpm-workspace.yaml' in files):
+                root = starts[-1]
+        jobs = {}
+        for name in scripts:
+            if WORKER.match(name):
+                jobs.setdefault(re.sub(r'^start[:-]|[:-](?:start|prod)$', '', name), f'npm run {name}{place}')
+        workers += jobs.values()
+    if root and len(starts) > 1:        # the root of a workspace only starts the others
+        starts.remove(root)
+    return starts, workers
+
+
+def shipping(repo, files):
     """Work out how the app ships.
 
     Parameters
     ----------
+    repo : str
+        The repo.
     files : list of str
-        The repo's files.
+        Its files.
 
     Returns
     -------
     tuple
-        The names of what ships it, and how many things there are to deploy.
+        The names of what ships it, how many things there are to deploy, and the commands among those that no file for deploying
+        accounts for.
     """
     images = [p for p in files if re.search(r'(^|/)(Dockerfile|Containerfile)(\.[\w-]+)?$', p)]
     hosts = [(r'(^|/)vercel\.json$', 'Vercel'), (r'(^|/)netlify\.toml$', 'Netlify'), (r'(^|/)fly\.toml$', 'Fly.io'),
-             (r'(^|/)serverless\.ya?ml$', 'Serverless'), (r'(^|/)Procfile$', 'Procfile')]
+             (r'(^|/)serverless\.ya?ml$', 'Serverless'), (r'(^|/)railway\.(json|toml)$', 'Railway')]
+    # These list what they run, so each of those is one to deploy. A Procfile's release step runs once and ends.
+    lists = [(r'(^|/)Procfile$', 'Procfile', r'^(?!release:)[\w-]+:'),
+             (r'(^|/)render\.ya?ml$', 'Render', r'^\s*(?:-\s*)?type:\s*(?:web|worker|pserv|cron)\b')]
     ways = [name for rx, name in ((r'^\.github/workflows/.+\.ya?ml$', 'GitHub Actions'), (r'^\.gitlab-ci\.yml$', 'GitLab CI'),
                                   (r'^\.circleci/', 'CircleCI'), (r'(^|/)Jenkinsfile$', 'Jenkins'), (r'\.tf$', 'Terraform'))
             if any(re.search(rx, p) for p in files)]
     if images:
         ways.append(f'{len(images)} Docker image' + ('' if len(images) == 1 else 's'))
-    deploys = len(images)
+    deploys, on_hosts = len(images), []
     for rx, name in hosts:
         n = sum(bool(re.search(rx, p)) for p in files)
         if n:
-            ways.append(name)
+            on_hosts.append(name)
             deploys += n
-    return ways, deploys
+    for rx, name, one in lists:
+        texts = [read(os.path.join(repo, p)) for p in files if re.search(rx, p)]
+        if texts:
+            on_hosts.append(name)
+            deploys += sum(max(1, len(re.findall(one, t, re.M))) for t in texts)
+    starts, workers = processes(repo, files)
+    if not deploys:
+        runs = starts + workers
+    else:
+        runs = [] if images or set(on_hosts) - SITE_HOSTS else workers
+    return ways + on_hosts, deploys + len(runs), runs
 
 
 def readme(repo):
@@ -201,15 +295,17 @@ def scan(repo):
     if over:
         found.append(['README says', over])
     for label, names in GROUPS:
-        items = []
+        items = databases(repo, files) if label == 'Data' else []
         for pkg, name in names.items():
             if pkg in have and not any(i.split(' ')[0] == name.split(' ')[0] for i in items):
                 items.append(f'{name} {have[pkg]}'.strip() if label in ('Client', 'API') else name)
         if items:
             found.append([label, ', '.join(items)])
-    ways, deploys = shipping(files)
+    ways, deploys, runs = shipping(repo, files)
     if ways:
         found.append(['Ships with', ', '.join(ways)])
+    if runs:
+        found.append(['Runs as', ', '.join(runs) + ' (from package.json; no file says where)'])
     parent, slug = os.path.dirname(repo), slugify(app)
     commit = git(repo, 'rev-parse', '--short', 'HEAD', check=False)
     return dict(stage='scope', app=app, repo=dict(name=os.path.basename(repo), commit=(commit or '').strip()), files=len(files),
@@ -230,7 +326,7 @@ def main():
     write(path, json.dumps(s, indent=1, ensure_ascii=False) + '\n')
     print('explainer-status: ' + path.replace(os.sep, '/'))
     print(f'{s["repo"]["name"]} @ {s["repo"]["commit"] or "no commits yet"} · {s["files"]} files · '
-          f'{s["deploys"]} thing{"" if s["deploys"] == 1 else "s"} to deploy')
+          + (f'{s["deploys"]} thing{"" if s["deploys"] == 1 else "s"} to deploy' if s['deploys'] else 'no sign of anything to deploy'))
     for label, text in s['found']:
         print(f'  {label:<11} {text}')
     print(f'\nThe guide would go in   {s["guide"]}' + ('   (taken: it already exists)' if os.path.exists(s['guide']) else ''))
