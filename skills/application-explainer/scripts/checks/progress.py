@@ -13,7 +13,7 @@
     python3 progress.py <guide> dropped "<statement>" "<why>"  # a statement left out because the code doesn't show it
     python3 progress.py <guide> receipt                      # the guide is finished, if everything holds
 
-A section is written when its file has no TODO left. A TODO inside code quoted from the repo is the app's own, and doesn't count. It's checked when ``checked`` named it and its text hasn't changed since.
+A section is written when its file has no TODO left. A TODO inside code quoted from the repo is the app's own, and doesn't count, and neither does a file named TODO.md. It's checked when ``checked`` named it and its text hasn't changed since.
 ``receipt`` refuses until every section is checked, every statement has a source in statements.json (ledger.py writes it), every
 quote matches the repo and qa_check.py has passed on every page that was built.
 
@@ -150,7 +150,7 @@ def view(guide, log):
         sections = []
         for sid, title in part['sections']:
             text = section_text(guide, sid)
-            written = bool(text) and not re.search(r'\bTODO\b', without_quotes(text))
+            written = bool(text) and not re.search(r'\bTODO\b(?!\.[a-z])', without_quotes(text))
             checked = written and digest(text) in (log['checked'].get(sid), log['before'].get(sid))
             sections.append(dict(id=sid, title=title, state='checked' if checked else 'written' if written else 'waiting'))
         shown.append(dict(id=part['id'], title=part['title'], questions=outline['questions'].get(part['id'], []), sections=sections))

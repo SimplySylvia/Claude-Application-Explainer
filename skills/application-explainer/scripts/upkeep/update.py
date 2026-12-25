@@ -25,6 +25,7 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
 import textwrap
 
@@ -40,6 +41,24 @@ from evidence.statements import in_section, places  # noqa: E402
 
 ACTIONS = ('list', 'true', 'wrong', 'draft', 'drop', 'agreed', 'show', 'apply', 'stop-asking', 'ask-again')
 SHOWN = 24      # how many lines of code one source prints
+AROUND = 2      # how many lines that stayed the same are printed on each side of a change
+LONG = 24000    # how many characters a list can have before it's put in files, one for each section. Claude Code cuts longer output
+
+
+def bare(rows):
+    """Take the spacing, the line breaks and the comment signs that start a line out of some code.
+
+    Parameters
+    ----------
+    rows : list of str
+        The code's lines.
+
+    Returns
+    -------
+    list of str
+        Its words. A comment that was only wrapped again has the same ones.
+    """
+    return ' '.join(re.sub(r'^\s*(?:#+|//+|\*)(?=\s|$)', '', x) for x in rows).split()
 
 
 class Update:
@@ -149,6 +168,42 @@ class Update:
         rows = [f'{first + i:>5}  ' + ('(left out: this line may hold a secret)' if SECRET.search(x) else x)
                 for i, x in enumerate(self.repo.lines(path)[first - 1:last])]
         return rows[:SHOWN] + ([f'       … {len(rows) - SHOWN} more'] if len(rows) > SHOWN else [])
+
+    def difference(self, ref, at, now):
+        """Compare some lines then and now.
+
+        Parameters
+        ----------
+        ref : str
+            Their place in the ledger, with its commit.
+        at : str
+            The commit they were read at.
+        now : str or None
+            Their place now.
+
+        Returns
+        -------
+        list of str
+            The lines that went, with ``-``, the ones that came, with ``+`` and their number, and a few around them. When only
+            the spacing or the line breaks changed, it says so and shows the lines as they are now.
+        """
+        (path, first, last), = places(plain_ref(ref))
+        before = self.change(at).old
+        old = before.lines(path)[first - 1:last] if before and path in before.files else self.ledger['lines'][ref].get('code', [])
+        (to, start, end), = places(now) if now else ((path, 1, 0),)
+        new = self.repo.lines(to)[start - 1:end]
+        if now and bare(old) == bare(new):
+            return ['      only the spacing or the line breaks changed:', *(f'    {x}' for x in self.code(now))]
+        old, new = (['(left out: this line may hold a secret)' if SECRET.search(x) else x for x in rows] for rows in (old, new))
+        out = []
+        for group in difflib.SequenceMatcher(None, old, new, False).get_grouped_opcodes(AROUND):
+            out += ['       …'] if out or group[0][1] else []
+            for tag, a, b, c, d in group:
+                if tag == 'equal':
+                    out += [f'      {start + i:>5}  {new[i]}' for i in range(c, d)]
+                else:
+                    out += [f'    -        {x}' for x in old[a:b]] + [f'    + {start + i:>5}  {new[i]}' for i in range(c, d)]
+        return out[:2 * SHOWN] + ([f'       … {len(out) - 2 * SHOWN} more: read {now or "the old lines with git show"}'] if len(out) > 2 * SHOWN else [])
 
     def pick(self, ids):
         """Find statements by id.
@@ -428,15 +483,44 @@ class Update:
         return [i for i in self.behind if i in self.drafts and self.drafts[i]['agreed']]
 
     def listing(self):
-        """Write what has to be read again.
+        """Write what has to be read again. A list too long to print goes in files that a reader can open, one for each section.
+
+        Returns
+        -------
+        list of str
+            Its lines, or where the files are.
+        """
+        folder = os.path.join(self.guide, 'qa', 'to-read')
+        shutil.rmtree(folder, ignore_errors=True)
+        head = f'{progress.plural(len(self.behind), "statement")} behind, at {self.ledger["commit"][:7]}'
+        out = self.behind_in(self.behind)
+        if len('\n'.join(out)) <= LONG:
+            return [head, *out, *self.loose()]
+        os.makedirs(folder)
+        out = []
+        for section in dict.fromkeys(s['section'] for s in self.behind.values()):
+            ids = [i for i, s in self.behind.items() if s['section'] == section]
+            path = os.path.join(folder, section + '.txt')
+            write(path, '\n'.join([f'{self.titles.get(section, section)}: {len(ids)} behind, at {self.ledger["commit"][:7]}', *self.behind_in(ids)]) + '\n')
+            out.append(f'  {len(ids):>3} · {self.titles.get(section, section)} · {path}')
+        return [head + '. That is too much to print, so each section has a file with its statements and what changed in their code:', '', *out, *self.loose()]
+
+    def behind_in(self, ids):
+        """Write some of the statements that have to be read again.
+
+        Parameters
+        ----------
+        ids : iterable of str
+            Their ids.
 
         Returns
         -------
         list of str
             Its lines.
         """
-        out, shown = [f'{progress.plural(len(self.behind), "statement")} behind, at {self.ledger["commit"][:7]}'], set()
-        for sid, s in self.behind.items():
+        out, shown = [], set()
+        for sid in ids:
+            s = self.behind[sid]
             state = '✎ Drafted' if sid in self.drafts else '✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again'
             out += ['', f'{state} · {sid} · {self.titles.get(s["section"], s["section"])} ({s["kind"]})', f'  {s["text"][:600]}']
             now = self.now(s)
@@ -449,8 +533,11 @@ class Update:
                     continue
                 shown.add(ref)
                 if places(was)[0][1]:
-                    out += [f'    - {x}' for x in self.ledger['lines'][ref].get('code', [])]
-                    out += [f'    + {x}' for x in (self.code(now[was]) if now[was] else [])]
+                    out += self.difference(ref, s['behind']['at'], now[was])
+                elif was.endswith('/') and now[was] and self.change(s['behind']['at']).old:
+                    then, have = ({p for p in repo.files if p.startswith(was)} for repo in (self.change(s['behind']['at']).old, self.repo))
+                    rows = [f'    - {p}' for p in sorted(then - have)] + [f'    + {p}' for p in sorted(have - then)]
+                    out += rows[:SHOWN] + ([f'      … {len(rows) - SHOWN} more'] if len(rows) > SHOWN else [])
                 elif now[was]:
                     out.append(f'    see: git -C {self.repo.path} diff {s["behind"]["at"][:7]} {self.ledger["commit"][:7]} -- {" ".join(dict.fromkeys([was, now[was]]))}')
             for a in s.get('absent', []):
@@ -460,7 +547,7 @@ class Update:
                 gone = [n for n in a['in'] if not now.get(n) and not self.repo.find(n)]
                 if gone:
                     out.append(f'  searched {" ".join(gone)} for {a["pattern"]}, which is gone')
-        return out + self.loose()
+        return out
 
     def loose(self):
         """List what may be out of date outside the statements. It's changed by hand.
@@ -492,6 +579,10 @@ class Update:
                     f'  Before · {s["behind"]["at"][:7]}', *(f'    {x}' for x in textwrap.wrap(s['text'], 100)),
                     f'  After · {", ".join(rests) or "no lines"}',
                     *(f'    {x}' for x in textwrap.wrap(' '.join(r['text'] for r in draft['rows']) or '(taken out)', 100))]
+            if s['kind'] == 'quote' and rests:
+                (_, first, last), (_, start, end) = places(plain_ref(s['rests'][0]))[0], places(rests[0])[0]
+                if end - start + 1 > max(SHOWN, last - first + 1):
+                    out.append(f'  ! The quote had {last - first + 1} lines and would have {end - start + 1}. Draft a shorter one, or drop it.')
             for ref in rests if s['kind'] != 'quote' else rests[:1]:
                 out += [f'  {ref}'] + [f'  {x}' for x in self.code(ref)]
         read_by = sum(self.behind[i]['kind'] != 'quote' for i in ready)

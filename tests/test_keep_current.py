@@ -3,7 +3,7 @@ import json, os, py_compile, random, re, shutil, sys, unittest
 
 from helpers import GuideCase, ROOT, TempDirCase, read, run, tool, write
 
-from upkeep import anchors, ledger  # noqa: E402
+from upkeep import anchors, ledger, update  # noqa: E402
 import replay  # noqa: E402
 from shared.guide_files import settings  # noqa: E402
 
@@ -192,6 +192,51 @@ class KeepTest(GuideCase):
         self.assertIn('nope.js:1 is not in the repo', refused('true', ids['Gone.'], '--src', 'nope.js:1'))
         self.assertIn('use drop', refused('draft', ids['Fine.'], '-', stdin=' \n'))
         self.assertRegex(self.script('update.py', self.guide, 'true', ids['Fine.']).stdout, r'is still true, and rests on server/routes/orders\.js:4-\d+ now')
+
+    def test_the_list_shows_what_changed_and_not_the_rest(self):
+        write(os.path.join(self.app, 'server', 'notes.md'), '# one two\n# three\n' + ''.join(f'row {n}\n' for n in range(12)))
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/notes.md:1-2">Wrapped.</p>\n<p data-src="server/routes/">Routes.</p>\n'
+                 '<p data-src="server/notes.md:3-14">Long.</p>')
+        write(os.path.join(self.app, 'server', 'notes.md'), '# one\n# two three\n' + ''.join('new\n' if n == 6 else f'row {n}\n' for n in range(12)))
+        write(os.path.join(self.app, 'server', 'routes', 'returns.js'), '// new\n')
+        self.commit(self.app)
+        self.hook()
+        out = self.script('update.py', self.guide).stdout
+        blocks = {b.split('\n')[1].strip(): b for b in out.split('\n\n') if b.startswith('◆')}
+        self.assertIn('only the spacing or the line breaks changed', blocks['Wrapped.'])
+        self.assertIn('    + server/routes/returns.js\n', out)
+        self.assertIn('-        row 6\n    +     9  new', blocks['Long.'])
+        self.assertIn('row 5', blocks['Long.'])
+        self.assertNotIn('row 0', blocks['Long.'])
+
+    def test_a_list_too_long_to_print_goes_in_files(self):
+        self.break_it()
+        self.hook()
+        ids, long = self.behind(), update.LONG
+        self.addCleanup(setattr, update, 'LONG', long)
+        update.LONG = 100
+        out = '\n'.join(update.Update(self.guide).listing())
+        self.assertIn('too much to print', out)
+        folder = os.path.join(self.guide, 'qa', 'to-read')
+        self.assertEqual({f[:-4] for f in os.listdir(folder)}, {s['section'] for s in ids.values()})
+        text = ''.join(read(os.path.join(folder, f)) for f in os.listdir(folder))
+        self.assertEqual([i for i in ids if i not in text], [])
+        self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+        update.LONG = long
+        update.Update(self.guide).listing()
+        self.assertFalse(os.path.exists(folder), 'an old list was left behind')
+
+    def test_a_quote_that_would_grow_a_lot_is_pointed_out(self):
+        self.break_it()
+        path = self.orders
+        rows = read(path).split('\n')
+        write(path, '\n'.join(rows[:6] + [f'  step({n});' for n in range(40)] + rows[6:]))
+        self.commit(self.app)
+        self.hook()
+        self.script('update.py', self.guide)
+        self.assertRegex(self.script('update.py', self.guide, 'show').stdout, r'! The quote had \d+ lines and would have \d+\. Draft a shorter one')
 
     def test_new_wording_waits_for_a_second_reader_and_a_yes(self):
         self.break_it()
