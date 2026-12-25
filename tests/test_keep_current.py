@@ -319,6 +319,33 @@ class KeepTest(GuideCase):
         absent = next(i for i, s in rows.items() if s.get('absent'))
         self.assertIn('say what it rests on now', self.script('update.py', self.guide, 'true', absent).stderr)
 
+    def test_true_does_not_guess_lines_that_are_about_something_else(self):
+        path = os.path.join(self.app, 'server', 'cart.js')
+        total = 'function cartTotal(items, discount) {\n  const sum = items.reduce(addPrice, 0);\n  return sum - discount;\n}\n'
+        spare = ''.join(f'const spare{n} = {n};\n' for n in range(6))
+        write(path, 'const first = 1;\n' + total + spare + 'function emptyCart(user) {\n  return database.remove(user.cart);\n}\n')
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/cart.js:2-5">A total.</p>\n<p data-src="server/cart.js:12-14">An empty cart.</p>\n'
+                 '<pre class="code" data-lang="js" data-title="server/cart.js:13"><code>return database.remove(user.cart);</code></pre>')
+        # The total went further down and changed on the way. Emptying is gone, and logging took its place.
+        write(path, 'const first = 1;\n' + spare + 'function log(line) {\n  console.info(new Date(), line);\n}\n' + total.replace('discount;', 'discount - voucher;'))
+        self.commit(self.app)
+        self.hook()
+        late = {s['text']: i for i, s in self.behind().items() if s['section'] == 'testing'}
+        out = self.script('update.py', self.guide).stdout
+        self.assertIn('was server/cart.js:2-5', out)
+        self.assertIn('now server/cart.js:11-14', out)
+        self.assertIn('which has little of the old code', out)
+        refused = self.script('update.py', self.guide, 'true', late['An empty cart.'])
+        self.assertIn('Little of server/cart.js:12-14 is left', refused.stderr)
+        self.assertIn('Draft the whole <pre>', self.script('update.py', self.guide, 'true', late['server/cart.js:13']).stderr)
+        self.assertEqual(self.script('update.py', self.guide, 'true', late['A total.']).returncode, 0)
+        self.assertEqual(self.script('update.py', self.guide, 'true', late['An empty cart.'], '--src', 'server/cart.js:8-10').returncode, 0)
+        text = read(os.path.join(self.guide, 'sections', 'testing.html'))
+        self.assertIn('<p data-src="server/cart.js:11-14">A total.</p>', text)
+        self.assertIn('<p data-src="server/cart.js:8-10">An empty cart.</p>', text)
+
     def read_again(self, *args):
         """Say that a statement someone once ran is still true, after its code changed.
 

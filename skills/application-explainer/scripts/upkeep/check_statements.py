@@ -19,6 +19,7 @@ The same guide and commit always give the same bytes: no times, no absolute path
 something has to be read again.
 """
 import argparse
+import collections
 import json
 import os
 import re
@@ -34,7 +35,25 @@ from evidence.statements import places  # noqa: E402
 STATES = ('unchanged', 'moved', 'changed', 'found')
 COMMON = set('what when where which who why how does did the and for with that this from into are was has have can will happens happen someone something'.split())
 TOGETHER = 5    # lines with words in them that have to move to another file as one block, before the script calls it the same code
+ENOUGH = 0.5     # of the words in some lines, how many have to be in the ones that took their place
 WORDS = dict(unchanged='✓ True', moved='↻ Moved', changed='◆ To read again', found='◆ To read again')
+
+
+def kept(old, new):
+    """Tell how much of some code is left.
+
+    Parameters
+    ----------
+    old, new : list of str
+        The lines before and now.
+
+    Returns
+    -------
+    float
+        From 0 to 1: how many of the old words are in the new lines. 1 when the old lines have no words.
+    """
+    was, now = (collections.Counter(re.findall(r'\w{2,}', ' '.join(rows))) for rows in (old, new))
+    return sum((was & now).values()) / sum(was.values()) if was else 1.0
 
 
 class Change:
@@ -208,6 +227,43 @@ class Change:
                 break
             by += new - was
         return name_of(now, start, last + by) if start <= last + by else None
+
+    def likely(self, path, first, last):
+        """Guess where code that changed is now, and say whether the guess is any good.
+
+        Parameters
+        ----------
+        path : str
+            The file it was in.
+        first, last : int or None
+            Where it was. None for a whole file.
+
+        Returns
+        -------
+        place : str or None
+            As ``stretch()`` gives it. When little of the code is there, the part of the file that has most of it.
+        sure : bool
+            False when no place has much of the code. Then the lines are only where it used to be, and may be about
+            something else.
+        """
+        place = self.stretch(path, first, last)
+        if not first or not self.old or not self.now(path):
+            return place, True
+        was, name, size = self.old.lines(path)[first - 1:last], self.now(path), last - first + 1
+        have = self.new.lines(name)
+        if place:
+            (_, start, end), = places(place)
+            if kept(was, have[start - 1:end]) >= ENOUGH:
+                return place, True
+        words = set(re.findall(r'\w{2,}', ' '.join(was)))
+        if len(words) < TOGETHER:              # so few words can be anywhere
+            return place, not place
+        near = [i for i, x in enumerate(have) if words & set(re.findall(r'\w{2,}', x))]
+        tries = sorted({max(0, i - by) for i in near for by in range(size)})
+        best = max(((kept(was, have[i:i + size]), have[i].strip() == was[0].strip(), -i) for i in tries), default=(0, False, 0))
+        if best[0] > ENOUGH:
+            return name_of(name, 1 - best[2], min(len(have), size - best[2])), True
+        return place, not place
 
 
 class Checker:

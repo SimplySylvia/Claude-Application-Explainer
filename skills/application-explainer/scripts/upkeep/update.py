@@ -85,7 +85,7 @@ class Update:
             if draft['marks'] != self.marks(draft['rows']):
                 draft['agreed'] = draft['shown'] = False
                 draft['problem'] = 'the code changed again since this was drafted'
-        self._changes = {}
+        self._changes, self.unsure = {}, set()
         self.changes, self.again = [], []      # for the guide's history
 
     def marks(self, rows):
@@ -138,13 +138,17 @@ class Update:
         Returns
         -------
         dict
-            A place for each source, or None where there is nothing to guess from.
+            A place for each source, or None where there is nothing to guess from. A place that has little of the old code
+            is put in ``unsure``, with the statement's id.
         """
         change, out = self.change(s['behind']['at']), {}
         for ref in s.get('rests', []):
             (path, first, last), = places(plain_ref(ref))
             mark = self.ledger['lines'][ref]['hash']
-            out[plain_ref(ref)] = (first and change.place(path, first, last, mark)) or change.stretch(path, first, last)
+            same = first and change.place(path, first, last, mark)
+            out[plain_ref(ref)], sure = (same, True) if same else change.likely(path, first, last)
+            if not sure:
+                self.unsure.add((s['id'], plain_ref(ref)))
         for name in {n for a in s.get('absent', []) for n in a['in']}:
             if name in change.renamed and not self.repo.find(name):
                 out[name] = change.renamed[name]
@@ -283,8 +287,8 @@ class Update:
             if s['kind'] != 'quote' or (sid in self.drafts and not self.drafts[sid].get('problem')):
                 continue
             to = self.now(s).get(plain_ref(s['rests'][0]))
-            if not to or not places(to)[0][1]:
-                continue
+            if not to or not places(to)[0][1] or (sid, plain_ref(s['rests'][0])) in self.unsure:
+                continue            # a draft that only copies code counts as agreed, so it has to be the right code
             path, first, last = places(to)[0]
             code = self.repo.lines(path)[first - 1:last]
             if any(SECRET.search(x) for x in code):
@@ -317,6 +321,8 @@ class Update:
         str
             The reason, or nothing.
         """
+        if s['kind'] == 'quote' and s['id'] not in self.drafts:
+            return f'{s["id"]} is a code quote, and it isn\'t clear which lines took its place. Draft the whole <pre> with the right ones, or drop it.'
         if s['kind'] == 'quote':
             return f'{s["id"]} is a code quote. Its new text is drafted already: see show.'
         move = self.now(s)
@@ -326,6 +332,10 @@ class Update:
         if gone:
             left = '; '.join(now for now in move.values() if now)
             return f'{s["id"]}: say what it rests on now, with --src. {", ".join(gone)} is gone' + (f', and it still has {left}.' if left else '.')
+        unsure = [] if src else [ref for ref in s['behind']['broke'] if (s['id'], ref) in self.unsure]
+        if unsure:
+            return f'{s["id"]}: say what it rests on now, with ' + ('a draft of the same words and --src' if s['kind'] == 'box' else '--src') + \
+                f'. Little of {", ".join(unsure)} is left, and {", ".join(move[ref] for ref in unsure)} may be about something else.'
         if not absent and any(x.startswith('no ') for x in s['behind']['broke']):
             return f'{s["id"]}: say what it rests on now, with --absent. A search it relied on finds something, or looks in a file that is gone.'
         if src or absent:
@@ -531,7 +541,7 @@ class Update:
                 was = plain_ref(ref)
                 if was not in s['behind']['broke']:
                     continue
-                out.append(f'  was {was} at {s["behind"]["at"][:7]}, now {now[was] or "gone"}' + (' (shown above)' if ref in shown else ''))
+                out.append(f'  was {was} at {s["behind"]["at"][:7]}, now {now[was] or "gone"}' + (', which has little of the old code. Look for the right lines' if (sid, was) in self.unsure else '') + (' (shown above)' if ref in shown else ''))
                 if ref in shown:
                     continue
                 shown.add(ref)
