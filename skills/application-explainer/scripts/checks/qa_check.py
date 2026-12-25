@@ -47,10 +47,10 @@ then(function(){
   o.brokenLinks=[].map.call(document.querySelectorAll('a[href^="#"]'),function(a){return a.getAttribute('href').slice(1)}).filter(function(id){return id&&!ids[decodeURIComponent(id)]}).filter(function(v,i,a){return a.indexOf(v)===i});
   o.wideCode=[].filter.call(document.querySelectorAll('main .page:not([hidden]) .code-block pre'),function(x){return x.scrollWidth>x.clientWidth+1}).length;
   if(o.wideCode)fail(o.wideCode+' code block(s) scroll sideways');
-  // A TODO in code quoted from the repo is the app's own. Only a quote's caption has line numbers.
+  // A TODO in code quoted from the repo is the app's own, and so is a file named TODO.md. Only a quote's caption has line numbers.
   var text=document.querySelector('main').cloneNode(true);
   text.querySelectorAll('.code-block').forEach(function(b){if(b.querySelector('.code-lines'))b.querySelector('pre').remove()});
-  o.todos=(text.textContent.match(/\bTODO\b/g)||[]).length;
+  o.todos=(text.textContent.match(/\bTODO\b(?!\.[a-z])/g)||[]).length;
   if(o.pages<1)fail('no pages');
   if(visible().length!==1)fail('expected exactly one visible page, got '+visible().length);
 });

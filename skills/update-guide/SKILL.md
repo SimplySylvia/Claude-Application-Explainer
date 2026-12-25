@@ -23,11 +23,11 @@ A script finds the statements that a commit may have broken and fixes the line n
    python3 AE_DIR/scripts/upkeep/keep_current.py GUIDE
    ```
    If it says another branch than the guide's is checked out, the guide has nothing to catch up with yet: the `docs-in-pr` skill is for that. If it says the guide has no `statements.json`, it's from before 1.9: see [An older guide](#an-older-guide).
-2. **List what is behind,** with the code then and now. After the statements it lists problems on the receipt whose code changed, and headings that name a file that is gone:
+2. **List what is behind,** with the code then and now. After the statements it lists problems on the receipt whose code changed, and headings that name a file that is gone. When there is a lot, it writes a file for each section and lists those:
    ```bash
    python3 AE_DIR/scripts/upkeep/update.py GUIDE
    ```
-3. **Read each statement against the code now.** With more than about ten, share them out between `section-verifier` agents. For each one:
+3. **Read each statement against the code now.** With more than about ten, share them out between `section-verifier` agents, a section or two each. Give each agent the path of its section's file when there is one. Start with what the changed words say: most changes near a statement have nothing to do with it. For each one:
    - **Still true:** `update.py GUIDE true <id> …`. The script moves its source to the lines that took the old ones' place, and names them: look at them. If those aren't the right ones, give them with `--src "path:lines"`, one id at a time. If a search it relied on finds something now, but the statement holds, give a better search with `--absent`. An earlier "tried by running it" was of the old code, so it comes off, unless you ran it again and say what happened with `--ran`.
    - **Not true any more:** run `update.py GUIDE wrong <id> …` straight away, so the page says so while you write. Then draft it.
    - **Still true, but it now leaves out something a reader needs:** draft it. That's a rewording like any other.
@@ -37,7 +37,7 @@ A script finds the statements that a commit may have broken and fixes the line n
    <li data-src="server/routes/orders.js:6-11"><b>If the insert fails, the caller gets a 500.</b> …</li>
    HTML
    ```
-   It refuses a source that isn't there. Code quotes are drafted by the script. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
+   It refuses a source that isn't there. Code quotes are drafted by the script. When `show` says that one grew a lot, draft a shorter one yourself: the whole `<pre>`, with the part that still makes the point. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
 5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
    Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder, and name headings and table groups, which the check doesn't watch.
 6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. Then ask:

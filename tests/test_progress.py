@@ -157,6 +157,8 @@ class ProgressTest(TempDirCase):
         for title in ('TODO/path.js:1-10', 'Example', 'From a fresh clone'):
             self.assertEqual(state(code % title), 'waiting', title)
         self.assertEqual(state(code % 'server/index.js:3' + '<p>TODO</p>'), 'waiting')
+        self.assertEqual(state('<p data-src="TODO.md:1">The plans are in <code>TODO.md</code>.</p>'), 'written')
+        self.assertEqual(state('<p data-src="TODO.md:1">TODO: say it.</p>'), 'waiting')
 
     def test_new_guide_is_an_outline_with_nothing_written(self):
         code, out, status = self.progress('outline')
