@@ -66,7 +66,8 @@ def decided(e):
         A person's name, or that a script did it.
     """
     who = e.get('who') or 'someone in Claude Code'
-    return {'person': f'Approved by {who}', 'rule': f'By a rule: {who} said to stop asking'}.get(e['by'], 'By a script')
+    # Nobody was asked to approve a guide or sections that are new.
+    return {'person': f'Made by {who}' if e.get('sections') else f'Approved by {who}', 'rule': f'By a rule: {who} said to stop asking'}.get(e['by'], 'By a script')
 
 
 def counts(e):

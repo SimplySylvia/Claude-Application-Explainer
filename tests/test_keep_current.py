@@ -272,6 +272,8 @@ class KeepTest(GuideCase):
         rows = self.behind()
         box = next(i for i, s in rows.items() if s['kind'] == 'box' and s['text'].startswith('createOrder'))
         row = next(i for i, s in rows.items() if s['section'] == 'features')
+        said = self.script('update.py', self.guide, 'true', box, '--src', 'server/routes/orders.js:4-12').stderr
+        self.assertIn(f'draft the same words with it: update.py <guide> draft {box} - --src', said)
         r = self.script('update.py', self.guide, 'true', box, row)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("'orders.js:4-12'], ", read(os.path.join(self.guide, 'diagrams.py')))
