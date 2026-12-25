@@ -32,6 +32,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from checks import progress  # noqa: E402
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, read, repo_of, section_text, settings, write  # noqa: E402
 from upkeep import anchors, branch, history, loose_ends, waiting  # noqa: E402
 from upkeep.check_statements import Checker, check, guides_for, only_places  # noqa: E402
@@ -396,6 +397,7 @@ def hook():
 
 def main():
     """Bring guides forward, for a person or for Claude Code."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide', nargs='?')
     ap.add_argument('--hook', action='store_true')

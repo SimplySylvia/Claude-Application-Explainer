@@ -15,6 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, read, write  # noqa: E402
 from start.new_guide import slugify  # noqa: E402
 from start.new_hub import guides_beside, hubs_beside  # noqa: E402
@@ -316,6 +317,7 @@ def scan(repo):
 
 def main():
     """Look around the repo named on the command line, and print what was found."""
+    utf8()
     if len(sys.argv) != 2 or sys.argv[1].startswith('-'):
         sys.exit(__doc__)
     repo = os.path.realpath(os.path.expanduser(sys.argv[1]))

@@ -29,6 +29,21 @@ jobs:
           python -m pip install numpydoc==1.11.0
           python -m numpydoc lint $(git ls-files "*.py" ":!:*starter*" ":!:docs/demo/source*")
 
+  windows:
+    name: Tests and a page test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t tests
+      - name: Build demo and run qa_check.py
+        if: always()
+        shell: bash
+        run: docs/demo/make-demo.sh --no-screenshots
+
   demo:
     name: Demo guide builds, passes QA, and is up to date
     runs-on: ubuntu-latest

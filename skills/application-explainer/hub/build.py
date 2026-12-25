@@ -45,6 +45,8 @@ def nav_js(guides, store):
 
 def main():
     """Write index.html and nav.js."""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding='utf-8')   # Windows gives a script an older encoding, which can't print every title
     store = getattr(cfg, 'STORAGE_KEY', None) or re.sub(r'[^a-z0-9]+', '-', cfg.APP.lower()).strip('-') + '-guides'
     guides = find_guides()
     for name, text in (('nav.js', nav_js(guides, store)), ('index.html', page(guides, store))):

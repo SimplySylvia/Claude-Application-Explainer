@@ -32,6 +32,7 @@ import textwrap
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from checks import progress  # noqa: E402
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
 from upkeep import anchors, history, loose_ends  # noqa: E402
 from upkeep import keep_current  # noqa: E402
@@ -719,6 +720,7 @@ def report(u, action, notes, clean):
 
 def main():
     """Take one step of the review."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('guide')
     ap.add_argument('action', nargs='?', default='list', choices=ACTIONS)

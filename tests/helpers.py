@@ -71,7 +71,7 @@ def run(*args, cwd=None, check=True):
     subprocess.CompletedProcess
         What it printed and its exit code.
     """
-    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, check=check)
+    return subprocess.run(list(args), cwd=cwd, capture_output=True, encoding='utf-8', check=check)
 
 
 class TempDirCase(unittest.TestCase):

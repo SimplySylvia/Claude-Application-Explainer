@@ -15,7 +15,12 @@ Review the printed list: rename aliases that are everyday words or would mislead
 import argparse
 import collections
 import html
+import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 
 GROUP_ROW = re.compile(r'\s*<tr class="group" style="--accent: ([^"]+)"><td colspan="3"><span class="row-icon" data-icon="([\w-]+)"></span>(.*?)</td></tr>')
 TERM_ROW = re.compile(r'<tr[^>]*><td><b>(.*?)</b>')
@@ -153,6 +158,7 @@ def table_rows(names, groups, looks):
 
 def main():
     """Merge the drafts on the command line, and print what goes where."""
+    utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('glossary')
     ap.add_argument('drafts', nargs='+')

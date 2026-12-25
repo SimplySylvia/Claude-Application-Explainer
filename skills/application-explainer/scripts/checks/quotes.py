@@ -14,6 +14,7 @@ import sys
 import textwrap
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, parts, repo_of, section_text, settings  # noqa: E402
 
 BLOCK = re.compile(r'<pre class="code"([^>]*)><code>(.*?)</code></pre>', re.S)
@@ -90,6 +91,7 @@ def check(guide):
 
 def main():
     """Check one guide and print what was found."""
+    utf8()
     if len(sys.argv) != 2 or sys.argv[1].startswith('-'):
         sys.exit(__doc__)
     n, wrong = check(os.path.abspath(os.path.expanduser(sys.argv[1])))

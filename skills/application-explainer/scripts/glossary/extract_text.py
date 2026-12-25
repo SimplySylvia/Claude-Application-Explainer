@@ -18,6 +18,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.console import utf8  # noqa: E402
+
 
 def aliases(term):
     """List a glossary term's names.
@@ -42,6 +45,7 @@ def aliases(term):
 
 def main():
     """Write the four text files."""
+    utf8()
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     src, out = sys.argv[1], sys.argv[2]
@@ -65,9 +69,9 @@ def main():
         parts.append(f'\n===== #{sid} =====\n{t}')
         alltext += t + '\n'
         by_section[sid] = t
-    open(os.path.join(out, 'guide-text.txt'), 'w').write(''.join(parts))
+    open(os.path.join(out, 'guide-text.txt'), 'w', encoding='utf-8').write(''.join(parts))
     terms = [html.unescape(re.sub(r'<[^>]+>', '', t)) for t in re.findall(r'<tr[^>]*><td[^>]*><b>(.*?)</b>', gloss)]
-    open(os.path.join(out, 'glossary-terms.txt'), 'w').write('\n'.join(terms))
+    open(os.path.join(out, 'glossary-terms.txt'), 'w', encoding='utf-8').write('\n'.join(terms))
     known = {a for t in terms for a in aliases(t)}
     usage = []
     for t in terms:
@@ -75,7 +79,7 @@ def main():
                 for sid, text in by_section.items()}
         hits = {k: v for k, v in hits.items() if v}
         usage.append(f'{sum(hits.values())}\t{t}\t{",".join(hits)}')
-    open(os.path.join(out, 'glossary-usage.txt'), 'w').write('\n'.join(usage))
+    open(os.path.join(out, 'glossary-usage.txt'), 'w', encoding='utf-8').write('\n'.join(usage))
     c, where = collections.Counter(), collections.defaultdict(list)
     for sid, text in by_section.items():
         for rx in (r'\b([A-Z][A-Z0-9+&-]{1,}[a-z]?)\b', r'\b([A-Z][a-z]+(?: [A-Z][a-z]+){0,2})\b'):
@@ -87,7 +91,7 @@ def main():
     # A capitalized single word that mostly appears in lowercase is an ordinary word starting a sentence ("The").
     ordinary = {k for k in c if ' ' not in k and k[1:].islower() and lower[k.lower()] >= c[k]}
     cand = sorted(((v, k) for k, v in c.items() if k.lower() not in known and k not in ordinary and v >= 2), reverse=True)
-    open(os.path.join(out, 'candidates.txt'), 'w').write('\n'.join(f'{v}\t{k}\t{",".join(where[k])}' for v, k in cand))
+    open(os.path.join(out, 'candidates.txt'), 'w', encoding='utf-8').write('\n'.join(f'{v}\t{k}\t{",".join(where[k])}' for v, k in cand))
     print(f'{len(alltext.split())} words, {len(terms)} glossary terms, {len(cand)} candidates -> {out}')
 
 

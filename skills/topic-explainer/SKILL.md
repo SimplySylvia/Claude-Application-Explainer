@@ -131,4 +131,4 @@ Technologies change on two clocks: the repo (new usages, version bumps) and the 
 | `AE_DIR/references/` | `moments.md` (what to say at each point), `authoring.md` (HTML, diagrams, styling), `agent-prompts.md`, `sharing.md`, `hub.md` (guide hubs), `lessons.md` |
 | `PROMPT.md` | Kickoff prompt for agents that don't load skills |
 
-Requirements: Python 3.9+, Google Chrome or Chromium (for `qa_check.py`), and web access for the research agents.
+Requirements: Python 3.9+, Google Chrome, Chromium or, on Windows, Edge (for `qa_check.py`), and web access for the research agents.
