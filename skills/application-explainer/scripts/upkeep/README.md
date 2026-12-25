@@ -6,7 +6,7 @@ Scripts that keep a guide true as the code changes. No model is involved.
 |---|---|
 | `ledger.py` | Writes `statements.json`: what every statement in a guide rests on |
 | `check_statements.py` | Finds the statements whose lines moved or changed, and those closest to a question |
-| `keep_current.py` | Runs after a commit: fixes line numbers that moved, marks what has to be read again, builds the guide |
+| `keep_current.py` | Runs after a commit: fixes line numbers and files of code that moved, marks what has to be read again, builds the guide |
 | `update.py` | The update review: what is behind, drafts, before and after, and putting them in |
 | `history.py` | Keeps `history.json`: each update before and after, and who approved it |
 | `undo.py` | Takes one update back |

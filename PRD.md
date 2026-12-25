@@ -152,7 +152,7 @@ they cite, and the ones with no source are listed instead of guessed.
 The check compares the repo now with what the ledger recorded. Each link comes out as one of:
 
 - **unchanged**: the same lines in the same place;
-- **moved**: the same lines somewhere else in the file. The script fixes the number;
+- **moved**: the same lines somewhere else in the file, or in another file that got them as part of a block. The script fixes the place;
 - **changed**: the lines are different or gone. The statement has to be read again;
 - **found**: a search that used to find nothing finds something. The statement has to be read again.
 
