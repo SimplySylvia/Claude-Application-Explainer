@@ -202,7 +202,7 @@ def connect(guide, hub, update=False, quiet=False):
         sys.exit(f'{guide}/build predates hub support. Re-run with --update-engine to update it '
                  "(the guide's own tokens.css and icons are kept).")
 
-    src = set_value(src, 'HUB_URL', os.path.relpath(os.path.join(hub, 'index.html'), guide))
+    src = set_value(src, 'HUB_URL', os.path.relpath(os.path.join(hub, 'index.html'), guide).replace(os.sep, '/'))    # it's a link in the page
     src = set_value(src, 'HUB_TITLE', config_value(hub_src, 'TITLE'))
     src = set_value(src, 'THEME_KEY', (config_value(hub_src, 'STORAGE_KEY') or slugify(os.path.basename(hub))) + '-theme')
     kind = config_value(src, 'GUIDE_KIND') or ('topic' if 'Topic Guide' in (config_value(src, 'TITLE') or '') else 'app')
