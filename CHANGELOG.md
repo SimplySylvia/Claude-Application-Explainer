@@ -5,6 +5,31 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.3.0 (2026-12-25)
+
+Keeping a guide current is easier, most of all on a large repo: the list of what to read again is shorter to read, and a rename
+no longer slips past. The first look at a repo also names its database and what it runs. Guides you already have get this with the
+update. No action needed.
+
+### Changed
+
+- **A list of what to read again that you can read.** `update.py` shows only the lines that changed and a few around them, where it used to print all of them twice. It says so when only the spacing or line breaks changed, and it names the files that a folder gained or lost.
+- **A long list goes in files.** On a large repo the list could be longer than Claude Code prints, so its end was cut off without a word. Now each section gets a file of its own in the guide's `qa/to-read/` folder, which a second reader can open.
+- **A code quote that would grow a lot is pointed out,** so a short example doesn't turn into a long one after an update.
+- **A commit marks fewer statements for nothing.** A glossary row for a general term, such as "Job queue", names a file only to say where to look. It's read again only when that file is gone, and gets the new name when it was renamed. A row about something in the code is still checked.
+- **"Still true" says which lines the statement rests on now,** so a wrong guess shows.
+
+### Fixed
+
+- **The first look at a repo names the database behind an ORM.** It reads the Prisma schema, the Drizzle config and compose files, so an app on Prisma and PostgreSQL no longer shows only Prisma.
+- **It no longer says "0 things to deploy" about an app that has no file for deploying.** It counts the site and the workers that `package.json` starts, and says that's where the count comes from. A `Procfile` or `render.yaml` counts each process it lists, and a worker beside a site on Vercel or Netlify counts too.
+- **A repo with a `TODO.md` can finish its guide.** A source or a sentence that named the file counted as a part of the guide still to write.
+- **A fixed problem doesn't stay on the receipt unnoticed.** The check after a commit follows the lines behind each problem under "Worth a look", and says when they changed.
+- **A search follows a file that was renamed.** "Nothing calls this" kept looking in the old file, found nothing there, and passed.
+- **More of what a renamed file breaks is found:** a statement about the folder it left, and a heading or table group with its old name.
+- **`update.py true` changes everything it was given, or nothing.** When one statement of several couldn't be done, it stopped halfway, and the guide was left with changes that weren't recorded or committed.
+- **An empty draft is refused.** It used to count as taking the statement out.
+
 ## 2.2.0 (2026-12-24)
 
 What the first guide to a real app taught us: guides are easier to read, and easier to trust. New guides get all of this. For a
