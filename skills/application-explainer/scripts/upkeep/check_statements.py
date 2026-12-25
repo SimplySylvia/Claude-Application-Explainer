@@ -484,6 +484,22 @@ def check(guide, at='HEAD'):
     return {'from': ledger['commit'], 'to': checker.new.commit, 'statements': out}
 
 
+def stems_of(words):
+    """Take the words out of a question that say what it's about.
+
+    Parameters
+    ----------
+    words : str
+        The question.
+
+    Returns
+    -------
+    dict
+        Each word, by the part of it to look for: ``orders`` by ``order``.
+    """
+    return {w[:-1] if w.endswith('s') and len(w) > 3 else w: w for w in re.findall(r'[\w-]{3,}', words.lower()) if w not in COMMON}
+
+
 def about(result, words):
     """Keep only the statements that have some words, best first.
 
@@ -499,7 +515,7 @@ def about(result, words):
     list of dict
         At most eight statements. Those with every word come first, then those with the most of them.
     """
-    stems = [w[:-1] if w.endswith('s') and len(w) > 3 else w for w in re.findall(r'[\w-]{3,}', words.lower()) if w not in COMMON]
+    stems = stems_of(words)
     scored = [(sum(w in s['text'].lower() for w in stems), -i, s) for i, s in enumerate(result['statements'])]
     best = max((n for n, _, _ in scored), default=0)
     return [s for n, _, s in sorted(scored, key=lambda x: x[:2], reverse=True) if n and n >= max(1, best - 1)][:8]
@@ -589,9 +605,11 @@ def answer(guides, at, words):
         The question's words.
     """
     from checks import progress
-    total = 0
+    total, unknown = 0, stems_of(words)
     for guide in guides:
-        found = about(check(guide, at), words)
+        result = check(guide, at)
+        found = about(result, words)
+        unknown = {stem: w for stem, w in unknown.items() if not any(stem in s['text'].lower() for s in result['statements'])}
         total += len(found)
         page = os.path.join(guide, settings(guide).OUTPUT_NAME + '.html')
         status = progress.view(guide, progress.load(os.path.join(guide, 'progress.json'), progress.EMPTY))
@@ -603,6 +621,8 @@ def answer(guides, at, words):
         for s in found:
             print('\n'.join([*lines_for(s), f'    {page}#{s["section"]}', '']))
     print(f'{total} statement{"" if total == 1 else "s"} matched' if total else 'The guide has nothing on this. Look in the code.')
+    if total and unknown:
+        print(f'No statement says anything about: {", ".join(unknown.values())}. Look in the code for that.')
 
 
 def main():

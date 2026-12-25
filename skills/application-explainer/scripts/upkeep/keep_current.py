@@ -146,7 +146,8 @@ def bring_forward(guide, at='HEAD'):
     -------
     dict
         ``from`` and ``to``, the commits; ``fixed``, each place that moved with its ``section``, ``was`` and ``now``;
-        ``read``, the ids of the statements that are behind; and ``again``, those that are true again.
+        ``read``, the ids of the statements that are behind; ``again``, those that are true again; and ``listed``, the
+        problems on the receipt whose code changed just now.
     """
     last, result = load(guide), check(guide, at)
     old = {s['id']: s for s in last['statements']}
@@ -173,6 +174,7 @@ def bring_forward(guide, at='HEAD'):
     log = progress.load(record, progress.EMPTY)
     stood = progress.standing(guide, log)
     rewrite(guide, result['statements'], moves)
+    marked = {p['what'] for p in loose_ends.problems(guide) if p.get('changed')}
     loose_ends.follow_problems(guide, Checker(repo_of(guide, settings(guide)), result['to']), result['from'])
     set_commit(guide, result['to'])
     ledger, _ = make(guide, dict(statements=carried, lines=lines))
@@ -193,7 +195,8 @@ def bring_forward(guide, at='HEAD'):
         progress.stamp(guide, log, stood)
         progress.dump(record, log)
     return {'from': result['from'], 'to': result['to'], 'fixed': fixed, 'again': again,
-            'read': [s['id'] for s in ledger['statements'] if s.get('behind')]}
+            'read': [s['id'] for s in ledger['statements'] if s.get('behind')],
+            'listed': [p['what'] for p in loose_ends.problems(guide) if p.get('changed') and p['what'] not in marked]}
 
 
 def is_clean(guide):
@@ -352,7 +355,8 @@ def summary(got):
     n, m = len(got['fixed']), len(got['read'])
     out = ([f'{progress.plural(n, "source")} moved and fixed'] if n else []) + ([f'{progress.plural(len(got["again"]), "statement")} true again'] if got['again'] else [])
     out += [f'{progress.plural(got["landed"], "statement")} settled in a pull request put in'] if got.get('landed') else []
-    return '. '.join(out + [f'{progress.plural(m, "statement")} to read again' if m else 'every statement matches the code'])
+    out += [f'{progress.plural(m, "statement")} to read again' if m else 'every statement matches the code']
+    return '. '.join(out + ([f'{progress.plural(len(got["listed"]), "listed problem")} to look at again'] if got['listed'] else []))
 
 
 def hook():
@@ -388,6 +392,8 @@ def hook():
                      'update-guide skill.' + ('' if any('put in' in x for x in said) else ' Nothing in the guide\'s wording has changed.'))
         if any('put in' in x for x in said):
             text += '\nSay in one line that the guide now has the wording that was approved in the pull request.'
+        if any('to look at again' in x for x in said):
+            text += '\nThe code of a problem that the guide lists has changed, so it may be fixed. Offer in one line to look, with the update-guide skill.'
     if elsewhere:
         text = '\n'.join(filter(None, [text, 'Engram checked this branch against the guide to this repo. The guide follows another branch, so nothing in it changed.',
                                        *elsewhere, 'Say nothing about this now. When you open or update a pull request for the branch, use the docs-in-pr skill first.']))

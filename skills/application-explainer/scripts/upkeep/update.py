@@ -557,7 +557,7 @@ class Update:
                 hits = self.repo.matches(a['pattern'], a['in'])
                 if hits:
                     out.append(f'  searched {" ".join(a["in"]) or "."} for {a["pattern"]}: found {len(hits)}, first in {hits[0]}')
-                gone = [n for n in a['in'] if not now.get(n) and not self.repo.find(n)]
+                gone = [n for n in a['in'] if n.strip('./') and not now.get(n) and not self.repo.find(n)]      # . is the whole repo
                 if gone:
                     out.append(f'  searched {" ".join(gone)} for {a["pattern"]}, which is gone')
         return out
