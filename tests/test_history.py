@@ -25,6 +25,7 @@ class WordingTest(unittest.TestCase):
     def test_every_entry_says_who_decided(self):
         self.assertEqual(page.decided(dict(by='person', who='Dana')), 'Approved by Dana')
         self.assertEqual(page.decided(dict(by='person')), 'Approved by someone in Claude Code')
+        self.assertEqual(page.decided(dict(by='person', who='Dana', sections=['overview'])), 'Made by Dana')     # nobody was asked
         self.assertEqual(page.decided(dict(by='rule', who='Dana')), 'By a rule: Dana said to stop asking')
         self.assertEqual(page.decided(dict(by='script')), 'By a script')
 

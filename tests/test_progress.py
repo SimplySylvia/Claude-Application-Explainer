@@ -190,6 +190,20 @@ class ProgressTest(TempDirCase):
         self.assertIn('“Orders are emailed” the README says so', out)
         self.assertTrue(out.rstrip().endswith('ask me anything about Shopfront'))
 
+    def test_a_finished_guide_that_changed_says_what_to_do_again(self):
+        self.finish()
+        self.progress('checked', *self.ids())
+        self.assertIn('✓ Guide ready', self.progress('receipt')[1])
+        path = os.path.join(self.guide, 'sections', 'overview.html')
+        write(path, read(path).replace('</section>', '<p data-src="README.md:1">One more.</p></section>'))
+        page = os.path.join(self.guide, 'shopfront-guide.html')
+        write(page, read(page) + '\n')
+        out = self.progress()[1]
+        self.assertNotIn('✓ Guide ready', out)
+        self.assertIn('◆ Changed since it was finished', out)
+        self.assertRegex(out, r'to check again: \S')
+        self.assertIn('the page test has to run again', out)
+
     def test_receipt_needs_a_page_test_of_this_page(self):
         self.finish()
         self.progress('checked', *self.ids())

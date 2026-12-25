@@ -141,7 +141,7 @@ def view(guide, log):
     -------
     dict
         The status: ``stage``, ``app``, ``repo``, ``guide``, ``page``, ``parts`` with their sections, ``agents``, ``fixed``,
-        ``dropped``, ``left_out``, ``unanswered``, ``look`` and, once there is one, ``receipt``.
+        ``dropped``, ``left_out``, ``unanswered``, ``look`` and, once there is one, ``receipt`` with what changed ``since``.
     """
     cfg = settings(guide)
     outline = load(os.path.join(guide, 'outline.json'), dict(questions={}, left_out=[], unanswered=[], look=[]))
@@ -162,6 +162,9 @@ def view(guide, log):
                   look=[dict(r, where=r['where'] + (', changed since: read it again' if r.get('changed') else '')) for r in outline['look']])
     if log['stage'] == 'ready':
         status['receipt'] = log.get('receipt', [])
+        late = [x['title'] for p in shown for x in p['sections'] if x['state'] != 'checked']
+        status['since'] = [f'to check again: {", ".join(late)}'] if late else []
+        status['since'] += [] if qa_results(guide)['passed'] else ['the page test has to run again: qa_check.py']
     ledger = load_ledger(guide)
     status['after'] = log['after']
     status['behind'] = [dict(id=s['id'], section=s['section'], text=s['text'][:200], mark='✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again',
@@ -330,7 +333,9 @@ def receipt_text(s):
     """
     late = len(s['behind'])
     lines = [f'◆ {plural(late, "statement")} behind the code. update.py lists them'] if late else []
-    lines += [f'✓ Guide ready · {plural(len(s["parts"]), "part")}, {plural(count(s), "section")}']
+    if s['since']:
+        lines += ['◆ Changed since it was finished. Then ask for a new receipt'] + [f'  · {x}' for x in s['since']] + ['', 'The last receipt']
+    lines += [f'{"·" if s["since"] else "✓"} Guide ready · {plural(len(s["parts"]), "part")}, {plural(count(s), "section")}']
     lines += [f'  {k:<11} {v}' for k, v in s['receipt']]
     if s['dropped']:
         lines += ['', "Left out because the code doesn't show it"] + [f'  · “{d["what"]}” {d["why"]}' for d in s['dropped']]

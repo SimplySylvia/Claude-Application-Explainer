@@ -317,10 +317,10 @@ class Update:
         """
         if s['kind'] == 'quote':
             return f'{s["id"]} is a code quote. Its new text is drafted already: see show.'
-        if src and s['kind'] == 'box':
-            return f'{s["id"]} is a diagram box: change src= in diagrams.py, then run this again without --src.'
         move = self.now(s)
         gone = [] if src else [ref for ref, now in move.items() if not now]
+        if s['kind'] == 'box' and (src or gone):
+            return f'{s["id"]} is a diagram box. To give it another source, draft the same words with it: update.py <guide> draft {s["id"]} - --src "…"'
         if gone:
             left = '; '.join(now for now in move.values() if now)
             return f'{s["id"]}: say what it rests on now, with --src. {", ".join(gone)} is gone' + (f', and it still has {left}.' if left else '.')
