@@ -44,7 +44,7 @@ Then fill in `outline.json`. It's what the user approves, and it stays with the 
 | `questions` | For each part's id, the questions it answers, in a newcomer's words. A section name can hide a gap; a question can't |
 | `left_out` | `{"what", "why"}` for each thing a reader might expect and won't find: "Data model", "There's no schema or migration in the repo" |
 | `unanswered` | `{"question", "where"}` for what the code can't say, with the file that raised it. If the user doesn't answer, the guide says it isn't in the repo |
-| `look` | `{"what", "where"}` for problems in their code. Say each once; don't fix it. It becomes the Known problems section. A suspected secret is a file and line, never its value |
+| `look` | `{"what", "where"}` for problems in their code. Say each once; don't fix it. It becomes the Known problems section. A suspected secret is a file and line, never its value. Write `where` as `path:lines; path:lines`: the check after a commit follows those lines, and adds `changed` when they aren't the same any more |
 
 `progress.py GUIDE outline` prints all of it. Add the last question ("Write this outline?") and wait. If the biggest part could come later, say so as the second choice. After the yes, run `progress.py GUIDE writing`.
 

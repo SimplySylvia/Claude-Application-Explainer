@@ -33,8 +33,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from checks import progress  # noqa: E402
 from shared.guide_files import git, read, repo_of, section_text, settings, write  # noqa: E402
-from upkeep import anchors, branch, history, waiting  # noqa: E402
-from upkeep.check_statements import check, guides_for  # noqa: E402
+from upkeep import anchors, branch, history, loose_ends, waiting  # noqa: E402
+from upkeep.check_statements import Checker, check, guides_for, only_places  # noqa: E402
 from upkeep.ledger import all_statements, key_of, load, make, plain_ref, save  # noqa: E402
 
 # The git commands that add commits to the branch you're on. Switching branches isn't one: a guide follows one line of work.
@@ -149,7 +149,7 @@ def bring_forward(guide, at='HEAD'):
     """
     last, result = load(guide), check(guide, at)
     old = {s['id']: s for s in last['statements']}
-    before = [s['id'] for s in all_statements(guide, settings(guide))]
+    before, loose = [s['id'] for s in all_statements(guide, settings(guide))], only_places(guide)
     moves, carried, lines, fixed, again = {}, [], {}, [], []
     for s in result['statements']:
         row = old[s['id']]
@@ -172,13 +172,14 @@ def bring_forward(guide, at='HEAD'):
     log = progress.load(record, progress.EMPTY)
     stood = progress.standing(guide, log)
     rewrite(guide, result['statements'], moves)
+    loose_ends.follow_problems(guide, Checker(repo_of(guide, settings(guide)), result['to']), result['from'])
     set_commit(guide, result['to'])
     ledger, _ = make(guide, dict(statements=carried, lines=lines))
     # Prove it: a statement that moved has to rest on the very same lines. One that doesn't is read again like the rest.
     now = {was: row for was, row in zip(before, ledger['statements'])}
     for sid in moves:
-        want = [last['lines'][r]['hash'] for r in old[sid]['rests']]
-        if [ledger['lines'][r]['hash'] for r in now[sid].get('rests', [])] != want:
+        want = [last['lines'][r]['hash'] for r in old[sid].get('rests', [])]
+        if sid not in loose and [ledger['lines'][r]['hash'] for r in now[sid].get('rests', [])] != want:
             rests = [key_of(plain_ref(r), result['from']) for r in old[sid]['rests']]
             lines.update({key: last['lines'][r] for key, r in zip(rests, old[sid]['rests'])})
             carried.append(dict(old[sid], id=now[sid]['id'], text=now[sid]['text'], rests=rests,
