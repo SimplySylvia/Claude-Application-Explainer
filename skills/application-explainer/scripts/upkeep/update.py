@@ -63,6 +63,22 @@ def bare(rows):
     return ' '.join(re.sub(r'^\s*(?:#+|//+|\*)(?=\s|$)', '', x) for x in rows).split()
 
 
+def draft_text(draft):
+    """Read a draft's words.
+
+    Parameters
+    ----------
+    draft : dict
+        The draft.
+
+    Returns
+    -------
+    str
+        Its text without markup. Nothing for one that takes the statement out.
+    """
+    return ' '.join(r['text'] for r in draft['rows'])
+
+
 class Update:
     """A guide's statements that are behind, and what is drafted for them.
 
@@ -443,25 +459,22 @@ class Update:
             A line for each change.
         """
         notes, texts = [], {}
+        self.changes += self.tell(ids)
         code = read(os.path.join(self.guide, 'diagrams.py'))
         boxes = keep_current.boxes_of(self.guide, self.cfg)
         for sid in {self.behind[i]['section'] for i in ids if self.behind[i]['kind'] != 'box'}:
             text = section_text(self.guide, sid)
             for s in sorted((x for x in in_section(text, sid) if x['id'] in ids), key=lambda x: -x['at']):
-                after = self.drafts[s['id']]['after']
-                if not self.drafts[s['id']].get('same'):
-                    self.changes.append(self._told(s['id'], history.wording(text[s['at']:s['stop']]), history.wording(after), history.place(text, s['at'])))
-                text = text[:s['at']] + after + text[s['stop']:]
+                text = text[:s['at']] + self.drafts[s['id']]['after'] + text[s['stop']:]
             texts[os.path.join(self.guide, 'sections', sid + '.html')] = text
         edits = []
         for i in ids:
             s, draft = self.behind[i], self.drafts[i]
-            now = ' '.join(r['text'] for r in draft['rows'])
+            now = draft_text(draft)
             if draft.get('same'):      # read again on a branch, and still true
                 self.again.append(dict(id=i, now=[r['id'] for r in draft['rows']], section=s['section'], text=s['text']))
             notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + ('is still true' if draft.get('same') else f'became “{now[:160]}”' if now else 'was taken out'))
             if s['kind'] == 'box':
-                self.changes += [] if draft.get('same') else [self._told(i, html.escape(s['text']), html.escape(now))]
                 edits += self._box_edits(code, boxes[i], draft)
         data = code.encode()
         for start, end, new in sorted(edits, reverse=True):
@@ -470,10 +483,33 @@ class Update:
             texts[os.path.join(self.guide, 'diagrams.py')] = data.decode()
         for path, text in texts.items():
             write(path, text)
-        order = list(self.behind)
-        self.changes.sort(key=lambda c: order.index(c['id']))
         self.release(set(ids))
         return notes
+
+    def tell(self, ids):
+        """Describe what some drafts change, for the guide's history and for a pull request.
+
+        Parameters
+        ----------
+        ids : list of str
+            The statements with those drafts. One that keeps its words is left out.
+
+        Returns
+        -------
+        list of dict
+            The changes, in the guide's order.
+        """
+        out = []
+        for i, s in self.behind.items():
+            if i not in ids or self.drafts[i].get('same'):
+                continue
+            if s['kind'] == 'box':
+                out.append(self._told(i, html.escape(s['text']), html.escape(draft_text(self.drafts[i]))))
+                continue
+            text = section_text(self.guide, s['section'])
+            was = next(x for x in in_section(text, s['section']) if x['id'] == i)
+            out.append(self._told(i, history.wording(text[was['at']:was['stop']]), history.wording(self.drafts[i]['after']), history.place(text, was['at'])))
+        return out
 
     def _told(self, i, before, after, at=''):
         """Describe one change for the guide's history.

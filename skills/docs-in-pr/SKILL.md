@@ -14,6 +14,7 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
 - The guide itself doesn't change until the pull request is merged. You work in a copy that the script makes.
 - The words go in the description, not in a comment.
 - **A guide is private.** Never quote it on a public repo without a yes for that.
+- One command in each call, with full paths in place of the names used here. Claude Code asks about chained commands and shell variables more often, and nobody may be there to answer.
 - Don't hold a pull request up. If the user wants it open now, open it without the section and add it after.
 
 ## Steps
@@ -24,15 +25,20 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
    ```
    Add `--base <branch>` when the pull request goes into another branch than the guide follows. If it says to leave Docs out, do that, and stop here. Otherwise it names a `COPY` of the guide and the statements to read again.
 2. **Read them against the branch,** as steps 2 to 5 of the `update-guide` skill say (`../update-guide/SKILL.md`), with `COPY` in place of `GUIDE`. Leave alone the ones it says didn't match before this branch.
-3. **Show the new wording and ask,** as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** Then `update.py COPY apply --title "…"`, where the title is what changed in the app. A heading that `show` lists and that won't fit isn't part of this: say so, and change it in the guide after the merge. When nothing needs new wording there is nothing to ask. If they said to stop asking, use `--by-rule`.
-4. **Find out who can read the repo:** `gh repo view --json visibility`, or ask.
-   - Private or internal: `pr_docs.py GUIDE text --private`.
+3. **Know who can read the repo.** If the user hasn't said, run `gh repo view --json visibility`, or ask. `HOW` is what the next steps use:
+   - Private or internal: `--private`.
    - Public: ask first. **This repo is public, and the section would quote your guide. Put it in?**
      1. **Only say how many statements change (Recommended).** Nothing from the guide is shown: `--counts`
      2. **Quote them.** Anyone can read those sentences: `--said-yes`
-     3. **Leave Docs out.** Run `--counts` anyway, so the wording waits for the merge, and don't use what it prints
+     3. **Leave Docs out.** Use `--counts` anyway, so the wording waits for the merge, and don't use what it prints
    - You can't tell: treat it as public.
-5. **Put what it prints at the end of the description,** as it is, with its two markers. If the description has those markers already, replace what's between them. If it prints nothing, take the old section out. Don't use a description with this section as a commit message.
+4. **Show the new wording and ask,** as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** If you're writing the description too, show it whole, with the section at its end, so they see what they say yes to:
+   ```bash
+   python3 AE_DIR/scripts/upkeep/pr_docs.py GUIDE text HOW --draft
+   ```
+   A heading that `show` lists and that won't fit isn't part of this: say so, and change it in the guide after the merge. When nothing needs new wording there is nothing to ask.
+5. **On a yes,** `update.py COPY apply --title "…"`, where the title is what changed in the app. If they said to stop asking, use `--by-rule`. Then `pr_docs.py GUIDE text HOW`, without `--draft`: that also keeps the wording for the merge.
+6. **Put what it prints at the end of the description,** as it is, with its two markers. If the description has those markers already, replace what's between them. If it prints nothing, take the old section out. Don't use a description with this section as a commit message.
 
 ## When the branch changes again
 

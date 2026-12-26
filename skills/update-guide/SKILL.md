@@ -15,6 +15,7 @@ A script finds the statements that a commit may have broken and fixes the places
 - New wording goes in after the user has seen it before and after, and said yes. Line numbers don't need that: a script proves them.
 - "The code changed" doesn't mean "the statement is wrong". Most are still true. Read the lines before you decide.
 - Say what `update.py` counts. Don't count yourself.
+- One command in each call, with full paths in place of the names used here. Claude Code asks about chained commands and shell variables more often, and nobody may be there to answer.
 
 ## Steps
 
@@ -40,7 +41,7 @@ A script finds the statements that a commit may have broken and fixes the places
    It refuses a source that isn't there. Code quotes are drafted by the script. When `show` says that one grew a lot, draft a shorter one yourself: the whole `<pre>`, with the part that still makes the point. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
 5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
    Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder. `show` lists the headings and table groups over the new wording: have it read those too.
-6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. When a heading that `show` lists doesn't fit the new wording, give it a before and after too. Then ask:
+6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. When a heading that `show` lists doesn't fit the new wording, give it a before and after too. If someone found something in the code that's worth a look, name it in one line with its place. Then ask:
 
    **Put these in the guide?**
    1. **Yes, all of them (Recommended).** The guide will match `<commit>`

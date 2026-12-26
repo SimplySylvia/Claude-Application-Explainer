@@ -45,8 +45,14 @@ class PullRequestTest(GuideCase):
         """
         return self.script('pr_docs.py', self.guide, *args)
 
-    def review(self):
-        """Go through what the branch left behind: one statement gets new wording, the rest goes in as it's drafted or still holds."""
+    def review(self, yes=True):
+        """Go through what the branch left behind: one statement gets new wording, the rest goes in as it's drafted or still holds.
+
+        Parameters
+        ----------
+        yes : bool, optional
+            False to stop before anyone says yes.
+        """
         def update(*args, stdin=None):  # numpydoc ignore=GL08
             r = self.script('update.py', self.copy, *args, stdin=stdin)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -59,7 +65,8 @@ class PullRequestTest(GuideCase):
             update('true', s, '--src', 'server/routes/orders.js:14', '--absent', 'catch in server/routes/products.js')
         update('true', *[s['id'] for s in late if s['kind'] != 'quote' and s['id'] != which and s['id'] not in gone])
         update('show')
-        update('apply', '--title', 'Order errors go to Express')
+        if yes:
+            update('apply', '--title', 'Order errors go to Express')
 
     def test_a_branch_leaves_the_guide_alone_and_is_told_about_once(self):
         self.break_it()
@@ -115,6 +122,20 @@ class PullRequestTest(GuideCase):
         self.assertIn('Approved by Dana in the pull request for <code>order-errors</code>', read(os.path.join(self.guide, 'shopfront-guide.html')))
         self.assertEqual(waiting.load(self.guide), {})
         self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+
+    def test_the_section_can_be_seen_before_the_yes(self):
+        self.break_it()
+        self.docs('start')
+        self.assertIn('still to read again or to be agreed', self.docs('text', '--private', '--draft').stderr)
+        self.review(yes=False)
+        self.assertIn('still to read again or to approve', self.docs('text', '--private').stderr)
+        seen = self.docs('text', '--private', '--draft')
+        self.assertIn('A failed insert answers 500', seen.stdout)
+        self.assertIn('A draft', seen.stderr)
+        self.assertEqual(waiting.load(self.guide), {})
+        self.script('update.py', self.copy, 'apply', '--title', 'Order errors go to Express')
+        self.assertEqual(self.docs('text', '--private').stdout, seen.stdout)
+        self.assertTrue(waiting.load(self.guide))
 
     def test_wording_waits_when_other_code_was_merged(self):
         self.break_it()
