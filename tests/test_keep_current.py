@@ -345,13 +345,52 @@ class KeepTest(GuideCase):
         self.assertIn('now server/cart.js:11-14', out)
         self.assertIn('which has little of the old code', out)
         refused = self.script('update.py', self.guide, 'true', late['An empty cart.'])
-        self.assertIn('Little of server/cart.js:12-14 is left', refused.stderr)
+        self.assertRegex(refused.stderr, r'server/cart\.js:12-14 went to \S+, but that has little of the old code')
         self.assertIn('Draft the whole <pre>', self.script('update.py', self.guide, 'true', late['server/cart.js:13']).stderr)
         self.assertEqual(self.script('update.py', self.guide, 'true', late['A total.']).returncode, 0)
         self.assertEqual(self.script('update.py', self.guide, 'true', late['An empty cart.'], '--src', 'server/cart.js:8-10').returncode, 0)
         text = read(os.path.join(self.guide, 'sections', 'testing.html'))
         self.assertIn('<p data-src="server/cart.js:11-14">A total.</p>', text)
         self.assertIn('<p data-src="server/cart.js:8-10">An empty cart.</p>', text)
+
+    def test_true_does_not_lose_the_line_that_matters(self):
+        path = os.path.join(self.app, 'web.json')
+        rows = [f'  "{name}": "^{n}.1.0",\n' for n, name in enumerate(('axios', 'bull', 'lodash', 'next', 'pino', 'react', 'redis', 'zod'), 1)]
+        write(path, '{\n' + ''.join(rows) + '  "last": "1"\n}\n')
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="web.json:3-8">The app is built with Next.js.</p>\n<p data-src="web.json:3-8">Six libraries.</p>\n'
+                 '<p data-src="web.json:5">One line.</p>')
+        # A new group takes the place of the old one, and next goes to the end of the file.
+        write(path, '{\n' + ''.join(rows[:3]) + '  "newer": "2",\n' + ''.join(rows[4:]) + '  "last": "1",\n  "next": "^5.0.0"\n}\n')
+        self.commit(self.app)
+        self.hook()
+        late = {s['text']: i for i, s in self.behind().items() if s['section'] == 'testing'}
+        self.assertIn('leaves out what is on line 11 now', self.script('update.py', self.guide).stdout)
+        self.assertIn('leaves out what is on line 11 now', self.script('update.py', self.guide, 'true', late['The app is built with Next.js.']).stderr)
+        self.assertEqual(self.script('update.py', self.guide, 'true', late['Six libraries.'], late['One line.']).returncode, 0)
+        text = read(os.path.join(self.guide, 'sections', 'testing.html'))
+        self.assertIn('<p data-src="web.json:11">One line.</p>', text)
+        self.assertIn('<p data-src="web.json:3-8">Six libraries.</p>', text)
+        # Lines that turn out to be the wrong ones can be corrected afterwards.
+        settled = next(s['id'] for s in json.loads(read(os.path.join(self.guide, 'statements.json')))['statements'] if s['text'] == 'Six libraries.')
+        self.assertIn('is not in the repo', self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:90').stderr)
+        self.assertIn('rests on web.json:2-9 now', self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:2-9').stdout)
+        self.assertIn('<p data-src="web.json:2-9">Six libraries.</p>', read(os.path.join(self.guide, 'sections', 'testing.html')))
+        self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+
+    def test_other_line_endings_are_not_someone_elses_changes(self):
+        self.git(self.guide, 'config', 'core.autocrlf', 'true')
+        path = os.path.join(self.guide, 'outline.json')
+        os.remove(path)
+        self.git(self.guide, 'checkout', '--', 'outline.json')
+        with open(path, 'rb') as f:
+            self.assertIn(b'\r\n', f.read())
+        write(path, read(path))
+        self.assertIn('outline.json', self.git(self.guide, 'status', '--porcelain'))
+        self.break_it()
+        self.hook()
+        self.assertIn('Follow the code to', self.git(self.guide, 'log', '-1', '--format=%s'))
 
     def read_again(self, *args):
         """Say that a statement someone once ran is still true, after its code changed.

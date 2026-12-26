@@ -56,6 +56,46 @@ def kept(old, new):
     return sum((was & now).values()) / sum(was.values()) if was else 1.0
 
 
+def key_of_line(line):
+    """Find what a line can be known by when it moves.
+
+    Parameters
+    ----------
+    line : str
+        The line.
+
+    Returns
+    -------
+    str
+        The name it gives a value to, as ``next`` in ``"next": "15.1.0",``. The whole line when it doesn't, and nothing when
+        it has no words.
+    """
+    named = re.match(r'''\s*(?:(?:export|const|let|var)\s+)*(["']?)([\w@$/.-]{2,})\1\s*[:=](?![:=])''', line)
+    return named.group(2) if named else line.strip() if re.search(r'\w{2}', line) else ''
+
+
+def dropped(old, new, whole):
+    """Find lines that a guess leaves out, though they are still in the file.
+
+    Parameters
+    ----------
+    old, new : list of str
+        The lines before, and the ones guessed now.
+    whole : list of str
+        The file now.
+
+    Returns
+    -------
+    list of int
+        Where they are now. A line that is there more than once isn't listed: nobody can tell which one it is.
+    """
+    have, at = {key_of_line(x) for x in new}, collections.defaultdict(list)
+    for i, x in enumerate(whole, 1):
+        at[key_of_line(x)].append(i)
+    keys = dict.fromkeys(key_of_line(x) for x in old)
+    return [at[k][0] for k in keys if k and k not in have and len(at.get(k, [])) == 1]
+
+
 class Change:
     """What happened to a repo's files between two commits.
 
@@ -245,12 +285,42 @@ class Change:
         sure : bool
             False when no place has much of the code. Then the lines are only where it used to be, and may be about
             something else.
+        lost : list of int
+            Lines of the file that were part of the code, and that the guess leaves out. See ``dropped()``.
+        """
+        place, sure = self._likely(path, first, last)
+        if not first or not self.old or not place:
+            return place, sure, []
+        (name, start, end), = places(place)
+        have = self.new.lines(name)
+        return place, sure, dropped(self.old.lines(path)[first - 1:last], have[start - 1:end], have)
+
+    def _likely(self, path, first, last):
+        """Do the guessing for ``likely()``.
+
+        Parameters
+        ----------
+        path : str
+            The file it was in.
+        first, last : int or None
+            Where it was. None for a whole file.
+
+        Returns
+        -------
+        place : str or None
+            The guess.
+        sure : bool
+            Whether it's any good.
         """
         place = self.stretch(path, first, last)
         if not first or not self.old or not self.now(path):
             return place, True
         was, name, size = self.old.lines(path)[first - 1:last], self.now(path), last - first + 1
         have = self.new.lines(name)
+        if size == 1 and key_of_line(was[0]):
+            before, after = ([i for i, x in enumerate(rows, 1) if key_of_line(x) == key_of_line(was[0])] for rows in (self.old.lines(path), have))
+            if len(before) == len(after) == 1:
+                return name_of(name, after[0], after[0]), True
         if place:
             (_, start, end), = places(place)
             if kept(was, have[start - 1:end]) >= ENOUGH:

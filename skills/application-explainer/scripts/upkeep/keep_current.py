@@ -211,9 +211,17 @@ def is_clean(guide):
     -------
     bool
         False when someone is in the middle of something there.
+
+    Notes
+    -----
+    Git for Windows can check files out with other line endings than the scripts write. Its status then lists a file that was
+    written again as changed, with no difference in it.
     """
     top = git(guide, 'rev-parse', '--show-toplevel', check=False)
-    return bool(top) and os.path.realpath(top.strip()) == os.path.realpath(guide) and git(guide, 'status', '--porcelain') == ''
+    if not top or os.path.realpath(top.strip()) != os.path.realpath(guide):
+        return False
+    rows = git(guide, 'status', '--porcelain').splitlines()
+    return not rows or all(row.startswith(' M ') for row in rows) and not git(guide, 'diff', '--name-only', '--no-ext-diff')
 
 
 def commit(guide, title, by, notes=(), entry=''):
