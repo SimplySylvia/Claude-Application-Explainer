@@ -188,7 +188,7 @@ def keep_waiting(guide, copy, record, changes, same, last):
     where = keep_current.boxes_of(copy, u.cfg)
     for c in changes + [dict(s, kind=rows[s['now'][0]]['kind'], same=True) for s in same if s['now'][0] in rows]:
         found = [rows[i] for i in c['now'] if i in rows]
-        item = dict(id=c['id'], section=c['section'], kind=c['kind'], after='', marks=u.marks(found), **(dict(same=True) if c.get('same') else {}))
+        item = dict(id=c['id'], section=c['section'], kind=c['kind'], after='', marks=u.marks(found), **{k: True for k in ('same', 'found') if c.get(k)})
         if c['kind'] == 'box':
             box = boxes[where[c['now'][0]]]
             item.update(after='\n'.join(x[2] for x in box['title'] + box['lines']), src=box['src'][0][2])
@@ -297,7 +297,7 @@ def write_section(copy, record, changes, quote):
     name = f'the {cfg.SHORT_TITLE.removesuffix(" Guide")} guide' if quote else 'the guide to this repo'
     count = NUMBERS[n] if n < len(NUMBERS) else str(n)
     out = [OPEN, '## Docs', '', f'{count} statement{" in" if n == 1 else "s in"} {name} {"changes" if n == 1 else "change"} when this merges. '
-           + (f'{plural(len(record["before"]), "other statement")} didn\'t match the code before this either.' if record['before'] else 'Everything else in it still holds.')]
+           + (f'{plural(len(record["before"]), "other statement")} didn\'t match the code before this either.' if record['before'] else 'The check found nothing else in it that this changes.')]
     if quote:
         out += ['', '| Page | Says today | Will say |', '| --- | --- | --- |']
         for c in words:

@@ -366,6 +366,18 @@ class KeepTest(GuideCase):
         self.assertIn('Engram-By: person', self.git(self.guide, 'log', '-1', '--format=%B'))
         self.assertIn('server/routes/orders.js:4-12" data-mark="5"><code>async function createOrder(req, res, next)', read(os.path.join(self.guide, 'sections', 'express-walkthrough.html')))
 
+    def test_what_a_reader_found_wrong_stays_marked_until_it_is_reworded(self):
+        which = next(s['id'] for s in json.loads(read(os.path.join(self.guide, 'statements.json')))['statements'] if s['text'].startswith('The admin endpoint is a stub'))
+        self.assertIn('not a statement of this guide', self.script('update.py', self.guide, 'wrong', which, 'testing.000000').stderr)
+        self.assertEqual(self.behind(), {})
+        self.script('update.py', self.guide, 'wrong', which)
+        self.assertIn('Someone found that while reading', read(os.path.join(self.guide, 'shopfront-guide.html')))
+        self.break_it()
+        self.hook()
+        self.assertTrue(self.behind()[which]['behind']['found'])
+        self.script('update.py', self.guide, 'true', which)
+        self.assertNotIn(which, self.behind())
+
     def test_what_is_still_true_gets_its_new_lines(self):
         self.break_it()
         self.hook()

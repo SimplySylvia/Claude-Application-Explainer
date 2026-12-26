@@ -155,7 +155,7 @@ def bring_forward(guide, at='HEAD'):
     moves, carried, lines, fixed, again = {}, [], {}, [], []
     for s in result['statements']:
         row = old[s['id']]
-        if s['state'] in ('changed', 'found'):
+        if s['state'] in ('changed', 'found') or row.get('behind', {}).get('found'):     # what a reader found wrong stays so, whatever its lines do
             since = row.get('behind', {}).get('at', result['from'])
             rests = [key_of(plain_ref(r), since) for r in row.get('rests', [])]
             lines.update({key: last['lines'][r] for key, r in zip(rests, row.get('rests', []))})
@@ -163,6 +163,8 @@ def bring_forward(guide, at='HEAD'):
             behind = dict(at=since, seen=row.get('behind', {}).get('seen', result['to']), broke=broke)
             if row.get('behind', {}).get('wrong'):
                 behind['wrong'] = True
+            if row.get('behind', {}).get('found'):
+                behind['found'] = True
             carried.append(dict(row, **(dict(rests=rests) if rests else {}), behind=behind))
             continue
         if s['state'] == 'moved':

@@ -24,7 +24,7 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
    python3 AE_DIR/scripts/upkeep/pr_docs.py GUIDE start
    ```
    Add `--base <branch>` when the pull request goes into another branch than the guide follows. If it says to leave Docs out, do that, and stop here. Otherwise it names a `COPY` of the guide and the statements to read again.
-2. **Read them against the branch,** as steps 2 to 5 of the `update-guide` skill say (`../update-guide/SKILL.md`), with `COPY` in place of `GUIDE`. Leave alone the ones it says didn't match before this branch.
+2. **Read them against the branch,** as steps 2 to 5 of the `update-guide` skill say (`../update-guide/SKILL.md`), with `COPY` in place of `GUIDE`. Leave alone the ones it says didn't match before this branch. When the second reader finds another statement that this branch makes wrong, run `update.py COPY wrong <id>` on it and draft it like the rest.
 3. **Know who can read the repo.** If the user hasn't said, run `gh repo view --json visibility`, or ask. `HOW` is what the next steps use:
    - Private or internal: `--private`.
    - Public: ask first. **This repo is public, and the section would quote your guide. Put it in?**
@@ -32,7 +32,7 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
      2. **Quote them.** Anyone can read those sentences: `--said-yes`
      3. **Leave Docs out.** Use `--counts` anyway, so the wording waits for the merge, and don't use what it prints
    - You can't tell: treat it as public.
-4. **Show the new wording and ask,** as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** If you're writing the description too, show it whole, with the section at its end, so they see what they say yes to:
+4. **Show the new wording and ask.** Run `update.py COPY show` first: nothing can go in before it, and it also lists the headings over the new wording. Then ask as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** If you're writing the description too, show it whole, with the section at its end, so they see what they say yes to:
    ```bash
    python3 AE_DIR/scripts/upkeep/pr_docs.py GUIDE text HOW --draft
    ```

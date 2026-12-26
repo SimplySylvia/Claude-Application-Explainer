@@ -59,7 +59,7 @@ A script finds the statements that a commit may have broken and fixes the places
 - **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
 - **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
 - **Whether a heading still fits.** It lists the headings and table groups over wording that changes, and those that name a file that is gone. You read them.
-- **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
+- **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, run `update.py GUIDE wrong <id>` on it and draft it like the rest, with the lines that would have caught it. `check_statements.py GUIDE --json` has every id.
 
 ## Undoing an update
 
