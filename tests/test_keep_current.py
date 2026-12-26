@@ -4,6 +4,7 @@ import json, os, py_compile, random, re, shutil, sys, unittest
 from helpers import GuideCase, ROOT, TempDirCase, read, run, tool, write
 
 from upkeep import anchors, ledger, update  # noqa: E402
+from upkeep.check_statements import key_of_line  # noqa: E402
 import replay  # noqa: E402
 from shared.guide_files import settings  # noqa: E402
 
@@ -33,6 +34,15 @@ class AnchorTest(unittest.TestCase):
         new = anchors.in_boxes(code, {('d', 'a'): {'lib/x.js:4': 'lib/x.js:9'}})
         self.assertIn("['x.js:9', 'at x.js:9 only'], src='x.js:9')", new)
         self.assertEqual(new.split('\n')[3], code.split('\n')[3])
+
+
+class LineNameTest(unittest.TestCase):
+    """What a line is known by when it moves."""
+
+    def test_a_line_is_known_by_the_name_it_gives_a_value_to(self):
+        for line, name in (('    "test:backend": "jest",', 'test:backend'), ("  'Content-Type': json,", 'Content-Type'), ('export const limit = 5;', 'limit'),
+                           ('  "@scope/pkg": "^1.0.0"', '@scope/pkg'), ('PORT=3000', 'PORT'), ('if (a == b) {', 'if (a == b) {'), ('});', '')):
+            self.assertEqual(key_of_line(line), name)
 
 
 class KeepTest(GuideCase):
@@ -376,6 +386,10 @@ class KeepTest(GuideCase):
         settled = next(s['id'] for s in json.loads(read(os.path.join(self.guide, 'statements.json')))['statements'] if s['text'] == 'Six libraries.')
         self.assertIn('is not in the repo', self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:90').stderr)
         self.assertIn('rests on web.json:2-9 now', self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:2-9').stdout)
+        out = self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:2-9; server/db.js').stdout
+        self.assertNotIn('no longer rests', out)
+        out = self.script('update.py', self.guide, 'true', settled, '--src', 'web.json:2-9').stdout
+        self.assertIn('It no longer rests on server/db.js', out)
         self.assertIn('<p data-src="web.json:2-9">Six libraries.</p>', read(os.path.join(self.guide, 'sections', 'testing.html')))
         self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
 

@@ -673,6 +673,29 @@ def finish(update, log):
     return problem
 
 
+def let_go(s, src):
+    """Say which files a statement doesn't rest on any more, once it has the sources that someone gave.
+
+    Parameters
+    ----------
+    s : dict
+        The statement, with the sources it had.
+    src : str or None
+        The ones it got.
+
+    Returns
+    -------
+    str
+        The end of a sentence. Nothing when every file is still there, or nothing was given.
+    """
+    if not src:
+        return ''
+    new = [path for path, _, _ in places(src)]
+    old = dict.fromkeys(places(plain_ref(r))[0][0] for r in s.get('rests', []))
+    lost = [path for path in old if not any(path == n or path.endswith('/' + n) for n in new)]
+    return f'. It no longer rests on {", ".join(lost)}: --src takes the place of all its sources, so give those too if it still does' if lost else ''
+
+
 def take(u, a, log):
     """Do what one action asks of the statements and their drafts.
 
@@ -695,7 +718,7 @@ def take(u, a, log):
     notes, title = [], ''
     if a.action == 'true' and a.src and len(a.ids) == 1 and a.ids[0] not in u.behind:
         s = u.point(a.ids[0], a.src)
-        notes.append(f'{s["section"]}: “{s["text"][:160]}” rests on {a.src} now')
+        notes.append(f'{s["section"]}: “{s["text"][:160]}” rests on {a.src} now' + let_go(s, a.src))
         title = 'Give a statement its right lines'
     elif a.action == 'true':
         chosen = u.pick(a.ids)
@@ -705,7 +728,7 @@ def take(u, a, log):
         for s in chosen:
             guessed = [] if a.src else [now for was, now in u.now(s).items() if was in s['behind']['broke']]
             u.still_true(s, a.src, a.absent, a.ran)
-            notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else ''))
+            notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else '') + let_go(s, a.src))
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
         for s in u.pick(a.ids):
