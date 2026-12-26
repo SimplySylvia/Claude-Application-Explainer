@@ -3,7 +3,8 @@
 
     python3 update.py <guide>                                  # what to read again: the code then, and the code now
     python3 update.py <guide> true <id> [...]                  # read again, and it's still true. Gives it its new lines
-    python3 update.py <guide> true <id> --src "a.js:4-12"      # the same, with other lines (or --absent "pattern in folder/")
+    python3 update.py <guide> true <id> --src "a.js:4-12"      # the same, with other lines (or --absent "pattern in folder/").
+                                                              # --src also corrects one that isn't behind any more
                                     [--ran "…"]                # it was run again. Without this, an earlier run is taken off
     python3 update.py <guide> wrong <id> [...]                 # it isn't true any more. The page says so until it's changed
     python3 update.py <guide> draft <id> <file>                # new wording for it, as HTML with its data-src. - reads stdin
@@ -36,7 +37,7 @@ from shared.console import utf8  # noqa: E402
 from shared.guide_files import git, parts, read, repo_of, section_text, settings, write  # noqa: E402
 from upkeep import anchors, history, loose_ends  # noqa: E402
 from upkeep import keep_current  # noqa: E402
-from upkeep.check_statements import Change, guides_for  # noqa: E402
+from upkeep.check_statements import Change, guides_for, key_of_line  # noqa: E402
 from upkeep.ledger import SECRET, Repo, load, make, plain_ref, row_for, save  # noqa: E402
 from evidence.statements import in_section, places  # noqa: E402
 
@@ -85,7 +86,7 @@ class Update:
             if draft['marks'] != self.marks(draft['rows']):
                 draft['agreed'] = draft['shown'] = False
                 draft['problem'] = 'the code changed again since this was drafted'
-        self._changes, self.unsure = {}, set()
+        self._changes, self.unsure = {}, {}
         self.changes, self.again = [], []      # for the guide's history
 
     def marks(self, rows):
@@ -139,16 +140,23 @@ class Update:
         -------
         dict
             A place for each source, or None where there is nothing to guess from. A place that has little of the old code
-            is put in ``unsure``, with the statement's id.
+            is put in ``unsure``, by the statement's id and the source, with what is wrong with it. So is one that leaves out
+            a line that the statement seems to be about.
         """
         change, out = self.change(s['behind']['at']), {}
         for ref in s.get('rests', []):
             (path, first, last), = places(plain_ref(ref))
             mark = self.ledger['lines'][ref]['hash']
             same = first and change.place(path, first, last, mark)
-            out[plain_ref(ref)], sure = (same, True) if same else change.likely(path, first, last)
+            place, sure, lost = (same, True, []) if same else change.likely(path, first, last)
+            out[plain_ref(ref)] = place
             if not sure:
-                self.unsure.add((s['id'], plain_ref(ref)))
+                self.unsure[s['id'], plain_ref(ref)] = 'has little of the old code'
+            elif lost:
+                rows = self.repo.lines(places(place)[0][0])
+                about = [n for n in lost if s['kind'] == 'quote' or set(re.findall(r'[a-z]{3,}', key_of_line(rows[n - 1]).lower())) & set(re.findall(r'[a-z]{3,}', s['text'].lower()))]
+                if about:
+                    self.unsure[s['id'], plain_ref(ref)] = f'leaves out what is on line {", ".join(map(str, about))} now'
         for name in {n for a in s.get('absent', []) for n in a['in']}:
             if name in change.renamed and not self.repo.find(name):
                 out[name] = change.renamed[name]
@@ -335,7 +343,7 @@ class Update:
         unsure = [] if src else [ref for ref in s['behind']['broke'] if (s['id'], ref) in self.unsure]
         if unsure:
             return f'{s["id"]}: say what it rests on now, with ' + ('a draft of the same words and --src' if s['kind'] == 'box' else '--src') + \
-                f'. Little of {", ".join(unsure)} is left, and {", ".join(move[ref] for ref in unsure)} may be about something else.'
+                '. ' + ' '.join(f'{ref} went to {move[ref]}, but that {self.unsure[s["id"], ref]}.' for ref in unsure)
         if not absent and any(x.startswith('no ') for x in s['behind']['broke']):
             return f'{s["id"]}: say what it rests on now, with --absent. A search it relied on finds something, or looks in a file that is gone.'
         if src or absent:
@@ -370,6 +378,38 @@ class Update:
         self.release({s['id']})
         # Its id is another one when its text names the lines.
         self.again.append(dict(id=s['id'], now=[self.ledger['statements'][at]['id']], section=s['section'], text=s['text']))
+
+    def point(self, sid, src):
+        """Give a statement that isn't behind another source, as when the one it got from ``true`` was not the right one.
+
+        Parameters
+        ----------
+        sid : str
+            Its id.
+        src : str
+            Where its lines are.
+
+        Returns
+        -------
+        dict
+            The statement. Stops, with nothing changed, when it can't be done.
+        """
+        s = next((x for x in self.ledger['statements'] if x['id'] == sid), None)
+        if not s:
+            self.pick([sid])
+        if s['kind'] in ('quote', 'box'):
+            sys.exit(f'{sid} is a {"code quote" if s["kind"] == "quote" else "diagram box"}, and it isn\'t behind. Change its lines in the guide\'s files, then run ledger.py.')
+        path = os.path.join(self.guide, 'sections', s['section'] + '.html')
+        was = next(x for x in in_section(read(path), s['section']) if x['id'] == sid)
+        wrong = row_for(dict(was, section=s['section'], src=src, absent='', ran=''), self.repo, {})[1]
+        if wrong:
+            sys.exit('Nothing was changed.\n' + '\n'.join(f'  ✗ {w}' for w in wrong))
+        attrs = {k: v for k, v in (('data-src', src), ('data-absent', was['absent']), ('data-said', was['said']), ('data-ran', was['ran'])) if v}
+        write(path, anchors.set_source(read(path), s['section'], sid, attrs))
+        at = [x['id'] for x in self.ledger['statements']].index(sid)
+        self.release(set())
+        self.again.append(dict(id=sid, now=[self.ledger['statements'][at]['id']], section=s['section'], text=s['text']))
+        return s
 
     def release(self, ids):
         """Read some statements from the code again, and keep the rest behind.
@@ -541,7 +581,7 @@ class Update:
                 was = plain_ref(ref)
                 if was not in s['behind']['broke']:
                     continue
-                out.append(f'  was {was} at {s["behind"]["at"][:7]}, now {now[was] or "gone"}' + (', which has little of the old code. Look for the right lines' if (sid, was) in self.unsure else '') + (' (shown above)' if ref in shown else ''))
+                out.append(f'  was {was} at {s["behind"]["at"][:7]}, now {now[was] or "gone"}' + (f', which {self.unsure[sid, was]}. Look for the right lines' if (sid, was) in self.unsure else '') + (' (shown above)' if ref in shown else ''))
                 if ref in shown:
                     continue
                 shown.add(ref)
@@ -653,7 +693,11 @@ def take(u, a, log):
         The first line of its commit, or an empty string.
     """
     notes, title = [], ''
-    if a.action == 'true':
+    if a.action == 'true' and a.src and len(a.ids) == 1 and a.ids[0] not in u.behind:
+        s = u.point(a.ids[0], a.src)
+        notes.append(f'{s["section"]}: “{s["text"][:160]}” rests on {a.src} now')
+        title = 'Give a statement its right lines'
+    elif a.action == 'true':
         chosen = u.pick(a.ids)
         why = [w for w in (u.cannot(s, a.src, a.absent) for s in chosen) if w]
         if why:
