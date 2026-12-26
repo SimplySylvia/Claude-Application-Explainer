@@ -5,7 +5,7 @@ description: Brings a guide that application-explainer or topic-explainer built 
 
 # Update a guide
 
-A script finds the statements that a commit may have broken and fixes the line numbers that only moved. You read the rest again. The user decides what the guide says.
+A script finds the statements that a commit may have broken and fixes the places of code that only moved, also to another file. You read the rest again. The user decides what the guide says.
 
 `AE_DIR` is `${CLAUDE_PLUGIN_ROOT}/skills/application-explainer` (outside the plugin: the `application-explainer` folder next to this one). `GUIDE` is the guide's folder, usually next to the repo.
 

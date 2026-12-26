@@ -11,7 +11,7 @@ The guide can also be the repo, when the guide is in a folder next to it.
 It compares what statements.json recorded with the repo, and says one of these for each thing a statement rests on:
 
     unchanged   the same lines in the same place
-    moved       the same lines somewhere else
+    moved       the same lines somewhere else, in the file or in another one
     changed     different lines, or none: read the statement again
     found       a search that found nothing finds something now: read the statement again
 
@@ -33,6 +33,7 @@ from evidence.statements import places  # noqa: E402
 
 STATES = ('unchanged', 'moved', 'changed', 'found')
 COMMON = set('what when where which who why how does did the and for with that this from into are was has have can will happens happen someone something'.split())
+TOGETHER = 5    # lines with words in them that have to move to another file as one block, before the script calls it the same code
 WORDS = dict(unchanged='✓ True', moved='↻ Moved', changed='◆ To read again', found='◆ To read again')
 
 
@@ -110,7 +111,7 @@ class Change:
         """
         now = self.now(path)
         if not now:
-            return None
+            return self.elsewhere(path, first, last)
         by = 0
         for at, was, new in self.shift(path, now) if self.old else [(0, 0, 0)]:
             start, end = (at, at + was - 1) if was else (at + 1, at)      # an insertion comes after line `at`
@@ -123,9 +124,56 @@ class Change:
                 return name_of(now, first + by, last + by)
         have, size = self.new.lines(now), last - first + 1
         same = [i for i in range(len(have) - size + 1) if digest('\n'.join(have[i:i + size])) == mark]
+        if not same:
+            return self.elsewhere(path, first, last)
         if len(same) != 1 or not ''.join(have[same[0]:same[0] + size]).strip(' \t{}()[];,'):
             return None
         return name_of(now, same[0] + 1, same[0] + size)
+
+    def elsewhere(self, path, first, last):
+        """Find lines that were taken out of a file and put in another one.
+
+        Parameters
+        ----------
+        path : str
+            The file they were in.
+        first, last : int
+            Where they were.
+
+        Returns
+        -------
+        str or None
+            Their place now. None if no other file got them, or if it isn't sure.
+
+        Notes
+        -----
+        A line or two can be the same in two files by chance, and mean something else there. So the lines have to be in one
+        place in the whole repo, in a file that didn't have them before, with enough of the lines around them.
+        """
+        was = self.old.lines(path) if self.old else []
+        block = was[first - 1:last]
+        rare = max(block, key=lambda x: len(x.strip()), default='').strip()
+        if not re.search(r'\w', rare):
+            return None
+        found = git(self.new.path, 'grep', '-I', '-l', '-z', '-F', '-e', rare, self.new.commit, check=False) or ''
+        places_now = []
+        for name in (x.split(':', 1)[1] for x in found.split('\0') if x):
+            have = self.new.lines(name)
+            places_now += [(name, i) for i in range(len(have) - len(block) + 1) if have[i:i + len(block)] == block]
+        if len(places_now) != 1:
+            return None
+        (name, at), = places_now
+        before = self.old.lines(name)
+        if any(before[i:i + len(block)] == block for i in range(len(before) - len(block) + 1)):
+            return None
+        have, start, end = self.new.lines(name), 0, len(block)
+        while first - 1 + start > 0 and at + start > 0 and was[first - 2 + start] == have[at + start - 1]:
+            start -= 1
+        while first - 1 + end < len(was) and at + end < len(have) and was[first - 1 + end] == have[at + end]:
+            end += 1
+        if sum(bool(re.search(r'\w', x)) for x in have[at + start:at + end]) < TOGETHER:
+            return None
+        return name_of(name, at + 1, at + len(block))
 
     def stretch(self, path, first, last):
         """Guess which lines took the place of some that changed. Someone still has to read them.
@@ -227,7 +275,8 @@ class Checker:
         Returns
         -------
         dict
-            ``what``, its ``state``, and where it is ``now`` if it moved.
+            ``what``, its ``state``, and where it is ``now`` if it moved. ``left`` is there when the lines went to another file
+            and the file they were in didn't: it's still there, or it's gone.
         """
         (name, first, last), = places(ref)
         change, new = self.since(commit), self.new
@@ -239,7 +288,10 @@ class Checker:
             now = change.renamed[name]
         if not now:
             return dict(what=ref, state='changed')
-        return dict(what=ref, state='unchanged') if now == ref else dict(what=ref, state='moved', now=now)
+        if now == ref:
+            return dict(what=ref, state='unchanged')
+        left = places(now)[0][0] != change.now(name)
+        return dict(what=ref, state='moved', now=now, **({'left': True} if left else {}))
 
     def search(self, absent, commit):
         """Repeat a search that found nothing.
@@ -321,6 +373,25 @@ def left_folder(s, link):
     return was != now and bool(was) and bool(re.search(rf'(?<![\w/.-]){re.escape(was)}/(?![\w@(\[])', s['text']))
 
 
+def left_file(s, link):
+    """Tell whether lines went out of a file that the statement talks about, as in "`cart.js` empties the cart".
+
+    Parameters
+    ----------
+    s : dict
+        The statement.
+    link : dict
+        What ``Checker.lines()`` says of the lines.
+
+    Returns
+    -------
+    bool
+        Then the lines are the same, and the words may not be true. A file named with its lines only says where to look.
+    """
+    name = os.path.basename(places(link['what'])[0][0]) if link.get('left') else ''
+    return bool(name) and bool(re.search(rf'(?<![\w.-]){re.escape(name)}(?!:\d|[\w-]|\.\w)', s['text']))
+
+
 def check(guide, at='HEAD'):
     """Compare a guide's ledger with its repo.
 
@@ -349,7 +420,7 @@ def check(guide, at='HEAD'):
                 continue
             if ref not in links:
                 links[ref] = checker.lines(plain_ref(ref), ledger['lines'][ref]['hash'], since)
-            rests.append(links[ref] if not left_folder(s, links[ref]) else dict(what=links[ref]['what'], state='changed'))
+            rests.append(links[ref] if not left_folder(s, links[ref]) and not left_file(s, links[ref]) else dict(what=links[ref]['what'], state='changed'))
         rests += [row for a in s.get('absent', []) for row in checker.search(a, since)]
         state = max((r['state'] for r in rests), key=STATES.index, default='')
         row = dict(id=s['id'], section=s['section'], kind=s['kind'], text=s['text'], source=s['source'], state=state, links=rests)

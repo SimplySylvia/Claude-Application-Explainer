@@ -145,6 +145,43 @@ class KeepTest(GuideCase):
         self.hook()
         self.assertIn('No stripes.', [s['text'] for s in self.behind().values()])
 
+    def test_code_that_moves_to_another_file_is_followed(self):
+        block = ''.join(f'const step{n} = run({n});\n' for n in range(8))
+        old, new = (os.path.join(self.app, 'server', name) for name in ('steps.js', 'later.js'))
+        write(old, "const keep = 'the first line stays';\n" + block + "const limitOfOrders = 'thirty in a day';\n")
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/steps.js:4-5">Two run.</p>\n<p data-src="server/steps.js:6">See <code>server/steps.js:6</code>.</p>\n'
+                 '<p data-src="server/steps.js:4-5">All in <code>steps.js</code>.</p>\n<p data-src="server/steps.js:10">A limit.</p>\n'
+                 '<pre class="code" data-lang="js" data-title="server/steps.js:7-8" data-mark="8"><code>const step5 = run(5);\nconst step6 = run(6);</code></pre>')
+        write(old, "const keep = 'the first line stays';\n")
+        write(new, '// Later\n\n' + block)
+        write(os.path.join(self.app, 'server', 'other.js'), "// Not the same thing\nconst limitOfOrders = 'thirty in a day';\n")
+        self.commit(self.app)
+        self.hook()
+        text = read(os.path.join(self.guide, 'sections', 'testing.html'))
+        self.assertIn('<p data-src="server/later.js:5-6">Two run.</p>', text)
+        self.assertIn('<p data-src="server/later.js:7">See <code>server/later.js:7</code>.</p>', text)
+        self.assertIn('data-title="server/later.js:8-9" data-mark="9"', text)
+        # What talks about the file itself is read again, and so is a line that another file has by chance.
+        self.assertEqual({s['text'] for s in self.behind().values() if s['section'] == 'testing'}, {'All in steps.js.', 'A limit.'})
+        out = self.script('update.py', self.guide).stdout
+        self.assertIn('now server/later.js:5-6', out)
+        self.assertIn('the same lines, in server/later.js now', out)
+
+    def test_code_that_was_copied_is_not_followed(self):
+        block = ''.join(f'const step{n} = run({n});\n' for n in range(8))
+        write(os.path.join(self.app, 'server', 'steps.js'), block)
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/steps.js:4-5">Two run.</p>')
+        write(os.path.join(self.app, 'server', 'steps.js'), '// Split in two\n')
+        for name in ('one.js', 'two.js'):
+            write(os.path.join(self.app, 'server', name), f'// {name}\n' * 9 + block)
+        self.commit(self.app)
+        self.hook()
+        self.assertIn('Two run.', [s['text'] for s in self.behind().values()])
+
     def test_a_search_in_a_deleted_file_is_read_again(self):
         self.add('testing', '<p data-absent="zebra in server/auth.js">No stripes.</p>')
         os.remove(os.path.join(self.app, 'server', 'auth.js'))

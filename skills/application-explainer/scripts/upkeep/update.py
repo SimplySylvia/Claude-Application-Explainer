@@ -193,6 +193,8 @@ class Update:
         old = before.lines(path)[first - 1:last] if before and path in before.files else self.ledger['lines'][ref].get('code', [])
         (to, start, end), = places(now) if now else ((path, 1, 0),)
         new = self.repo.lines(to)[start - 1:end]
+        if now and old == new:
+            return [f'      the same lines, in {to} now. What the statement says around them may not be true there:', *(f'    {x}' for x in self.code(now))]
         if now and bare(old) == bare(new):
             return ['      only the spacing or the line breaks changed:', *(f'    {x}' for x in self.code(now))]
         old, new = (['(left out: this line may hold a secret)' if SECRET.search(x) else x for x in rows] for rows in (old, new))
