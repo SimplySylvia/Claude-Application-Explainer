@@ -5,6 +5,30 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.4.0 (2026-12-25)
+
+Engram works on Windows, from the first page test to the check after a commit. Code that a refactor moved to another file is followed,
+and an update no longer points a statement at the wrong lines. No action needed.
+
+### Changed
+
+- **Code that moves to another file is followed.** After a refactor, statements about code that only went to another file get its new place by themselves, instead of being listed as gone. A statement is still marked when it names the old file, when the code is in more than one place, or when fewer than five lines moved together.
+
+### Fixed
+
+- **Engram works on Windows.** Its scripts stopped at the first character that Windows' older text encoding doesn't have, such as ✗, and showed others as garbage. They now read and print UTF-8 everywhere.
+- **The page test finds a browser on Windows.** It looks where Chrome is installed there, and uses Edge when there is no Chrome. Without it no guide could be finished.
+- **The link from a guide to its hub** has forward slashes on Windows, as a link needs.
+- **A commit made with PowerShell starts the check of the guide.** Only commits made with Bash did.
+- **The page test no longer says "light and dark look the same" on a computer with animations turned off.** It could read a color before the switch had shown.
+- **"Still true" doesn't move a statement to lines about something else.** When code changed, `update.py true` took whatever was in its old place. It now looks for the part of the file that has most of the code, and asks for the right lines when no part has much of it. A code quote is no longer copied from such a place either.
+- **A problem that a commit fixes doesn't stay on the guide's list unnoticed.** After a commit or a merged pull request, Claude now says that a listed problem's code changed, and offers to look at it. It only showed in `update.py` before.
+- **`ask-the-guide` says which part of a question the guide has nothing on.** Asked about an order and an email, it listed statements about orders and left out that none is about email.
+- **A search of the whole repo isn't called gone.** `update.py` said so about every statement that rests on one.
+- **A guide's history doesn't say that you approved what nobody asked you about.** A first guide and added sections now say who made them. Only wording you said yes to is "Approved by" you. A guide you already have shows this once it moves to the new engine.
+- **`progress.py` doesn't call a guide ready after it changed.** It says which sections have to be checked again, and when the page test has to run again.
+- **`update.py true` says what to do for a diagram box that needs another source.** Its two messages sent you back and forth between each other.
+
 ## 2.3.0 (2026-12-25)
 
 Keeping a guide current is easier, most of all on a large repo: the list of what to read again is shorter to read, and a rename
