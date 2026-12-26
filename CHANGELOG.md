@@ -5,6 +5,19 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.4.2 (2026-12-26)
+
+Two small fixes for "still true": it follows a script such as `test:backend` to its own line, and says so when a correction drops a
+statement's other sources. No action needed.
+
+### Changed
+
+- **`update.py true --src` says when a statement loses a source.** The lines you give take the place of all its sources, so correcting one of three quietly dropped the other two.
+
+### Fixed
+
+- **A script such as `test:backend` is followed to its own line.** "Still true" gave a statement about it two lines, because of the colon in its name.
+
 ## 2.4.1 (2026-12-25)
 
 Two fixes for updating a guide: a statement keeps the line it is about, and on Windows the check after a commit saves its own changes
