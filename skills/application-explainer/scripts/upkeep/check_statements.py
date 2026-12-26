@@ -70,8 +70,8 @@ def key_of_line(line):
         The name it gives a value to, as ``next`` in ``"next": "15.1.0",``. The whole line when it doesn't, and nothing when
         it has no words.
     """
-    named = re.match(r'''\s*(?:(?:export|const|let|var)\s+)*(["']?)([\w@$/.-]{2,})\1\s*[:=](?![:=])''', line)
-    return named.group(2) if named else line.strip() if re.search(r'\w{2}', line) else ''
+    named = re.match(r'''\s*(?:(["'])([^"']{2,})\1|(?:(?:export|const|let|var)\s+)*([\w@$/.-]{2,}))\s*[:=](?![:=])''', line)
+    return named.group(2) or named.group(3) if named else line.strip() if re.search(r'\w{2}', line) else ''
 
 
 def dropped(old, new, whole):
