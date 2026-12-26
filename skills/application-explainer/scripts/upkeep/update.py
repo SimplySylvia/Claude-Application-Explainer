@@ -312,7 +312,8 @@ class Update:
             head = re.sub(r'(data-title=")[^"]*', lambda m: m.group(1) + html.escape(anchors.respec(html.unescape(was['text']), {plain_ref(s['rests'][0]): to})), block[:block.index('>') + 1])
             head = anchors.relight(head, same.get)
             self.draft(s, f'{head}<code>{html.escape(shifted, quote=False)}</code></pre>')
-            self.drafts[sid]['agreed'] = True      # copied, so there's nothing for a second reader to judge
+            # Copied, so there's nothing for a second reader to judge, unless it was changed on its way to another file.
+            self.drafts[sid]['agreed'] = path == self.change(s['behind']['at']).now(places(plain_ref(s['rests'][0]))[0][0])
 
     def cannot(self, s, src=None, absent=None):
         """Say why a statement can't be called true as it was asked. Nothing is written before every statement passes this.

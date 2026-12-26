@@ -192,6 +192,48 @@ class KeepTest(GuideCase):
         self.hook()
         self.assertIn('Two run.', [s['text'] for s in self.behind().values()])
 
+    def test_code_that_changed_on_its_way_to_another_file_is_found(self):
+        send = ['async function sendReceipt(order, mailer) {', '  const lines = order.items.map((item) => item.title);', "  const subject = `Receipt for order ${order.id}`;",
+                '  await mailer.deliver(order.email, subject, lines);', '  return { sent: true, subject };', '}']
+        old, new = (os.path.join(self.app, 'server', name) for name in ('receipts.js', 'mail.js'))
+        write(old, "const keep = 'the first line stays';\n" + '\n'.join(send) + '\n')
+        write(new, "const hello = 'another file';\n")
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/receipts.js:2-7">A receipt is mailed.</p>\n<p data-src="server/receipts.js:1">It stays.</p>\n'
+                 '<pre class="code" data-lang="js" data-title="server/receipts.js:4-6"><code>' + '\n'.join(send[2:5]) + '</code></pre>')
+        os.remove(old)
+        send[3:4] = ['  if (!order.email) return { sent: false };', '  await mailer.deliver(order.email, subject, lines, { retry: 2 });']
+        write(new, "const hello = 'another file';\n\n" + '\n'.join(send) + '\n')
+        self.commit(self.app)
+        self.hook()
+        late = {s['text']: i for i, s in self.behind().items() if s['section'] == 'testing'}
+        out = self.script('update.py', self.guide).stdout
+        self.assertIn('was server/receipts.js:2-7', out)
+        self.assertIn('now server/mail.js:3-9\n', out)
+        self.assertIn('  if (!order.email) return { sent: false };', out)
+        self.assertRegex(out, r'was server/receipts\.js:1 at \w{7}, now gone')
+        # The quote is copied from there, and someone has to look at it, because it isn't the same code.
+        draft = json.loads(read(os.path.join(self.guide, 'update.json')))[late['server/receipts.js:4-6']]
+        self.assertIn('data-title="server/mail.js:5-8"', draft['after'])
+        self.assertFalse(draft['agreed'])
+        self.assertEqual(self.script('update.py', self.guide, 'true', late['A receipt is mailed.']).returncode, 0)
+        self.assertIn('<p data-src="server/mail.js:3-9">A receipt is mailed.</p>', read(os.path.join(self.guide, 'sections', 'testing.html')))
+
+    def test_code_in_two_new_files_is_not_guessed(self):
+        code = ''.join(f'const total{n} = price{n} * amount{n} + shipping;\n' for n in 'abcdefgh')
+        old, one, two = (os.path.join(self.app, 'server', name) for name in ('sums.js', 'left.js', 'right.js'))
+        write(old, code)
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="server/sums.js:2-7">Six sums.</p>')
+        write(old, '// Moved\n')
+        write(one, code.replace('amountc', 'countc'))
+        write(two, code.replace('amountd', 'countd'))
+        self.commit(self.app)
+        self.hook()
+        self.assertRegex(self.script('update.py', self.guide).stdout, r'was server/sums\.js:2-7 at \w{7}, now server/sums\.js:1, which has little of the old code')
+
     def test_a_search_in_a_deleted_file_is_read_again(self):
         self.add('testing', '<p data-absent="zebra in server/auth.js">No stripes.</p>')
         os.remove(os.path.join(self.app, 'server', 'auth.js'))

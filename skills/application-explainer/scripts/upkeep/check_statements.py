@@ -20,6 +20,7 @@ something has to be read again.
 """
 import argparse
 import collections
+import difflib
 import json
 import os
 import re
@@ -36,6 +37,9 @@ STATES = ('unchanged', 'moved', 'changed', 'found')
 COMMON = set('what when where which who why how does did the and for with that this from into are was has have can will happens happen someone something'.split())
 TOGETHER = 5    # lines with words in them that have to move to another file as one block, before the script calls it the same code
 ENOUGH = 0.5     # of the words in some lines, how many have to be in the ones that took their place
+MOST = 0.6       # the same, for a place in another file
+ALIKE = 3        # lines in or near that code that have to be the very same there, when it was changed on the way
+AROUND = 10      # how many lines on each side are near
 WORDS = dict(unchanged='✓ True', moved='↻ Moved', changed='◆ To read again', found='◆ To read again')
 
 
@@ -96,6 +100,28 @@ def dropped(old, new, whole):
     return [at[k][0] for k in keys if k and k not in have and len(at.get(k, [])) == 1]
 
 
+def closest(was, have):
+    """Find the part of a file that has most of some code.
+
+    Parameters
+    ----------
+    was, have : list of str
+        The code's lines, and the file's.
+
+    Returns
+    -------
+    score : float
+        How much of it is there, as ``kept()`` counts.
+    at : int
+        How many lines come before it.
+    """
+    words, size = set(re.findall(r'\w{2,}', ' '.join(was))), len(was)
+    near = [i for i, x in enumerate(have) if words & set(re.findall(r'\w{2,}', x))]
+    tries = sorted({max(0, i - by) for i in near for by in range(size)})
+    score, _, at = max(((kept(was, have[i:i + size]), have[i].strip() == was[0].strip(), -i) for i in tries), default=(0, False, 0))
+    return score, -at
+
+
 class Change:
     """What happened to a repo's files between two commits.
 
@@ -109,7 +135,7 @@ class Change:
 
     def __init__(self, old, new):
         self.old, self.new = old, new
-        self.renamed, self._shifts = {}, {}
+        self.renamed, self._shifts, self._written = {}, {}, None
         if not old:
             return
         rows = git(new.path, 'diff', '-z', '-M', '--name-status', '--diff-filter=R', '--no-ext-diff', old.commit, new.commit).split('\0')
@@ -234,6 +260,63 @@ class Change:
             return None
         return name_of(name, at + 1, at + len(block))
 
+    def written(self):
+        """List the files that have new lines.
+
+        Returns
+        -------
+        set of str
+            Their paths now.
+        """
+        if self._written is None:
+            rows = git(self.new.path, 'diff', '-z', '--no-renames', '--name-only', '--diff-filter=AM', '--no-ext-diff', self.old.commit, self.new.commit)
+            self._written = set(filter(None, rows.split('\0')))
+        return self._written
+
+    def carried(self, path, first, last):
+        """Guess which other file got some code that was changed on the way there. Someone still has to read it.
+
+        Parameters
+        ----------
+        path : str
+            The file it was in.
+        first, last : int
+            Where it was.
+
+        Returns
+        -------
+        str or None
+            Its place now. None if no file has most of it, or if two of them do.
+
+        Notes
+        -----
+        ``elsewhere()`` follows lines that stayed the same, and is sure. This one looks for a file that got most of the code's words
+        and didn't have them before, with enough lines in and around the code that did stay the same.
+        """
+        was = self.old.lines(path)
+        block = was[first - 1:last]
+        rare = sorted({x.strip() for x in block if re.search(r'\w{2}', x)}, key=lambda x: (-len(x), x))[:TOGETHER]
+        if len(set(re.findall(r'\w{2,}', ' '.join(block)))) < TOGETHER:
+            return None
+        found = git(self.new.path, 'grep', '-I', '-l', '-z', '-F', *(y for x in rare for y in ('-e', x)), self.new.commit, check=False) or ''
+        tries = []
+        for name in sorted({x.split(':', 1)[1] for x in found.split('\0') if x} & self.written() - {self.now(path)}):
+            have = self.new.lines(name)
+            score, at = closest(block, have)
+            if score < MOST or closest(block, self.old.lines(name))[0] >= ENOUGH:
+                continue
+            low, part = max(0, at - len(block)), have[max(0, at - len(block)):at + 2 * len(block)]       # new lines in it push the ends apart
+            same = [(m.a + i, low + m.b + i) for m in difflib.SequenceMatcher(None, [x.strip() for x in block], [x.strip() for x in part], False).get_matching_blocks()
+                    for i in range(m.size) if re.search(r'\w{2}', block[m.a + i])]
+            start = max(0, same[0][1] - same[0][0]) if same else at
+            end = min(len(have), same[-1][1] + len(block) - same[-1][0]) if same else at + len(block)
+            around = [collections.Counter(x.strip() for x in rows if re.search(r'\w{2}', x)) for rows in
+                      (was[max(0, first - 1 - AROUND):last + AROUND], have[max(0, start - AROUND):end + AROUND])]
+            if kept(block, have[start:end]) >= MOST and sum((around[0] & around[1]).values()) >= ALIKE:
+                tries.append((score, name_of(name, start + 1, end)))
+        tries.sort(reverse=True)
+        return tries[0][1] if tries and (len(tries) == 1 or tries[0][0] - tries[1][0] > 0.1) else None
+
     def stretch(self, path, first, last):
         """Guess which lines took the place of some that changed. Someone still has to read them.
 
@@ -281,7 +364,8 @@ class Change:
         Returns
         -------
         place : str or None
-            As ``stretch()`` gives it. When little of the code is there, the part of the file that has most of it.
+            As ``stretch()`` gives it. When little of the code is there, the part of the file that has most of it, or the file that
+            got most of it.
         sure : bool
             False when no place has much of the code. Then the lines are only where it used to be, and may be about
             something else.
@@ -313,8 +397,10 @@ class Change:
             Whether it's any good.
         """
         place = self.stretch(path, first, last)
-        if not first or not self.old or not self.now(path):
+        if not first or not self.old:
             return place, True
+        if not self.now(path):
+            return self.carried(path, first, last), True
         was, name, size = self.old.lines(path)[first - 1:last], self.now(path), last - first + 1
         have = self.new.lines(name)
         if size == 1 and key_of_line(was[0]):
@@ -325,15 +411,13 @@ class Change:
             (_, start, end), = places(place)
             if kept(was, have[start - 1:end]) >= ENOUGH:
                 return place, True
-        words = set(re.findall(r'\w{2,}', ' '.join(was)))
-        if len(words) < TOGETHER:              # so few words can be anywhere
+        if len(set(re.findall(r'\w{2,}', ' '.join(was)))) < TOGETHER:              # so few words can be anywhere
             return place, not place
-        near = [i for i, x in enumerate(have) if words & set(re.findall(r'\w{2,}', x))]
-        tries = sorted({max(0, i - by) for i in near for by in range(size)})
-        best = max(((kept(was, have[i:i + size]), have[i].strip() == was[0].strip(), -i) for i in tries), default=(0, False, 0))
-        if best[0] > ENOUGH:
-            return name_of(name, 1 - best[2], min(len(have), size - best[2])), True
-        return place, not place
+        score, at = closest(was, have)
+        if score > ENOUGH:
+            return name_of(name, at + 1, min(len(have), at + size)), True
+        other = self.carried(path, first, last)
+        return (other, True) if other else (place, not place)
 
 
 class Checker:
