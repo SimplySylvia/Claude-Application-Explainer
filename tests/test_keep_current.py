@@ -386,10 +386,12 @@ class KeepTest(GuideCase):
         self.git(self.guide, 'checkout', '--', 'outline.json')
         with open(path, 'rb') as f:
             self.assertIn(b'\r\n', f.read())
+        text = read(path)
         # Git compares a file's text when it was written at the same moment as the index, and only its size later on.
         os.utime(path, (1_700_000_000, 1_700_000_000))
         self.git(self.guide, 'status')
-        write(path, read(path))
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:      # as the scripts write
+            f.write(text)
         self.assertIn('outline.json', self.git(self.guide, 'status', '--porcelain'))
         self.break_it()
         self.hook()
