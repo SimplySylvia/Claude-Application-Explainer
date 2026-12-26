@@ -206,13 +206,20 @@ class KeepTest(GuideCase):
 
     def test_a_problem_on_the_receipt_is_followed(self):
         self.break_it()
-        self.hook()
+        told = self.hook().stdout
+        self.assertIn('1 listed problem to look at again', told)
+        self.assertIn('The code of a problem that the guide lists has changed', told)
         look = {p['what'][:12]: p for p in json.loads(read(os.path.join(self.guide, 'outline.json')))['look']}
         self.assertIn('changed', look['A failed dat'])
         self.assertEqual((look['An order tha'].get('changed'), look['An order tha']['where']), (None, 'server/routes/orders.js:14'))
         self.assertNotIn('changed', look['requireStaff'])
         self.assertIn('A failed database query stops', self.script('update.py', self.guide).stdout.split('Problems on the receipt')[1])
         self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+        # It's told once, and a search of the whole repo is never one of something that is gone.
+        self.assertNotIn('which is gone', self.script('update.py', self.guide).stdout)
+        write(os.path.join(self.app, 'NOTES.md'), 'Another commit.\n')
+        self.commit(self.app)
+        self.assertNotIn('listed problem', self.hook().stdout)
 
     def test_true_takes_all_of_them_or_none_and_an_empty_draft_is_refused(self):
         self.add('testing', '<p data-src="server/routes/orders.js:4-8">Fine.</p>\n<p data-src="server/auth.js">Gone.</p>')

@@ -19,7 +19,7 @@ A guide holds statements that were checked against the code, each with the lines
    - `◆ To read again`: read those lines in the repo now, and answer from what they say. If the guide is wrong, say so in one line.
    - `· Someone said so`: use it, and say who said it. `· From the web`: use it, with the link.
 3. **Answer first, in a sentence or two.** Then the line it rests on, quoted if it's short, as `path:line`. Then where to keep reading: the guide's page and section, with a link to the file.
-4. **If the guide doesn't cover it,** say so, and look in the code. When the answer is that something isn't there, say what you searched. That answer is your own reading until it's in the guide, so say it isn't checked, and offer once: "Add it to the guide?"
+4. **If the guide doesn't cover it,** or the script says that no statement is about one of the words, say so for that part, and look in the code. When the answer is that something isn't there, say what you searched. That answer is your own reading until it's in the guide, so say it isn't checked, and offer once: "Add it to the guide?"
 5. **On a yes,** write the statement into the section it belongs in, with its source (`AE_DIR/references/authoring.md`, "Sources"). Run `ledger.py`, build, have a `section-verifier` read the section, record it with `progress.py GUIDE checked <section>`, run `qa_check.py`, and commit the guide. That's the only thing this skill writes, and never in the app's repo.
 
 Don't read the whole guide to answer one question, and don't paste the script's output: it's for you.

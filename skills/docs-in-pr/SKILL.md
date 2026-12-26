@@ -40,7 +40,7 @@ After a push, do the same from step 1. Wording that was approved stays, where th
 
 ## After the merge
 
-Nothing to do. The approved wording waits in the guide's folder. The next time Claude Code runs on the branch that the guide follows, and the merged code is there, it goes in by itself, and Guide history says who approved it and in which pull request's branch. It doesn't matter whether it was merged, squashed or rebased. If the code was changed on the way, the statements it touches are marked to be read again instead.
+The approved wording waits in the guide's folder. The next time Claude Code runs on the branch that the guide follows, and the merged code is there, it goes in by itself, and Guide history says who approved it and in which pull request's branch. It doesn't matter whether it was merged, squashed or rebased. If the code was changed on the way, the statements it touches are marked to be read again instead. When the change also fixes a problem that the guide lists, Claude is told, and offers to take it off the list.
 
 `pr_docs.py GUIDE drop` forgets the wording for a branch that won't be merged.
 

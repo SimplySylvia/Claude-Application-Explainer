@@ -202,6 +202,9 @@ class CheckTest(TempDirCase):
         self.assertIn('server/routes/orders.js:4-9', out)
         self.assertIn('shopfront-guide.html#features', out)
         self.assertTrue(json.loads(read(os.path.join(self.guide, 'qa', 'status.json')))['answer'])
+        self.assertNotIn('No statement says', out)
+        out = self.script('check_statements.py', self.app, '--about', 'empty cart refunds').stdout
+        self.assertIn('matched\nNo statement says anything about: refunds. Look in the code for that.', out)
         self.assertIn('The guide has nothing on this', self.script('check_statements.py', self.app, '--about', 'refunds').stdout)
 
     def test_the_page_has_the_lines_and_warns_when_the_ledger_is_old(self):
