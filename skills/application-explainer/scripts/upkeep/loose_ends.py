@@ -1,6 +1,7 @@
-"""Follows what a guide says outside its statements: problems listed in outline.json, and file names in headings. Imported.
+"""Follows what a guide says outside its statements: problems listed in outline.json, and headings. Imported.
 
-The ledger covers paragraphs, bullets, rows, quotes and boxes. These two can go out of date as well, and no statement says so.
+The ledger covers paragraphs, bullets, rows, quotes and boxes. These can go out of date as well, and no statement says so. A heading
+has no source of its own: it sums up what is under it, so it may be wrong once that gets new wording.
 """
 import html
 import json
@@ -12,8 +13,77 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import shared.paths  # noqa: E402,F401  (the engine's folder)
 from shared.guide_files import parts, read, section_text, write  # noqa: E402
 from upkeep import anchors, history  # noqa: E402
+from upkeep.check_statements import stems_of  # noqa: E402
 from upkeep.ledger import Repo  # noqa: E402
 from evidence.statements import in_section, places  # noqa: E402
+
+
+HEAD = re.compile(r'<h([2-4])\b[^>]*>(.*?)</h\1>|<tr\b[^>]*\bclass="(?:[^"]*\s)?group(?:\s[^"]*)?"[^>]*>(.*?)</tr>|</table>', re.S)
+NUMBER = re.compile(r'(?i)\b(?:one|two|three|four|five|six|seven|eight|nine|ten|both|\d+)\b(?!\s*·)')      # "4 · The worker" is only a step
+
+
+def headings(text):
+    """List a section's headings and table groups, with what each is over.
+
+    Parameters
+    ----------
+    text : str
+        The section's HTML.
+
+    Returns
+    -------
+    list of dict
+        ``text``; ``at``, where it starts; ``level``, from 2 for the section's title to 5 for a table group; and ``stop``, where the
+        next one of its level or above starts.
+    """
+    out, still = [], []
+    for m in HEAD.finditer(text):
+        level = int(m.group(1) or 5)
+        for head in [h for h in still if h['level'] >= level]:
+            head['stop'] = m.start()
+            still.remove(head)
+        if m.group(1) or m.group(3):
+            words = html.unescape(re.sub(r'<[^>]*>', '', m.group(2) or m.group(3) or ''))
+            still.append(dict(text=' '.join(words.split()), at=m.start(), level=level, stop=len(text)))
+            out.append(still[-1])
+    return out
+
+
+def over(text, sid, changes):
+    """Find the headings that may not fit any more once some statements in a section have new wording.
+
+    Parameters
+    ----------
+    text : str
+        The section's HTML, before the new wording is in.
+    sid : str
+        Its id.
+    changes : list of tuple
+        For each statement: where it starts, its wording now, its new wording, and how many statements it becomes.
+
+    Returns
+    -------
+    list of dict
+        ``heading``, how many ``changes`` are under it, and ``counts``, how many statements are under it now and how many there
+        will be, for a heading with a number in it when those differ. The one right above a change is always listed. One further
+        up, or a section's title, is listed when it has a word that the new wording lost.
+    """
+    out, found = [], in_section(text, sid)
+    heads = headings(text)
+    for head in heads:
+        n = more = 0
+        for at, before, after, becomes in changes:
+            if not head['at'] < at < head['stop']:
+                continue
+            more += becomes - 1
+            nearest = head['level'] > 2 and not any(head['at'] < h['at'] < at < h['stop'] for h in heads)
+            lost, title = set(stems_of(before)) - set(stems_of(after)), set(stems_of(head['text']))
+            n += nearest or bool(lost & title)
+        under = sum(head['at'] < s['at'] < head['stop'] for s in found)
+        counts = (under, under + more) if more and NUMBER.search(head['text']) else None
+        if n or counts:
+            out.append(dict(heading=head['text'], changes=n, counts=counts))
+    return out
 
 
 def problems(guide):

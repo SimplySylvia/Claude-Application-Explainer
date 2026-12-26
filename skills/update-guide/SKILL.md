@@ -39,8 +39,8 @@ A script finds the statements that a commit may have broken and fixes the places
    ```
    It refuses a source that isn't there. Code quotes are drafted by the script. When `show` says that one grew a lot, draft a shorter one yourself: the whole `<pre>`, with the part that still makes the point. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
 5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
-   Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder, and name headings and table groups, which the check doesn't watch.
-6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. Then ask:
+   Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder. `show` lists the headings and table groups over the new wording: have it read those too.
+6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. When a heading that `show` lists doesn't fit the new wording, give it a before and after too. Then ask:
 
    **Put these in the guide?**
    1. **Yes, all of them (Recommended).** The guide will match `<commit>`
@@ -49,7 +49,7 @@ A script finds the statements that a commit may have broken and fixes the places
 
    The third is never first and never recommended. Offer it only from the second update on.
 7. **On a yes,** `update.py GUIDE apply --title "…"`, or with the ids they said yes to. The title is what changed in the app, in a few words, such as "Order errors go to Express". The guide's history shows it. On the third answer, `update.py GUIDE stop-asking` first, then `apply`. "Ask me again" is `ask-again`. If they had already said to stop asking, skip steps 6 and 7: run `apply --by-rule`, and say in one line what changed.
-8. **Follow up by hand,** in the guide's files, once the yes is there. In `outline.json`, take a problem that is fixed out of `look`. If it's still there, give it its lines now and take off `changed`. Correct the headings that the list or the second reader named. Then run `ledger.py GUIDE` and `python3 GUIDE/build/build.py`, and, once the second reader has seen those sections, `progress.py GUIDE checked <section> …`.
+8. **Follow up by hand,** in the guide's files, once the yes is there. In `outline.json`, take a problem that is fixed out of `look`. If it's still there, give it its lines now and take off `changed`. Change the headings they said yes to, and those that name a file that is gone. Then run `ledger.py GUIDE` and `python3 GUIDE/build/build.py`, and, once the second reader has seen those sections, `progress.py GUIDE checked <section> …`.
 9. **Test the page:** `python3 AE_DIR/scripts/checks/qa_check.py GUIDE/<name>.html`, then `python3 AE_DIR/scripts/checks/progress.py GUIDE receipt`. Commit the guide if anything is left.
 10. **Finish** with one or two sentences: what changed and the commit the guide matches now. If reading the code turned up something worth a look in it, name it with its line, and leave it alone.
 
@@ -57,7 +57,7 @@ A script finds the statements that a commit may have broken and fixes the places
 
 - **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
 - **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
-- **Headings and table groups.** It says when one names a file that is gone, and nothing else about them.
+- **Whether a heading still fits.** It lists the headings and table groups over wording that changes, and those that name a file that is gone. You read them.
 - **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
 
 ## Undoing an update

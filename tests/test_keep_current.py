@@ -3,7 +3,7 @@ import json, os, py_compile, random, re, shutil, sys, unittest
 
 from helpers import GuideCase, ROOT, TempDirCase, read, run, tool, write
 
-from upkeep import anchors, ledger, update  # noqa: E402
+from upkeep import anchors, ledger, loose_ends, update  # noqa: E402
 from upkeep.check_statements import key_of_line  # noqa: E402
 import replay  # noqa: E402
 from shared.guide_files import settings  # noqa: E402
@@ -43,6 +43,50 @@ class LineNameTest(unittest.TestCase):
         for line, name in (('    "test:backend": "jest",', 'test:backend'), ("  'Content-Type': json,", 'Content-Type'), ('export const limit = 5;', 'limit'),
                            ('  "@scope/pkg": "^1.0.0"', '@scope/pkg'), ('PORT=3000', 'PORT'), ('if (a == b) {', 'if (a == b) {'), ('});', '')):
             self.assertEqual(key_of_line(line), name)
+
+
+class HeadingTest(unittest.TestCase):
+    """Which headings to read again when what is under them gets new wording."""
+
+    TEXT = """<h2>Background jobs</h2>
+<p>Jobs run in Redis.</p>
+<h3>1 · Two ways to stop</h3>
+<ul><li>Close it.</li><li>Kill it.</li></ul>
+<h3>When it fails</h3>
+<table><tr class="group"><td>Never tried again</td></tr><tr><td>Mail is lost.</td></tr>
+<tr class="group wide"><td>Tried twice</td></tr><tr><td>Orders wait.</td></tr></table>
+<p>It logs the error.</p>
+"""
+
+    def over(self, before, after, becomes=1):
+        """Give one statement new wording.
+
+        Parameters
+        ----------
+        before, after : str
+            The wording.
+        becomes : int, optional
+            How many statements it becomes.
+
+        Returns
+        -------
+        list of tuple
+            Each heading to read again, with its counts.
+        """
+        found = loose_ends.over(self.TEXT, 'jobs', [(self.TEXT.index(before), before, after, becomes)])
+        return [(h['heading'], h['counts']) for h in found]
+
+    def test_the_heading_right_above_a_change_is_listed(self):
+        self.assertEqual(self.over('Mail is lost.', 'Mail is sent again.'), [('Never tried again', None)])
+        self.assertEqual(self.over('It logs the error.', 'It mails the error.'), [('When it fails', None)])
+
+    def test_a_title_is_listed_only_for_a_word_that_went(self):
+        self.assertEqual(self.over('Jobs run in Redis.', 'Jobs run in Postgres.'), [])
+        self.assertEqual(self.over('Jobs run in Redis.', 'Nothing runs in Redis.'), [('Background jobs', None)])
+
+    def test_a_number_in_a_heading_is_checked_when_statements_come_or_go(self):
+        self.assertEqual(self.over('Kill it.', 'Stop it.'), [('1 · Two ways to stop', None)])
+        self.assertEqual(self.over('Kill it.', '', 0), [('1 · Two ways to stop', (2, 1))])
 
 
 class KeepTest(GuideCase):
@@ -311,8 +355,10 @@ class KeepTest(GuideCase):
         self.assertIn('Nobody said to stop asking', update('apply', '--by-rule').stderr)
         shown = update('show').stdout
         self.assertRegex(shown, r'Before · \w{7}\n    A failed query crashes[^¶]+After · server/routes/orders.js:6-11\n    A failed insert answers 500')
+        self.assertRegex(shown, r'Headings over this[^¶]+sections/express-conventions.html:17 “Gotchas” \(over 1 change\)')
         self.assertNotIn('A failed insert', read(os.path.join(self.guide, 'sections', 'express-conventions.html')))
-        self.assertEqual(update('apply').returncode, 0)
+        self.assertIn('“Gotchas” (over 1 change)', update('apply').stdout)
+        self.assertEqual(update('show').stdout.count('Gotchas'), 0)
         section = read(os.path.join(self.guide, 'sections', 'express-conventions.html'))
         self.assertIn(GOTCHA, section)
         self.assertNotIn('A failed query crashes', section)
