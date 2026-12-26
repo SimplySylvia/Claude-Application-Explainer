@@ -6,7 +6,8 @@
     python3 update.py <guide> true <id> --src "a.js:4-12"      # the same, with other lines (or --absent "pattern in folder/").
                                                               # --src also corrects one that isn't behind any more
                                     [--ran "…"]                # it was run again. Without this, an earlier run is taken off
-    python3 update.py <guide> wrong <id> [...]                 # it isn't true any more. The page says so until it's changed
+    python3 update.py <guide> wrong <id> [...]                 # it isn't true any more. The page says so until it's changed.
+                                                              # Also for one that nothing marked, so that it can be drafted
     python3 update.py <guide> draft <id> <file>                # new wording for it, as HTML with its data-src. - reads stdin
     python3 update.py <guide> drop <id> [...]                  # nothing replaces it: take it out
     python3 update.py <guide> agreed <id> [...]                # a second reader checked the draft against the code
@@ -38,7 +39,7 @@ from shared.guide_files import git, parts, read, repo_of, section_text, settings
 from upkeep import anchors, history, loose_ends  # noqa: E402
 from upkeep import keep_current  # noqa: E402
 from upkeep.check_statements import Change, guides_for, key_of_line  # noqa: E402
-from upkeep.ledger import SECRET, Repo, load, make, plain_ref, row_for, save  # noqa: E402
+from upkeep.ledger import SECRET, Repo, key_of, load, make, plain_ref, row_for, save  # noqa: E402
 from evidence.statements import in_section, places  # noqa: E402
 
 ACTIONS = ('list', 'true', 'wrong', 'draft', 'drop', 'agreed', 'show', 'apply', 'stop-asking', 'ask-again')
@@ -61,6 +62,22 @@ def bare(rows):
         Its words. A comment that was only wrapped again has the same ones.
     """
     return ' '.join(re.sub(r'^\s*(?:#+|//+|\*)(?=\s|$)', '', x) for x in rows).split()
+
+
+def draft_text(draft):
+    """Read a draft's words.
+
+    Parameters
+    ----------
+    draft : dict
+        The draft.
+
+    Returns
+    -------
+    str
+        Its text without markup. Nothing for one that takes the statement out.
+    """
+    return ' '.join(r['text'] for r in draft['rows'])
 
 
 class Update:
@@ -236,8 +253,31 @@ class Update:
         """
         for i in ids:
             if i not in self.behind:
-                sys.exit(f'{i} is not one of the statements that are behind. Run update.py {self.guide} to list them.')
+                sys.exit(f'{i} is not one of the statements that are behind. Run update.py {self.guide} to list them, or "wrong {i}" first if it isn\'t true.')
         return [self.behind[i] for i in ids]
+
+    def found_wrong(self, ids):
+        """Put statements behind that a reader found wrong, though none of their lines changed.
+
+        Parameters
+        ----------
+        ids : list of str
+            The statements. Those that are behind already are passed over. Stops at one that can't be, with nothing changed.
+        """
+        rows = {s['id']: s for s in self.ledger['statements']}
+        new = [i for i in ids if i not in self.behind]
+        for i in new:
+            if i not in rows:
+                sys.exit(f'{i} is not a statement of this guide. check_statements.py {self.guide} --json has their ids.')
+            if rows[i]['kind'] == 'quote':
+                sys.exit(f'{i} is a code quote, and its lines didn\'t change. Change it in the guide\'s files, then run ledger.py.')
+        at = self.ledger['commit']
+        for s in (rows[i] for i in new):
+            keys = {ref: key_of(ref, at) for ref in s.get('rests', [])}
+            self.ledger['lines'].update({key: self.ledger['lines'][ref] for ref, key in keys.items()})
+            s.update(behind=dict(at=at, seen=at, broke=[], wrong=True, found=True), **(dict(rests=list(keys.values())) if keys else {}))
+        if new:
+            self.release(set())
 
     def try_out(self, found, section):
         """Check the sources of new wording.
@@ -444,25 +484,22 @@ class Update:
             A line for each change.
         """
         notes, texts = [], {}
+        self.changes += self.tell(ids)
         code = read(os.path.join(self.guide, 'diagrams.py'))
         boxes = keep_current.boxes_of(self.guide, self.cfg)
         for sid in {self.behind[i]['section'] for i in ids if self.behind[i]['kind'] != 'box'}:
             text = section_text(self.guide, sid)
             for s in sorted((x for x in in_section(text, sid) if x['id'] in ids), key=lambda x: -x['at']):
-                after = self.drafts[s['id']]['after']
-                if not self.drafts[s['id']].get('same'):
-                    self.changes.append(self._told(s['id'], history.wording(text[s['at']:s['stop']]), history.wording(after), history.place(text, s['at'])))
-                text = text[:s['at']] + after + text[s['stop']:]
+                text = text[:s['at']] + self.drafts[s['id']]['after'] + text[s['stop']:]
             texts[os.path.join(self.guide, 'sections', sid + '.html')] = text
         edits = []
         for i in ids:
             s, draft = self.behind[i], self.drafts[i]
-            now = ' '.join(r['text'] for r in draft['rows'])
+            now = draft_text(draft)
             if draft.get('same'):      # read again on a branch, and still true
                 self.again.append(dict(id=i, now=[r['id'] for r in draft['rows']], section=s['section'], text=s['text']))
             notes.append(f'{s["section"]}: “{s["text"][:160]}” ' + ('is still true' if draft.get('same') else f'became “{now[:160]}”' if now else 'was taken out'))
             if s['kind'] == 'box':
-                self.changes += [] if draft.get('same') else [self._told(i, html.escape(s['text']), html.escape(now))]
                 edits += self._box_edits(code, boxes[i], draft)
         data = code.encode()
         for start, end, new in sorted(edits, reverse=True):
@@ -471,10 +508,33 @@ class Update:
             texts[os.path.join(self.guide, 'diagrams.py')] = data.decode()
         for path, text in texts.items():
             write(path, text)
-        order = list(self.behind)
-        self.changes.sort(key=lambda c: order.index(c['id']))
         self.release(set(ids))
         return notes
+
+    def tell(self, ids):
+        """Describe what some drafts change, for the guide's history and for a pull request.
+
+        Parameters
+        ----------
+        ids : list of str
+            The statements with those drafts. One that keeps its words is left out.
+
+        Returns
+        -------
+        list of dict
+            The changes, in the guide's order.
+        """
+        out = []
+        for i, s in self.behind.items():
+            if i not in ids or self.drafts[i].get('same'):
+                continue
+            if s['kind'] == 'box':
+                out.append(self._told(i, html.escape(s['text']), html.escape(draft_text(self.drafts[i]))))
+                continue
+            text = section_text(self.guide, s['section'])
+            was = next(x for x in in_section(text, s['section']) if x['id'] == i)
+            out.append(self._told(i, history.wording(text[was['at']:was['stop']]), history.wording(self.drafts[i]['after']), history.place(text, was['at'])))
+        return out
 
     def _told(self, i, before, after, at=''):
         """Describe one change for the guide's history.
@@ -495,7 +555,8 @@ class Update:
         """
         s = self.behind[i]
         words = {} if s['kind'] == 'quote' else dict(at=at, before=before, after=after)
-        return dict(id=i, section=s['section'], kind=s['kind'], since=s['behind']['at'], now=[r['id'] for r in self.drafts[i]['rows']], **words)
+        found = dict(found=True) if s['behind'].get('found') else {}
+        return dict(id=i, section=s['section'], kind=s['kind'], since=s['behind']['at'], now=[r['id'] for r in self.drafts[i]['rows']], **words, **found)
 
     def _box_edits(self, code, box, draft):
         """Work out the changes to diagrams.py for one box.
@@ -579,6 +640,8 @@ class Update:
             state = '✎ Drafted' if sid in self.drafts else '✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again'
             out += ['', f'{state} · {sid} · {self.titles.get(s["section"], s["section"])} ({s["kind"]})', f'  {s["text"][:600]}']
             now = self.now(s)
+            if s['behind'].get('found'):
+                out.append(f'  a reader found it wrong at {s["behind"]["at"][:7]}. It rests on {", ".join(map(plain_ref, s.get("rests", []))) or "no lines"}')
             for ref in s.get('rests', []):
                 was = plain_ref(ref)
                 if was not in s['behind']['broke']:
@@ -783,6 +846,7 @@ def take(u, a, log):
             notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else '') + let_go(s, a.src))
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
+        u.found_wrong(a.ids)
         for s in u.pick(a.ids):
             s['behind']['wrong'] = True
     elif a.action == 'draft':

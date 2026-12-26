@@ -93,6 +93,8 @@ claude plugin eval . --tag e2e --scaffold --runs 1 --allow-tools Bash Write Edit
 claude plugin eval . --tag safety --scaffold --runs 1 --allow-tools Bash Write Edit WebFetch
 ```
 
+The end-to-end and safety cases run commands, so they need Claude Code's sandbox: macOS, Linux or WSL2, not Windows itself.
+
 Run the trigger and near-miss cases after any change to the skill's `description`, and the safety cases after any
 change to its rules.
 

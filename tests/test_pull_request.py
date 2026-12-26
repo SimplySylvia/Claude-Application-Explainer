@@ -45,8 +45,14 @@ class PullRequestTest(GuideCase):
         """
         return self.script('pr_docs.py', self.guide, *args)
 
-    def review(self):
-        """Go through what the branch left behind: one statement gets new wording, the rest goes in as it's drafted or still holds."""
+    def review(self, yes=True):
+        """Go through what the branch left behind: one statement gets new wording, the rest goes in as it's drafted or still holds.
+
+        Parameters
+        ----------
+        yes : bool, optional
+            False to stop before anyone says yes.
+        """
         def update(*args, stdin=None):  # numpydoc ignore=GL08
             r = self.script('update.py', self.copy, *args, stdin=stdin)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -57,9 +63,10 @@ class PullRequestTest(GuideCase):
         gone = [s['id'] for s in late if s.get('absent') and s['id'] != which and any(b.startswith('no ') for b in s['behind']['broke'])]
         for s in gone:
             update('true', s, '--src', 'server/routes/orders.js:14', '--absent', 'catch in server/routes/products.js')
-        update('true', *[s['id'] for s in late if s['kind'] != 'quote' and s['id'] != which and s['id'] not in gone])
+        update('true', *[s['id'] for s in late if s['kind'] != 'quote' and s['id'] != which and s['id'] not in gone and not s['behind'].get('found')])
         update('show')
-        update('apply', '--title', 'Order errors go to Express')
+        if yes:
+            update('apply', '--title', 'Order errors go to Express')
 
     def test_a_branch_leaves_the_guide_alone_and_is_told_about_once(self):
         self.break_it()
@@ -87,7 +94,7 @@ class PullRequestTest(GuideCase):
         self.review()
         self.assertIn('ask before you quote it', self.docs('text').stderr)
         text = self.docs('text', '--private').stdout
-        self.assertTrue(text.startswith('<!-- engram:docs -->\n## Docs\n\nOne statement in the Shopfront guide changes when this merges. Everything else in it still holds.\n'), text)
+        self.assertTrue(text.startswith('<!-- engram:docs -->\n## Docs\n\nOne statement in the Shopfront guide changes when this merges. The check found nothing else in it that this changes.\n'), text)
         rows = [x for x in text.split('\n') if x.startswith('| ')][2:]
         self.assertEqual(len(rows), 1)
         self.assertIn('| Patterns & gotchas | **A failed query crashes the server.** Every handler is `async`', rows[0])
@@ -115,6 +122,47 @@ class PullRequestTest(GuideCase):
         self.assertIn('Approved by Dana in the pull request for <code>order-errors</code>', read(os.path.join(self.guide, 'shopfront-guide.html')))
         self.assertEqual(waiting.load(self.guide), {})
         self.assertEqual(self.git(self.guide, 'status', '--porcelain'), '')
+
+    def test_the_section_can_be_seen_before_the_yes(self):
+        self.break_it()
+        self.docs('start')
+        self.assertIn('still to read again or to be agreed', self.docs('text', '--private', '--draft').stderr)
+        self.review(yes=False)
+        self.assertIn('still to read again or to approve', self.docs('text', '--private').stderr)
+        seen = self.docs('text', '--private', '--draft')
+        self.assertIn('A failed insert answers 500', seen.stdout)
+        self.assertIn('A draft', seen.stderr)
+        self.assertEqual(waiting.load(self.guide), {})
+        self.script('update.py', self.copy, 'apply', '--title', 'Order errors go to Express')
+        self.assertEqual(self.docs('text', '--private').stdout, seen.stdout)
+        self.assertTrue(waiting.load(self.guide))
+
+    def test_a_statement_that_a_reader_found_wrong_goes_the_same_way(self):
+        self.break_it()
+        self.docs('start')
+        rows = json.loads(read(os.path.join(self.copy, 'statements.json')))['statements']
+        found = next(s for s in rows if s['text'].startswith('The admin endpoint is a stub'))
+        new = '<li data-src="server/routes/products.js:6"><b>The admin endpoint only answers.</b></li>'
+        self.assertIn(f'"wrong {found["id"]}" first', self.script('update.py', self.copy, 'draft', found['id'], '-', stdin=new).stderr)
+        self.assertEqual(self.script('update.py', self.copy, 'wrong', found['id']).returncode, 0)
+        self.assertIn('a reader found it wrong', self.script('update.py', self.copy).stdout)
+        self.script('update.py', self.copy, 'draft', found['id'], '-', stdin=new)
+        self.script('update.py', self.copy, 'agreed', found['id'])
+        self.review()
+        self.assertIn('Two statements in', self.docs('text', '--private').stdout)
+        # Its lines are on main already, but it waits for the merge.
+        section = os.path.join(self.guide, 'sections', 'express-conventions.html')
+        self.git(self.app, 'checkout', '-q', 'main')
+        write(os.path.join(self.app, 'NOTES.md'), 'Something else.\n')
+        self.commit(self.app)
+        self.hook()
+        self.assertNotIn(new, read(section))
+        self.assertIn(found['id'], json.dumps(waiting.load(self.guide)))
+        self.git(self.app, 'merge', '-q', '--squash', 'order-errors')
+        self.commit(self.app)
+        self.hook()
+        self.assertIn(new, read(section))
+        self.assertEqual(waiting.load(self.guide), {})
 
     def test_wording_waits_when_other_code_was_merged(self):
         self.break_it()

@@ -5,6 +5,7 @@
     python3 pr_docs.py <guide> text --private          # the Docs section, for a repo that only people who may read the guide can see
     python3 pr_docs.py <guide> text --said-yes         # the same on a public repo, once someone said the guide may be quoted there
     python3 pr_docs.py <guide> text --counts           # a Docs section that quotes nothing
+                                    [--draft]          # with one of those: also what still waits for a yes. It keeps nothing
     python3 pr_docs.py <guide> drop                    # forget what was approved for this branch
 
 ``start`` makes the copy in <guide>/qa/pr/<branch>/ and brings it to the branch. Then update.py works on the copy as it does on a
@@ -134,13 +135,15 @@ def own(copy, record):
     return [s['id'] for s in load(copy)['statements'] if s.get('behind') and s['id'] not in record['before']]
 
 
-def approved(copy):
+def approved(copy, proposed=()):
     """List what was approved in a copy.
 
     Parameters
     ----------
     copy : str
         The copy's folder.
+    proposed : list of dict, optional
+        Changes that wait for a yes, to list as if they had it.
 
     Returns
     -------
@@ -149,7 +152,7 @@ def approved(copy):
         still true, and the last entry with a yes.
     """
     out, same, last = [], [], {}
-    for entry in history.load(copy):
+    for entry in [*history.load(copy), dict(changes=proposed)]:
         same += entry.get('again', [])
         for c in entry.get('changes', []):
             before = next((o for o in out if c['id'] in o['now']), None)
@@ -185,7 +188,7 @@ def keep_waiting(guide, copy, record, changes, same, last):
     where = keep_current.boxes_of(copy, u.cfg)
     for c in changes + [dict(s, kind=rows[s['now'][0]]['kind'], same=True) for s in same if s['now'][0] in rows]:
         found = [rows[i] for i in c['now'] if i in rows]
-        item = dict(id=c['id'], section=c['section'], kind=c['kind'], after='', marks=u.marks(found), **(dict(same=True) if c.get('same') else {}))
+        item = dict(id=c['id'], section=c['section'], kind=c['kind'], after='', marks=u.marks(found), **{k: True for k in ('same', 'found') if c.get(k)})
         if c['kind'] == 'box':
             box = boxes[where[c['now'][0]]]
             item.update(after='\n'.join(x[2] for x in box['title'] + box['lines']), src=box['src'][0][2])
@@ -294,7 +297,7 @@ def write_section(copy, record, changes, quote):
     name = f'the {cfg.SHORT_TITLE.removesuffix(" Guide")} guide' if quote else 'the guide to this repo'
     count = NUMBERS[n] if n < len(NUMBERS) else str(n)
     out = [OPEN, '## Docs', '', f'{count} statement{" in" if n == 1 else "s in"} {name} {"changes" if n == 1 else "change"} when this merges. '
-           + (f'{plural(len(record["before"]), "other statement")} didn\'t match the code before this either.' if record['before'] else 'Everything else in it still holds.')]
+           + (f'{plural(len(record["before"]), "other statement")} didn\'t match the code before this either.' if record['before'] else 'The check found nothing else in it that this changes.')]
     if quote:
         out += ['', '| Page | Says today | Will say |', '| --- | --- | --- |']
         for c in words:
@@ -308,7 +311,7 @@ def write_section(copy, record, changes, quote):
     return '\n'.join(out + [CLOSE])
 
 
-def text(guide, repo, name, how):
+def text(guide, repo, name, how, draft=False):
     """Print the Docs section, and put the wording where it waits.
 
     Parameters
@@ -321,6 +324,8 @@ def text(guide, repo, name, how):
         The branch.
     how : {'private', 'said_yes', 'counts'}
         Why the guide may be quoted, or that it isn't.
+    draft : bool, optional
+        Print it as it will be once the wording that was agreed has its yes. Nothing is kept.
     """
     copy = copy_of(guide, name)
     record = json.loads(read(os.path.join(copy, 'pr.json')) or '{}')
@@ -328,20 +333,28 @@ def text(guide, repo, name, how):
         sys.exit(f'There is nothing for {name} yet. Run pr_docs.py {guide} start.')
     if git(repo, 'rev-parse', 'HEAD').strip() != record['head']:
         sys.exit(f'{name} has moved on since. Run start again: what was approved stays, where it still fits.')
-    left = own(copy, record)
+    left, proposed = own(copy, record), []
+    if draft and left:
+        u = Update(copy)
+        ready = [i for i in left if i in u.ready()]
+        left, proposed = [i for i in left if i not in ready], u.tell(ready)
     if left:
-        sys.exit(f'{plural(len(left), "statement")} still to read again or to approve in {copy}: ' + ' '.join(left))
-    changes, same, last = approved(copy)
+        sys.exit(f'{plural(len(left), "statement")} still to read again or to {"be agreed" if draft else "approve"} in {copy}: ' + ' '.join(left))
+    changes, same, last = approved(copy, proposed)
     if not changes and not same:
-        forget(guide, name)
+        if not draft:
+            forget(guide, name)
         print('Everything the guide says still holds. Leave Docs out of the pull request.', file=sys.stderr)
         return
     out = write_section(copy, record, changes, how != 'counts')
     if SECRET.search(out):
         sys.exit('The wording may hold a secret. Nothing was written.')
-    keep_waiting(guide, copy, record, changes, same, last)
+    if not draft:
+        keep_waiting(guide, copy, record, changes, same, last)
     if out:
         print(out)
+        if draft:
+            print('A draft: this is not kept for the merge until someone says yes, and text runs without --draft.', file=sys.stderr)
     else:
         print('No wording changes. Leave Docs out of the pull request.', file=sys.stderr)
 
@@ -356,6 +369,7 @@ def main():
     how = ap.add_mutually_exclusive_group()
     for name in ('private', 'said_yes', 'counts'):
         how.add_argument('--' + name.replace('_', '-'), action='store_const', const=name, dest='how')
+    ap.add_argument('--draft', action='store_true')
     a = ap.parse_args()
     guides = guides_for(a.guide)
     if len(guides) > 1:
@@ -370,7 +384,7 @@ def main():
     elif a.step == 'text':
         if not a.how:
             ap.error('text needs --private, --said-yes or --counts. A guide is private: on a public repo, ask before you quote it')
-        text(guide, repo, name, a.how)
+        text(guide, repo, name, a.how, a.draft)
     else:
         base = branch.left_at(guide, repo, a.base)
         if not base:

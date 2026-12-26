@@ -112,8 +112,15 @@ def put_in(guide, item):
     u, ready, left = Update(guide), [], []
     known = git(u.repo.path, 'rev-parse', '-q', '--verify', item['head'] + '^{commit}', check=False)
     moved = Change(Repo(u.repo.path, item['head']) if known else None, u.repo)
-    for c in item['changes']:
-        after = fit(c, moved, u.repo) if c['id'] in u.behind else None
+    # Nothing marks a statement that a reader found wrong. So its new wording goes in with the rest, once some of that fits.
+    here = known and git(u.repo.path, 'merge-base', '--is-ancestor', item['head'], u.ledger['commit'], check=False) is not None
+    for c in sorted(item['changes'], key=lambda c: bool(c.get('found'))):
+        after = fit(c, moved, u.repo) if c['id'] in u.behind or c.get('found') and (here or ready) else None
+        if after is not None and c['id'] not in u.behind:
+            if c['id'] not in {s['id'] for s in u.ledger['statements']}:
+                left.append(c)
+                continue
+            u.found_wrong([c['id']])
         if after is None:
             left.append(c)
             continue

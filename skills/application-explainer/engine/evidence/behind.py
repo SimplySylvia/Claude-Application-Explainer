@@ -54,6 +54,8 @@ def note(s):
         A ``<div>``.
     """
     old, seen = s['behind']['at'][:7], s['behind']['seen'][:7]
+    if s['behind'].get('found'):
+        return f'<div class="behind-note"><b>◆ This isn’t true</b> Someone found that while reading the code at <code>{seen}</code>. New wording is on its way.</div>'
     files = list(dict.fromkeys(_short(r) for r in s['behind']['broke'] if not r.startswith('no ')))
     what = ' and '.join(f'<code>{html.escape(f)}</code>' for f in files[:2]) + (' and more' if len(files) > 2 else '')
     changed = f'{what} {"has" if len(files) == 1 else "have"} changed since' if files else 'Something it said wasn’t there has been added since'

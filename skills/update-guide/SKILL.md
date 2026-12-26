@@ -15,6 +15,7 @@ A script finds the statements that a commit may have broken and fixes the places
 - New wording goes in after the user has seen it before and after, and said yes. Line numbers don't need that: a script proves them.
 - "The code changed" doesn't mean "the statement is wrong". Most are still true. Read the lines before you decide.
 - Say what `update.py` counts. Don't count yourself.
+- One command in each call, with full paths in place of the names used here. Claude Code asks about chained commands and shell variables more often, and nobody may be there to answer.
 
 ## Steps
 
@@ -40,7 +41,7 @@ A script finds the statements that a commit may have broken and fixes the places
    It refuses a source that isn't there. Code quotes are drafted by the script. When `show` says that one grew a lot, draft a shorter one yourself: the whole `<pre>`, with the part that still makes the point. For a diagram box, the text is its title and then its lines, one on each, with `--src`. Use `drop <id>` when nothing should replace it.
 5. **Have someone else read the drafts.** Give a `section-verifier` each draft and its source, not your reasons. Fix what it finds and draft again. Then `update.py GUIDE agreed <id> …`. Never agree with your own draft: if no agent can run, say so when you show the update.
    Ask it one more thing: does anything else in the guide contradict the new wording? Give it the whole `sections` folder. `show` lists the headings and table groups over the new wording: have it read those too.
-6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. When a heading that `show` lists doesn't fit the new wording, give it a before and after too. Then ask:
+6. **Show the update.** Run `update.py GUIDE show`. In the chat, give each change its section, then **Before** with its commit and **After** with its lines, clearly apart. A table with those two columns works where it renders. Put the code under it when it's short. Mention code quotes in one line, since their text is copied. When a heading that `show` lists doesn't fit the new wording, give it a before and after too. If someone found something in the code that's worth a look, name it in one line with its place. Then ask:
 
    **Put these in the guide?**
    1. **Yes, all of them (Recommended).** The guide will match `<commit>`
@@ -58,7 +59,7 @@ A script finds the statements that a commit may have broken and fixes the places
 - **New things.** It knows about statements that exist. `python3 AE_DIR/scripts/upkeep/changed_since.py GUIDE --since <commit>` lists changed files that no section cites. When someone asks for a full update, run it from the commit the guide had before, and offer a section for anything big.
 - **Technology docs.** The same script says `DOCS STALE` when a topic's official docs were last read more than 90 days ago. The topic-explainer skill says how to refresh them.
 - **Whether a heading still fits.** It lists the headings and table groups over wording that changes, and those that name a file that is gone. You read them.
-- **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, fix it, and give it the lines that would have caught it.
+- **A source that was too narrow.** If you find a statement that is wrong and wasn't marked, run `update.py GUIDE wrong <id>` on it and draft it like the rest, with the lines that would have caught it. `check_statements.py GUIDE --json` has every id.
 
 ## Undoing an update
 
