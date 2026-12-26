@@ -24,7 +24,7 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
    ```
    Add `--base <branch>` when the pull request goes into another branch than the guide follows. If it says to leave Docs out, do that, and stop here. Otherwise it names a `COPY` of the guide and the statements to read again.
 2. **Read them against the branch,** as steps 2 to 5 of the `update-guide` skill say (`../update-guide/SKILL.md`), with `COPY` in place of `GUIDE`. Leave alone the ones it says didn't match before this branch.
-3. **Show the new wording and ask,** as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** Then `update.py COPY apply --title "…"`, where the title is what changed in the app. When nothing needs new wording there is nothing to ask. If they said to stop asking, use `--by-rule`.
+3. **Show the new wording and ask,** as step 6 there says, with this question: **Say this in the guide once the pull request is merged?** Then `update.py COPY apply --title "…"`, where the title is what changed in the app. A heading that `show` lists and that won't fit isn't part of this: say so, and change it in the guide after the merge. When nothing needs new wording there is nothing to ask. If they said to stop asking, use `--by-rule`.
 4. **Find out who can read the repo:** `gh repo view --json visibility`, or ask.
    - Private or internal: `pr_docs.py GUIDE text --private`.
    - Public: ask first. **This repo is public, and the section would quote your guide. Put it in?**

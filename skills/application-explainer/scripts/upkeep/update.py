@@ -88,6 +88,7 @@ class Update:
                 draft['problem'] = 'the code changed again since this was drafted'
         self._changes, self.unsure = {}, {}
         self.changes, self.again = [], []      # for the guide's history
+        self.over = []                         # headings over what was put in
 
     def marks(self, rows):
         """Fingerprint what a draft rests on, as it is at the guide's commit.
@@ -602,6 +603,56 @@ class Update:
                     out.append(f'  searched {" ".join(gone)} for {a["pattern"]}, which is gone')
         return out
 
+    def headings(self, ids):
+        """Find the headings over some drafts, which nothing else watches.
+
+        Parameters
+        ----------
+        ids : list of str
+            The statements with those drafts. Copied quotes, and statements that keep their words, change no heading.
+
+        Returns
+        -------
+        list of dict
+            As ``loose_ends.over()`` gives them, with their ``section``.
+        """
+        changes, boxes = {}, None
+        for i in ids:
+            s, draft = self.behind[i], self.drafts[i]
+            if s['kind'] == 'quote' or draft.get('same'):
+                continue
+            text = section_text(self.guide, s['section'])
+            if s['kind'] == 'box':
+                boxes = boxes or keep_current.boxes_of(self.guide, self.cfg)
+                at, becomes = text.find(f'data-diagram="{boxes[i][0]}"'), 1
+            else:
+                at, becomes = next(x['at'] for x in in_section(text, s['section']) if x['id'] == i), len(draft['rows'])
+            changes.setdefault(s['section'], []).append((at, s['text'], ' '.join(r['text'] for r in draft['rows']), becomes))
+        return [dict(h, section=sid) for sid, rows in changes.items() for h in loose_ends.over(section_text(self.guide, sid), sid, rows)]
+
+    def to_check(self, found):
+        """Write those headings, to be read with the new wording.
+
+        Parameters
+        ----------
+        found : list of dict
+            What ``headings()`` gave.
+
+        Returns
+        -------
+        list of str
+            Its lines. None when there is no heading.
+        """
+        out = []
+        for h in found:
+            text = section_text(self.guide, h['section'])
+            at = next((x['at'] for x in loose_ends.headings(text) if x['text'] == h['heading']), 0)
+            line = text.count('\n', 0, at) + 1
+            why = [f'over {progress.plural(h["changes"], "change")}'] if h['changes'] else []
+            why += ['it has a number, and {} statements under it become {}'.format(*h['counts'])] if h['counts'] else []
+            out.append(f'  sections/{h["section"]}.html:{line} “{h["heading"]}” ({"; ".join(why)})')
+        return ['', 'Headings over this. Read each with the new wording, and change one that doesn\'t fit any more by hand, after the yes:', *out] if out else []
+
     def loose(self):
         """List what may be out of date outside the statements. It's changed by hand.
 
@@ -644,7 +695,7 @@ class Update:
         out += [f'  ✓ A second reader checked {progress.plural(read_by, "draft")} against the code'] if read_by else []
         out.append('  ✓ No other statement rests on lines that changed' if not rest else
                    f'  ◆ {progress.plural(len(rest), "more statement")} still to read again or to be agreed')
-        return out + self.loose()
+        return out + self.to_check(self.headings(ready)) + self.loose()
 
 
 def finish(update, log):
@@ -764,6 +815,7 @@ def take(u, a, log):
             sys.exit('Not put in. ' + (f'No second reader has agreed with: {", ".join(late)}' if late else 'There is no draft that a second reader agreed with.'))
         if unseen and not a.by_rule:
             sys.exit('Not put in. Nobody has seen these yet, so nobody can have said yes to them. Run show first: ' + ', '.join(unseen))
+        u.over = u.headings(ids)
         notes = u.apply(ids)
         title = a.title or f'Update {progress.plural(len(ids), "statement")} for {u.ledger["commit"][:7]}'
     return notes, title
@@ -790,6 +842,7 @@ def report(u, action, notes, clean):
     else:
         for n in notes:
             print('✓', n)
+        print('\n'.join([*u.to_check(u.over), '']) if u.over else '', end='')
         left = [i for i in u.behind if i not in u.drafts]
         print(f'{len(u.behind)} behind: {len(left)} to read again or draft, {len(u.drafts) - len(u.ready())} to be agreed, {len(u.ready())} to approve'
               if u.behind else f'Every statement matches the code at {u.ledger["commit"][:7]}.')
