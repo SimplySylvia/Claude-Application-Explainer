@@ -506,6 +506,25 @@ class KeepTest(GuideCase):
         self.assertIn('<p data-src="tools.py:3-6">Some tools.</p>', text)
         self.assertIn('<p data-src="tools.py:10">A place.</p>', text)
 
+    def test_a_source_that_keeps_changing_for_nothing_is_asked_to_be_smaller(self):
+        path = os.path.join(self.app, 'tools.py')
+        def edit(limit):  # numpydoc ignore=GL08
+            write(path, f'def ask(limit={limit}):\n    """Ask the map."""\n    return limit\n')
+            self.commit(self.app)
+            self.hook()
+            return self.script('update.py', self.guide).stdout
+        edit(1)
+        self.add('testing', '<p data-src="tools.py:1-3">It asks the map.</p>')
+        self.assertNotIn('changed before', edit(2))
+        which = next(i for i, s in self.behind().items() if s['section'] == 'testing')
+        self.script('update.py', self.guide, 'true', which)
+        self.assertIn('! tools.py:1-3 changed before, and this stayed true (1 time). If it\'s still true', edit(3))
+        self.script('update.py', self.guide, 'true', which)
+        self.assertIn('(2 times). If', edit(4))
+        self.script('update.py', self.guide, 'true', which, '--src', 'tools.py:2-3')
+        self.assertNotIn(which, edit(5))
+        self.assertEqual(json.loads(read(os.path.join(self.guide, 'progress.json')))['stayed'], {})
+
     def test_true_does_not_lose_the_line_that_matters(self):
         path = os.path.join(self.app, 'web.json')
         rows = [f'  "{name}": "^{n}.1.0",\n' for n, name in enumerate(('axios', 'bull', 'lodash', 'next', 'pino', 'react', 'redis', 'zod'), 1)]
