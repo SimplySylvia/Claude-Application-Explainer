@@ -5,6 +5,23 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.5.0 (2026-12-26)
+
+Updating a guide misses less: it names the headings to read again, and finds code that was edited while it moved. A pull request
+description shows what changes in the guide before you say yes. No action needed.
+
+### Added
+
+- **An update lists the headings over what changes.** A heading has no source of its own, so "Mail is never sent again" could stay above a statement that says the opposite. `update.py show` and `apply` now name the headings and table groups over new wording, and a heading with a number in it when statements under it come or go.
+
+### Changed
+
+- **Code that was changed while it moved to another file is found.** Such a statement was listed as gone, and you had to look for the code yourself. `update.py` now names the file that got most of it and shows what is different, so it can be read and called true like any other. It still says "gone" when two files got the code, or when little of it is left.
+- **The Docs section can be seen before you say yes.** When Claude writes a pull request description, it now shows it whole, with the Docs section at its end, and then asks about the wording. Before, that section only came after the yes, so a description you asked to see didn't mention the guide.
+- **Updates stop less often for a permission.** The skills run one command at a time, with full paths. They also use what you already said about who can read the repo.
+- **A wrong statement that nothing marked can be reworded in the same update.** `update.py wrong <id>` takes any statement now, not only those whose code changed. In a pull request, its new wording waits for the merge with the rest.
+- **The Docs section says only what was checked.** It ended with "Everything else in it still holds", which a script can't know. It says now that the check found nothing else.
+
 ## 2.4.2 (2026-12-26)
 
 Two small fixes for "still true": it follows a script such as `test:backend` to its own line, and says so when a correction drops a
