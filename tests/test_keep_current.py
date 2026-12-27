@@ -525,6 +525,25 @@ class KeepTest(GuideCase):
         self.assertNotIn(which, edit(5))
         self.assertEqual(json.loads(read(os.path.join(self.guide, 'progress.json')))['stayed'], {})
 
+    def test_a_statement_that_counts_keeps_the_lines_around_what_it_counts(self):
+        path = os.path.join(self.app, 'web.py')
+        def edit(limit, *routes):  # numpydoc ignore=GL08
+            write(path, f'app = make(limit={limit})\n\n# routes\n' + ''.join(f'app.use({r})\n' for r in routes) + 'app.listen()\n')
+            self.commit(self.app)
+            self.hook()
+            return self.script('update.py', self.guide).stdout
+        edit(1, 'a', 'b')
+        self.add('testing', '<p data-src="web.py">Two routes.</p>')
+        edit(2, 'a', 'b')
+        which = next(i for i, s in self.behind().items() if s['section'] == 'testing')
+        self.script('update.py', self.guide, 'true', which)
+        self.assertIn('It says “Two”, so something added can make it false too', edit(3, 'a', 'b'))
+        self.assertIn('check that one more', self.script('update.py', self.guide, 'true', which, '--src', 'web.py:3-6').stdout)
+        edit(4, 'a', 'b')
+        self.assertNotIn(which, self.behind())
+        edit(4, 'a', 'b', 'c')
+        self.assertIn(which, self.behind())
+
     def test_true_does_not_lose_the_line_that_matters(self):
         path = os.path.join(self.app, 'web.json')
         rows = [f'  "{name}": "^{n}.1.0",\n' for n, name in enumerate(('axios', 'bull', 'lodash', 'next', 'pino', 'react', 'redis', 'zod'), 1)]

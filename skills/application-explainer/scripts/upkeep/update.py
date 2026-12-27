@@ -44,6 +44,8 @@ from evidence.statements import in_section, places  # noqa: E402
 
 ACTIONS = ('list', 'true', 'wrong', 'draft', 'drop', 'agreed', 'show', 'apply', 'stop-asking', 'ask-again')
 SHOWN = 24      # how many lines of code one source prints
+# Words of a statement that something added can make false
+COUNTS = re.compile(r'\b(every|each|all|only|both|whole|no|none|nothing|never|always|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d\d?(?= [a-z]))\b', re.I)
 AROUND = 2      # how many lines that stayed the same are printed on each side of a change
 LONG = 24000    # how many characters a list can have before it's put in files, one for each section. Claude Code cuts longer output
 
@@ -644,8 +646,12 @@ class Update:
         if not n or not wide or s['kind'] == 'quote':
             return ''
         how = f'draft {s["id"]} - --src "…", with the same words' if s['kind'] == 'box' else f'true {s["id"]} --src "…"'
-        return (f'{", ".join(wide)} changed before, and this stayed true ({n} time{"s" * (n > 1)}). If it\'s still true, '
-                f'give it only the lines that would have to change for it to become false: {how}')
+        counts = COUNTS.search(s['text'])
+        less = 'give it only the lines that would have to change for it to become false'
+        if counts:
+            less = (f'give it fewer lines. It says “{counts[0]}”, so something added can make it false too: use one unbroken range, from the '
+                    'line before the first thing it is about to the line after the last. Leave it as it is when more could be added anywhere in the file')
+        return f'{", ".join(wide)} changed before, and this stayed true ({n} time{"s" * (n > 1)}). If it\'s still true, {less}: {how}'
 
     def behind_in(self, ids):
         """Write some of the statements that have to be read again.
@@ -876,6 +882,9 @@ def take(u, a, log):
             if not a.src:
                 u.stayed[u.again[-1]['now'][0]] = times
             notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else '') + let_go(s, a.src))
+            counts = COUNTS.search(s['text'])
+            if a.src and times > 1 and counts:
+                notes[-1] += f'. It says “{counts[0]}”: check that one more, added before, between or after the others, would change a line in {a.src}'
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
         u.found_wrong(a.ids)
