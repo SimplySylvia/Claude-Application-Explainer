@@ -4,7 +4,7 @@ import json, os, py_compile, random, re, shutil, sys, unittest
 from helpers import GuideCase, ROOT, TempDirCase, read, run, tool, write
 
 from upkeep import anchors, ledger, loose_ends, update  # noqa: E402
-from upkeep.check_statements import key_of_line  # noqa: E402
+from upkeep.check_statements import fitted, key_of_line  # noqa: E402
 import replay  # noqa: E402
 from shared.guide_files import settings  # noqa: E402
 
@@ -43,6 +43,32 @@ class LineNameTest(unittest.TestCase):
         for line, name in (('    "test:backend": "jest",', 'test:backend'), ("  'Content-Type': json,", 'Content-Type'), ('export const limit = 5;', 'limit'),
                            ('  "@scope/pkg": "^1.0.0"', '@scope/pkg'), ('PORT=3000', 'PORT'), ('if (a == b) {', 'if (a == b) {'), ('});', '')):
             self.assertEqual(key_of_line(line), name)
+
+
+class GuessTest(unittest.TestCase):
+    """Where the lines that took the place of some end."""
+
+    def test_a_guess_does_not_run_on_into_the_next_function(self):
+        have = ['def place(blob):', '    return folder() / OWN / blob', '', '', 'def forget():', '    for old in folder():', '        old.remove()', '']
+        self.assertEqual(fitted(['    return folder() / blob'], have, 2, 7), 2)
+        self.assertEqual(fitted(['    return folder() / blob'], have, 2, 2), 2)
+        have = ['function add(a, b) {', '  return a + b + 1;', '}', '', 'function log(line) {', '  print(line);', '}']
+        self.assertEqual(fitted(['function add(a, b) {', '  return a + b;', '}'], have, 1, 7), 3)
+        self.assertEqual(fitted(['  return a + b;'], have, 2, 7), 3)
+
+    def test_a_guess_keeps_what_was_added_to_the_code_itself(self):
+        have = ['def stop(db):', '    save(db)', '', '    if db.old:', '        warn(db)', '    db.close()']
+        self.assertEqual(fitted(['def stop(db):', '    save(db)'], have, 1, 6), 6)
+
+    def test_a_guess_that_would_lose_the_old_code_is_left_alone(self):
+        have = ['    close(db)', '', 'def start(db, name, place):', '    read(name, place)']
+        self.assertEqual(fitted(['def start(db, name, place):', '    close(db)'], have, 1, 4), 4)
+
+    def test_a_guess_goes_on_to_the_bracket_that_closes_it(self):
+        have = ['TOOLS = tuple(', '    module.TOOL for module in (callers, impact, draw)', ')', 'OTHER = 1']
+        self.assertEqual(fitted(['TOOLS = tuple(module.TOOL for module in (callers, impact))'], have, 1, 1), 3)
+        self.assertEqual(fitted(['TOOLS = tuple('], have, 1, 1), 1)      # the old lines stopped in the middle too
+        self.assertEqual(fitted(['x = 1'], ['x = (1', '', 'y = 2'], 1, 1), 1)
 
 
 class HeadingTest(unittest.TestCase):
@@ -462,6 +488,23 @@ class KeepTest(GuideCase):
         text = read(os.path.join(self.guide, 'sections', 'testing.html'))
         self.assertIn('<p data-src="server/cart.js:11-14">A total.</p>', text)
         self.assertIn('<p data-src="server/cart.js:8-10">An empty cart.</p>', text)
+
+    def test_true_takes_the_lines_of_the_code_and_not_those_after_it(self):
+        path = os.path.join(self.app, 'tools.py')
+        write(path, 'import os\n\nTOOLS = tuple([callers, impact])\n\n\ndef place(blob):\n    return os.path.join(blob, "facts")\n')
+        self.commit(self.app)
+        self.hook()
+        self.add('testing', '<p data-src="tools.py:3">Some tools.</p>\n<p data-src="tools.py:7">A place.</p>')
+        write(path, 'import os\n\nTOOLS = tuple([\n    callers,\n    impact, draw,\n])\n\n\ndef place(blob):\n    return os.path.join(blob, OWN, "facts")\n'
+              '\n\ndef forget(folder):\n    for old in folder:\n        os.remove(old)\n')
+        self.commit(self.app)
+        self.hook()
+        late = [i for i, s in self.behind().items() if s['section'] == 'testing']
+        self.assertIn('impact, draw,', self.script('update.py', self.guide).stdout)
+        self.assertEqual(self.script('update.py', self.guide, 'true', *late).returncode, 0)
+        text = read(os.path.join(self.guide, 'sections', 'testing.html'))
+        self.assertIn('<p data-src="tools.py:3-6">Some tools.</p>', text)
+        self.assertIn('<p data-src="tools.py:10">A place.</p>', text)
 
     def test_true_does_not_lose_the_line_that_matters(self):
         path = os.path.join(self.app, 'web.json')
