@@ -40,6 +40,8 @@ ENOUGH = 0.5     # of the words in some lines, how many have to be in the ones t
 MOST = 0.6       # the same, for a place in another file
 ALIKE = 3        # lines in or near that code that have to be the very same there, when it was changed on the way
 AROUND = 10      # how many lines on each side are near
+LONGER = 40      # how many lines a guess may grow by, to reach the bracket that closes it
+HUNK = re.compile(r'@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@')      # where git says that lines changed
 WORDS = dict(unchanged='✓ True', moved='↻ Moved', changed='◆ To read again', found='◆ To read again')
 
 
@@ -122,6 +124,74 @@ def closest(was, have):
     return score, -at
 
 
+def indent(line):
+    """Count the spaces before a line.
+
+    Parameters
+    ----------
+    line : str
+        The line.
+
+    Returns
+    -------
+    int
+        How many.
+    """
+    return len(line) - len(line.lstrip())
+
+
+def still_open(rows):
+    """Count the brackets that some lines open and don't close.
+
+    Parameters
+    ----------
+    rows : list of str
+        The lines.
+
+    Returns
+    -------
+    int
+        How many. Below zero when more are closed than opened.
+    """
+    text = ''.join(rows)
+    return sum(map(text.count, '([{')) - sum(map(text.count, ')]}'))
+
+
+def fitted(was, have, start, end):
+    """Make a guess end where the code does: not in the middle of a list, and not after the next function.
+
+    Parameters
+    ----------
+    was, have : list of str
+        The lines before, and the file now.
+    start, end : int
+        The first and last line of the guess.
+
+    Returns
+    -------
+    int
+        The last line. Unchanged when the lines don't say where the code ends.
+    """
+    said = [x for x in was if re.search(r'\w', x)]
+    if not said or not was[-1].strip() or start > end:
+        return end
+    rows, words = have[start - 1:end], set(re.findall(r'\w+', said[-1]))
+    alike = [len(words & set(re.findall(r'\w+', x))) / len(words) for x in rows]
+    if max(alike) >= ENOUGH:
+        at = max(i for i, x in enumerate(alike) if x == max(alike))         # what took the place of the last line with words
+        depth = indent(rows[at])
+        if re.fullmatch(r'[\s)\]};,]+', was[-1]):        # after a }, the next code is as deep as that is
+            depth += indent(was[-1]) - indent(said[-1]) + 1
+        for i in range(at + 1, len(rows) - 1):
+            if not rows[i].strip() and rows[i + 1].strip() and indent(rows[i + 1]) < depth:
+                own = '\n'.join(rows[:i]).rstrip().split('\n')
+                end = start - 1 + len(own) if kept(was, own) > kept(was, rows) - 0.1 else end
+                break
+    if not still_open(was) and still_open(have[start - 1:end]) > 0:
+        return next((i for i in range(end + 1, min(len(have), end + LONGER) + 1) if not still_open(have[start - 1:i])), end)
+    return end
+
+
 class Change:
     """What happened to a repo's files between two commits.
 
@@ -135,7 +205,7 @@ class Change:
 
     def __init__(self, old, new):
         self.old, self.new = old, new
-        self.renamed, self._shifts, self._written = {}, {}, None
+        self.renamed, self._shifts, self._written, self._fresh = {}, {}, None, None
         if not old:
             return
         rows = git(new.path, 'diff', '-z', '-M', '--name-status', '--diff-filter=R', '--no-ext-diff', old.commit, new.commit).split('\0')
@@ -171,10 +241,10 @@ class Change:
             ``(first old line, how many, how many new)`` for each place, from the top. A place with no old lines is after
             the line it names.
         """
+        self.added()
         if path not in self._shifts:
             text = git(self.new.path, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-textconv', f'{self.old.commit}:{path}', f'{self.new.commit}:{now}')
-            self._shifts[path] = [(int(a), int(n or 1), int(m or 1)) for a, n, m in
-                                  re.findall(r'(?m)^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@', text)]
+            self._shifts[path] = [(int(a), int(n or 1), int(m or 1)) for a, n, m in (found.groups() for found in map(HUNK.match, text.split('\n')) if found)]
         return self._shifts[path]
 
     def place(self, path, first, last, mark):
@@ -240,6 +310,8 @@ class Change:
         rare = max(block, key=lambda x: len(x.strip()), default='').strip()
         if not re.search(r'\w', rare):
             return None
+        if not self.arrived(rare):
+            return None
         found = git(self.new.path, 'grep', '-I', '-l', '-z', '-F', '-e', rare, self.new.commit, check=False) or ''
         places_now = []
         for name in (x.split(':', 1)[1] for x in found.split('\0') if x):
@@ -259,6 +331,43 @@ class Change:
         if sum(bool(re.search(r'\w', x)) for x in have[at + start:at + end]) < TOGETHER:
             return None
         return name_of(name, at + 1, at + len(block))
+
+    def added(self):
+        """Compare every file at once, because starting git for each one is slow.
+
+        Notes
+        -----
+        It fills in ``shift()`` for each file that has the same name in both commits and whose name git writes as it is.
+        """
+        if self._fresh is not None:
+            return
+        fresh = []
+        text = git(self.new.path, 'diff', '-U0', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', '--no-color', '--no-ext-diff', '--no-textconv',
+                   self.old.commit, self.new.commit)
+        for part in re.split(r'(?m)^diff --git ', text)[1:]:
+            rows = part.split('\n')
+            fresh += [x[1:] for x in rows if x.startswith('+')]
+            name = re.fullmatch(r'a/(.+) b/\1', rows[0])
+            spots = [HUNK.match(x).groups() for x in rows if HUNK.match(x)]
+            if name and spots and name.group(1) in self.old.files and name.group(1) in self.new.files:
+                self._shifts[name.group(1)] = [(int(a), int(n or 1), int(m or 1)) for a, n, m in spots]
+        self._fresh = '\n'.join(fresh)
+
+    def arrived(self, line):
+        """Tell whether a file may have got a line that it didn't have.
+
+        Parameters
+        ----------
+        line : str
+            The line, without the spaces around it.
+
+        Returns
+        -------
+        bool
+            Whether a line with it was added anywhere. Asking git to search the whole repo is slow, and mostly this says that it needn't.
+        """
+        self.added()
+        return line in self._fresh
 
     def written(self):
         """List the files that have new lines.
@@ -406,9 +515,11 @@ class Change:
         if size == 1 and key_of_line(was[0]):
             before, after = ([i for i, x in enumerate(rows, 1) if key_of_line(x) == key_of_line(was[0])] for rows in (self.old.lines(path), have))
             if len(before) == len(after) == 1:
-                return name_of(name, after[0], after[0]), True
+                return name_of(name, after[0], fitted(was, have, after[0], after[0])), True
         if place:
             (_, start, end), = places(place)
+            end = fitted(was, have, start, end)
+            place = name_of(name, start, end)
             if kept(was, have[start - 1:end]) >= ENOUGH:
                 return place, True
         if len(set(re.findall(r'\w{2,}', ' '.join(was)))) < TOGETHER:              # so few words can be anywhere
