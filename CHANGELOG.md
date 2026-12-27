@@ -5,6 +5,21 @@ installed copy, run `claude plugin marketplace update exocortex`, then `claude p
 restart Claude Code. If you installed from this repo's own marketplace, use `application-explainer` and
 `engram@application-explainer`.
 
+## 2.5.1 (2026-12-26)
+
+When code grows, an update shows the lines a statement is about and stops there. The check after a commit is faster in a big repo.
+No action needed.
+
+### Changed
+
+- **Updating a guide waits less on questions nobody answers.** The update and pull request skills now say that looking around in the code is also one command in each call, and which tools to use for it.
+- **New wording is backed better and reads well alone.** Claude fixes the sources a second reader questions as well as the words, and tells you when it left something out. A statement that something isn't there gets a search that notices when someone adds it.
+- **The check after a commit is faster in a big repo.** On a guide with 160 statements, a check that took almost 5 seconds takes less than 1. It asks git about all files at once now, not about each in turn.
+
+### Fixed
+
+- **An update shows the lines a statement is about, and no others.** When code grew, its source could run on into the next function, or stop at the opening bracket and miss what had changed. "Still true" then kept those lines.
+
 ## 2.5.0 (2026-12-26)
 
 Updating a guide misses less: it names the headings to read again, and finds code that was edited while it moved. A pull request
