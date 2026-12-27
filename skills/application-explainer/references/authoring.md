@@ -40,6 +40,7 @@ A **statement** is one paragraph, bullet, table row, quoted code block or diagra
 
 - **Name the fewest lines that would have to change for the statement to become false.** A whole file is flagged by every edit to it, so use one only when the statement is about the whole file.
 - **"No", "nothing", "never", "every" and "only" need a `data-absent`** as well as the lines: the lines can stay the same while something is added elsewhere. Search for what would make it false.
+- **A statement that counts or lists needs the lines around the list too.** "Three routers" becomes false when a fourth is added, and none of the three lines changes. Use one unbroken range, from the line before the first to the line after the last, or the whole file when more could be added anywhere in it.
 - A quote needs nothing: its `data-title` has the lines. A diagram box takes `src='…'` on `node()`.
 - Without an attribute, the paths in the statement's `<code>` are used, and a link to an outside page counts as a web source. Glossary rows can do without: a general term needs no source. When a definition names nothing in `<code>` and gives no number, the file in its Where column only says where to look: the row is read again only when that file is gone.
 - `|` in a pattern is fine in HTML. Write `"` as `&quot;`. Two searches are separated by `; `.
