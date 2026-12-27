@@ -104,6 +104,7 @@ class Update:
                 draft['agreed'] = draft['shown'] = False
                 draft['problem'] = 'the code changed again since this was drafted'
         self._changes, self.unsure = {}, {}
+        self.stayed = {}                       # how often the code of a statement changed while it stayed true
         self.changes, self.again = [], []      # for the guide's history
         self.over = []                         # headings over what was put in
 
@@ -621,6 +622,31 @@ class Update:
             out.append(f'  {len(ids):>3} · {self.titles.get(section, section)} · {path}')
         return [head + '. That is too much to print, so each section has a file with its statements and what changed in their code:', '', *out, *self.loose()]
 
+    def too_wide(self, s):
+        """Ask for fewer lines, when the code of a statement changed before and it stayed true.
+
+        Parameters
+        ----------
+        s : dict
+            A statement that is behind.
+
+        Returns
+        -------
+        str
+            What to do about it. Nothing the first time, or when each source that changed is a single line.
+        """
+        n = self.stayed.get(s['id'], 0)
+        wide = []
+        for ref in s['behind']['broke']:
+            if not ref.startswith('no '):
+                (_, first, last), = places(ref)
+                wide += [] if first and first == last else [ref]
+        if not n or not wide or s['kind'] == 'quote':
+            return ''
+        how = f'draft {s["id"]} - --src "…", with the same words' if s['kind'] == 'box' else f'true {s["id"]} --src "…"'
+        return (f'{", ".join(wide)} changed before, and this stayed true ({n} time{"s" * (n > 1)}). If it\'s still true, '
+                f'give it only the lines that would have to change for it to become false: {how}')
+
     def behind_in(self, ids):
         """Write some of the statements that have to be read again.
 
@@ -639,7 +665,9 @@ class Update:
             s = self.behind[sid]
             state = '✎ Drafted' if sid in self.drafts else '✗ Now wrong' if s['behind'].get('wrong') else '◆ To read again'
             out += ['', f'{state} · {sid} · {self.titles.get(s["section"], s["section"])} ({s["kind"]})', f'  {s["text"][:600]}']
-            now = self.now(s)
+            now, wide = self.now(s), self.too_wide(s)
+            if wide:
+                out.append(f'  ! {wide}')
             if s['behind'].get('found'):
                 out.append(f'  a reader found it wrong at {s["behind"]["at"][:7]}. It rests on {", ".join(map(plain_ref, s.get("rests", []))) or "no lines"}')
             for ref in s.get('rests', []):
@@ -833,6 +861,7 @@ def take(u, a, log):
     notes, title = [], ''
     if a.action == 'true' and a.src and len(a.ids) == 1 and a.ids[0] not in u.behind:
         s = u.point(a.ids[0], a.src)
+        u.stayed.pop(s['id'], None)
         notes.append(f'{s["section"]}: “{s["text"][:160]}” rests on {a.src} now' + let_go(s, a.src))
         title = 'Give a statement its right lines'
     elif a.action == 'true':
@@ -843,6 +872,9 @@ def take(u, a, log):
         for s in chosen:
             guessed = [] if a.src else [now for was, now in u.now(s).items() if was in s['behind']['broke']]
             u.still_true(s, a.src, a.absent, a.ran)
+            times = u.stayed.pop(s['id'], 0) + 1
+            if not a.src:
+                u.stayed[u.again[-1]['now'][0]] = times
             notes.append(f'{s["section"]}: “{s["text"][:160]}” is still true' + (f', and rests on {", ".join(guessed)} now' if guessed else '') + let_go(s, a.src))
         title = f'Read again: {progress.plural(len(a.ids), "statement")} still true'
     elif a.action == 'wrong':
@@ -882,6 +914,8 @@ def take(u, a, log):
             sys.exit('Not put in. Nobody has seen these yet, so nobody can have said yes to them. Run show first: ' + ', '.join(unseen))
         u.over = u.headings(ids)
         notes = u.apply(ids)
+        for i in ids:
+            u.stayed.pop(i, None)
         title = a.title or f'Update {progress.plural(len(ids), "statement")} for {u.ledger["commit"][:7]}'
     return notes, title
 
@@ -940,6 +974,7 @@ def main():
         log['stage'] = 'ready'      # a guide without a record was finished before there were any
     stood = progress.standing(guide, log)
     clean, u = keep_current.is_clean(guide), Update(guide)
+    u.stayed = log.setdefault('stayed', {})
     notes, title = take(u, a, log)
     by = 'script' if a.action != 'apply' else 'rule' if a.by_rule else 'person'
     if a.action == 'show':
