@@ -14,7 +14,7 @@ A reviewer who knows the code can catch a wrong sentence here, before anyone rea
 - The guide itself doesn't change until the pull request is merged. You work in a copy that the script makes.
 - The words go in the description, not in a comment.
 - **A guide is private.** Never quote it on a public repo without a yes for that.
-- One command in each call, with full paths in place of the names used here. Claude Code asks about chained commands and shell variables more often, and nobody may be there to answer.
+- One command in each call, with full paths in place of the names used here: no `&&`, `;`, `|` or loop, and no `cd` in front. That goes for looking around in the code too, where the Read and Grep tools do more than a chain of `cat` and `find`. Claude Code asks about chained commands and shell variables more often, and nobody may be there to answer.
 - Don't hold a pull request up. If the user wants it open now, open it without the section and add it after.
 
 ## Steps
